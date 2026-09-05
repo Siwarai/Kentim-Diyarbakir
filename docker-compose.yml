@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:15-3.3-alpine
+    container_name: kentim_diyarbakir_db
+    environment:
+      POSTGRES_DB: kentim_diyarbakir
+      POSTGRES_USER: dbb_user
+      POSTGRES_PASSWORD: dbb_secure_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: kentim_diyarbakir_backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kentim_diyarbakir
+      SPRING_DATASOURCE_USERNAME: dbb_user
+      SPRING_DATASOURCE_PASSWORD: dbb_secure_password
+      SPRING_JPA_DIALECT: org.hibernate.spatial.dialect.postgis.PostgisDialect
+    depends_on:
+      - postgres
+
+  frontend:
+    build: ./frontend
+    container_name: kentim_diyarbakir_frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

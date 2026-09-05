@@ -1,0 +1,368 @@
+import React, { useState } from 'react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2 } from 'lucide-react';
+import MapComponent from '../components/MapComponent';
+import Emergency112Modal from '../components/Emergency112Modal';
+import PhotoWarningModal from '../components/PhotoWarningModal';
+
+export default function CitizenMobileView({ reports, officialNotices, onAddReport, onSupportReport, onAddComment, onReopenReport }) {
+  const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'my_reports'
+  const [selectedReport, setSelectedReport] = useState(null);
+  const [newCommentText, setNewCommentText] = useState('');
+
+  // New Report Form State
+  const [formCategory, setFormCategory] = useState('ROAD_DAMAGE');
+  const [formTitle, setFormTitle] = useState('');
+  const [formDescription, setFormDescription] = useState('');
+  const [formAddress, setFormAddress] = useState('Bağlar / Diyarbakır');
+  const [formLat, setFormLat] = useState(37.9152);
+  const [formLng, setFormLng] = useState(40.2014);
+  const [formImageUrl, setFormImageUrl] = useState('');
+  const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
+  const [isPhotoWarningOpen, setIsPhotoWarningOpen] = useState(false);
+
+  const categories = [
+    { code: 'ROAD_DAMAGE', name: 'Yol / Kaldırım', icon: '🛣️', dept: 'Fen İşleri' },
+    { code: 'WASTE', name: 'Çevre / Çöp', icon: '🗑️', dept: 'Çevre Koruma' },
+    { code: 'WATER', name: 'Su / Altyapı', icon: '💧', dept: 'DİSKİ' },
+    { code: 'ZABITA', name: 'Zabıta / Kamu Alanı', icon: '👮', dept: 'Zabıta' },
+    { code: 'EMERGENCY', name: 'Acil / Afet Uyarısı', icon: '🚨', dept: 'İtfaiye / Afet' }
+  ];
+
+  const handleCategoryChange = (catCode) => {
+    setFormCategory(catCode);
+    if (catCode === 'EMERGENCY') {
+      setIsEmergencyModalOpen(true);
+    }
+  };
+
+  const handlePhotoSelect = (e) => {
+    setIsPhotoWarningOpen(true);
+    // Demo image upload simulation
+    const demoImages = [
+      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80"
+    ];
+    setFormImageUrl(demoImages[Math.floor(Math.random() * demoImages.length)]);
+  };
+
+  const handleSubmitReport = (e) => {
+    e.preventDefault();
+    if (!formTitle || !formDescription) return;
+
+    const catObj = categories.find(c => c.code === formCategory);
+
+    const newReport = {
+      id: "report-" + Date.now(),
+      userId: "vatandas-app-user",
+      publicDisplayName: "A.Y.",
+      categoryCode: formCategory,
+      categoryName: catObj ? catObj.name : formCategory,
+      departmentName: catObj ? catObj.dept : "Fen İşleri",
+      title: formTitle,
+      description: formDescription,
+      latitude: formLat,
+      longitude: formLng,
+      addressText: formAddress,
+      imageUrl: formImageUrl || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
+      visibility: "PUBLIC",
+      priority: formCategory === 'EMERGENCY' ? 'CRITICAL' : 'NORMAL',
+      status: "NEW",
+      supportCount: 1,
+      createdAt: new Date().toISOString()
+    };
+
+    onAddReport(newReport);
+    setFormTitle('');
+    setFormDescription('');
+    setFormImageUrl('');
+    setActiveTab('feed');
+  };
+
+  return (
+    <div style={{ maxWidth: '440px', margin: '20px auto', height: 'calc(100vh - 120px)', minHeight: '680px', display: 'flex', flexDirection: 'column', background: '#090d16', borderRadius: '32px', border: '8px solid #1e293b', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)', overflow: 'hidden', position: 'relative' }}>
+      
+      {/* Mobile Top Bar */}
+      <div style={{ background: '#0f172a', padding: '12px 18px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ fontSize: '1.2rem' }}>🏰</span>
+          <div>
+            <div style={{ fontSize: '0.88rem', fontWeight: '700', color: 'white' }}>Kentim Diyarbakır</div>
+            <div style={{ fontSize: '0.7rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }}></span> Canlı Kent Arayüzü
+            </div>
+          </div>
+        </div>
+
+        <button 
+          className="btn-primary" 
+          onClick={() => setActiveTab('create')}
+          style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '20px' }}
+        >
+          <PlusCircle size={14} />
+          Bildir
+        </button>
+      </div>
+
+      {/* Main Content Area */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: activeTab === 'map' ? '0' : '14px' }}>
+        
+        {/* TAB 1: FEED (Akış) */}
+        {activeTab === 'feed' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            
+            {/* Resmî Duyurular Şeridi */}
+            {officialNotices.length > 0 && (
+              <div style={{ background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '16px', padding: '12px' }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#c084fc', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  🏛️ RESMÎ BELEDİYE / DİSKİ DUYURUSU
+                </div>
+                <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#f8fafc' }}>
+                  {officialNotices[0].title}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px' }}>
+                  {officialNotices[0].content}
+                </div>
+              </div>
+            )}
+
+            <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Aktif Kent Bildirimleri (5 Günlük)</span>
+              <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Kayıt</span>
+            </div>
+
+            {reports.map((report) => (
+              <div key={report.id} className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
+                      {report.status}
+                    </span>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: '600', color: '#f8fafc', marginTop: '6px' }}>
+                      {report.title}
+                    </h3>
+                  </div>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                    {report.publicDisplayName || 'A.Y.'}
+                  </span>
+                </div>
+
+                <p style={{ fontSize: '0.82rem', color: '#cbd5e1', lineHeight: '1.4' }}>
+                  {report.description}
+                </p>
+
+                {report.imageUrl && (
+                  <img
+                    src={report.imageUrl}
+                    alt="Bildirim Görseli"
+                    style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '12px' }}
+                  />
+                )}
+
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <MapPin size={14} color="#3b82f6" />
+                  {report.addressText || 'Diyarbakır'}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onSupportReport(report.id)}
+                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                  >
+                    👍 Ben de Yaşıyorum ({report.supportCount || 0})
+                  </button>
+
+                  <button
+                    className="btn-secondary"
+                    onClick={() => setSelectedReport(report)}
+                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                  >
+                    💬 Yorumlar ({report.comments ? report.comments.length : 0})
+                  </button>
+
+                  {report.status === 'RESOLVED' && (
+                    <button
+                      className="btn-danger"
+                      onClick={() => onReopenReport(report.id)}
+                      style={{ padding: '6px 10px', fontSize: '0.72rem' }}
+                    >
+                      İtiraz Et
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* TAB 2: MAP (Harita) */}
+        {activeTab === 'map' && (
+          <div style={{ width: '100%', height: '100%' }}>
+            <MapComponent reports={reports} officialNotices={officialNotices} />
+          </div>
+        )}
+
+        {/* TAB 3: CREATE REPORT (Yeni Bildirim Oluştur) */}
+        {activeTab === 'create' && (
+          <form onSubmit={handleSubmitReport} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white' }}>Yeni Kent Bildirimi</h3>
+
+            <div className="form-group">
+              <label>Kategori Seçimi</label>
+              <select
+                className="form-control"
+                value={formCategory}
+                onChange={(e) => handleCategoryChange(e.target.value)}
+              >
+                {categories.map(c => (
+                  <option key={c.code} value={c.code}>{c.icon} {c.name} ({c.dept})</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Sorun Başlığı</label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Örn: Yol ortasında çukur var"
+                value={formTitle}
+                onChange={(e) => setFormTitle(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Detaylı Açıklama</label>
+              <textarea
+                className="form-control"
+                placeholder="Sorunu kısaca açıklayınız (Küfür/hakaret içeren kelimeler otomatik sansürlenir)"
+                value={formDescription}
+                onChange={(e) => setFormDescription(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Konum (Diyarbakır)</label>
+              <input
+                type="text"
+                className="form-control"
+                value={formAddress}
+                onChange={(e) => setFormAddress(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Fotoğraf / Kanıt Yükle</label>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={handlePhotoSelect}
+                style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
+              >
+                <Camera size={18} />
+                Fotoğraf Seç / Çek (EXIF Temizlenir)
+              </button>
+              {formImageUrl && (
+                <div style={{ fontSize: '0.75rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                  <CheckCircle2 size={14} /> Fotoğraf eklendi (Metadata sterilize edildi)
+                </div>
+              )}
+            </div>
+
+            <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '10px' }}>
+              <Send size={18} />
+              Bildirimi Gönder
+            </button>
+          </form>
+        )}
+      </div>
+
+      {/* Bottom Navigation Bar */}
+      <div style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.08)', padding: '8px 16px', display: 'flex', justifyContent: 'space-around' }}>
+        <button
+          onClick={() => setActiveTab('feed')}
+          style={{ background: 'none', border: 'none', color: activeTab === 'feed' ? '#3b82f6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
+        >
+          <Layers size={20} /> Akış
+        </button>
+        <button
+          onClick={() => setActiveTab('map')}
+          style={{ background: 'none', border: 'none', color: activeTab === 'map' ? '#3b82f6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
+        >
+          <MapPin size={20} /> Harita
+        </button>
+        <button
+          onClick={() => setActiveTab('create')}
+          style={{ background: 'none', border: 'none', color: activeTab === 'create' ? '#3b82f6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
+        >
+          <PlusCircle size={20} /> Ekle
+        </button>
+      </div>
+
+      {/* Modals */}
+      <Emergency112Modal
+        isOpen={isEmergencyModalOpen}
+        onConfirm={() => setIsEmergencyModalOpen(false)}
+        onCancel={() => { setIsEmergencyModalOpen(false); setFormCategory('ROAD_DAMAGE'); }}
+      />
+
+      <PhotoWarningModal
+        isOpen={isPhotoWarningOpen}
+        onClose={() => setIsPhotoWarningOpen(false)}
+      />
+
+      {/* Comments Drawer Modal */}
+      {selectedReport && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '8px', color: 'white' }}>
+              Yorumlar: {selectedReport.title}
+            </h3>
+            
+            <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+              {selectedReport.comments && selectedReport.comments.length > 0 ? (
+                selectedReport.comments.map((c, i) => (
+                  <div key={i} style={{ background: 'rgba(255,255,255,0.05)', padding: '10px', borderRadius: '10px' }}>
+                    <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#60a5fa' }}>{c.userDisplayName || 'Vatandaş A.Y.'}</div>
+                    <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '2px' }}>{c.content}</div>
+                  </div>
+                ))
+              ) : (
+                <div style={{ fontSize: '0.8rem', color: '#64748b', textAlign: 'center', padding: '20px' }}>Henüz yorum yapılmamış. İlk yorumu siz yazın.</div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Yorumunuzu yazın (Sansür filtresi aktiftir)..."
+                value={newCommentText}
+                onChange={(e) => setNewCommentText(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  if (newCommentText) {
+                    onAddComment(selectedReport.id, newCommentText);
+                    setNewCommentText('');
+                  }
+                }}
+              >
+                Gönder
+              </button>
+            </div>
+
+            <button className="btn-secondary" onClick={() => setSelectedReport(null)} style={{ width: '100%', marginTop: '12px', justifyContent: 'center' }}>
+              Kapat
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

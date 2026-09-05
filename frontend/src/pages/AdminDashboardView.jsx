@@ -1,0 +1,342 @@
+import React, { useState } from 'react';
+import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, LogOut, Filter } from 'lucide-react';
+import MapComponent from '../components/MapComponent';
+
+export default function AdminDashboardView({ reports, officialNotices, onUpdateStatus, onAddNotice, currentUser }) {
+  const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'notices', 'analytics', 'settings'
+  const [selectedDept, setSelectedDept] = useState('ALL');
+  const [selectedReport, setSelectedReport] = useState(null);
+
+  // Official Notice Form Modal State
+  const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeContent, setNoticeContent] = useState('');
+  const [noticeDept, setNoticeDept] = useState('DİSKİ Genel Müdürlüğü');
+  const [noticeType, setNoticeType] = useState('WATER');
+
+  const filteredReports = selectedDept === 'ALL'
+    ? reports
+    : reports.filter(r => (r.departmentName || '').toLowerCase().includes(selectedDept.toLowerCase()));
+
+  const handlePublishNotice = (e) => {
+    e.preventDefault();
+    if (!noticeTitle || !noticeContent) return;
+
+    const newNotice = {
+      id: "notice-" + Date.now(),
+      departmentName: noticeDept,
+      noticeType: noticeType,
+      title: noticeTitle,
+      content: noticeContent,
+      priority: "HIGH",
+      latitude: 37.9150,
+      longitude: 40.2100,
+      status: "PUBLISHED",
+      createdAt: new Date().toISOString()
+    };
+
+    onAddNotice(newNotice);
+    setNoticeTitle('');
+    setNoticeContent('');
+    setIsNoticeModalOpen(false);
+  };
+
+  const navMenuItems = [
+    { id: 'dashboard', label: 'Operasyon Paneli', icon: LayoutDashboard },
+    { id: 'map', label: 'GIS Kent Haritası', icon: Layers },
+    { id: 'reports', label: 'Birim İş Listeleri', icon: FileText },
+    { id: 'notices', label: 'Resmî Duyurular', icon: Plus },
+    { id: 'analytics', label: 'Kent Analitiği & Heatmap', icon: BarChart3 },
+    { id: 'settings', label: 'Sistem & Rol Ayarları', icon: Settings }
+  ];
+
+  return (
+    <div style={{ display: 'flex', minHeight: 'calc(100vh - 70px)', background: '#090d16' }}>
+      
+      {/* SOL PANEL (Left Navigation Sidebar) */}
+      <aside style={{ width: '260px', background: '#0f172a', borderRight: '1px solid rgba(255, 255, 255, 0.08)', padding: '20px 14px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        
+        {/* Department Info Box */}
+        <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '14px', borderRadius: '14px' }}>
+          <div style={{ fontSize: '0.72rem', color: '#60a5fa', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            BELEDİYE YÖNETİM PORTALI
+          </div>
+          <div style={{ fontSize: '0.92rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
+            {currentUser ? currentUser.name : 'Diyarbakır BB Yönetim'}
+          </div>
+          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>
+            {currentUser ? currentUser.roleName : 'Üst Yönetim / Admin'}
+          </div>
+        </div>
+
+        {/* Sidebar Navigation Menu */}
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {navMenuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeSideMenu === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveSideMenu(item.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: isActive ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' : 'transparent',
+                  color: isActive ? 'white' : '#94a3b8',
+                  fontWeight: isActive ? '600' : '500',
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'all 0.2s ease',
+                  boxShadow: isActive ? '0 4px 14px rgba(59, 130, 246, 0.35)' : 'none'
+                }}
+              >
+                <Icon size={18} color={isActive ? 'white' : '#64748b'} />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Quick Stats Widget in Sol Panel */}
+        <div style={{ marginTop: 'auto', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '14px', padding: '14px' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#cbd5e1', marginBottom: '8px' }}>
+            📊 PostgreSQL 17 Canlı Durumu
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }}></span>
+            PostgreSQL Bağlantısı Aktif
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '4px' }}>
+            Port: 5432 | Veritabanı: postgres
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT AREA */}
+      <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        
+        {/* Top Admin Stats Banner */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ background: 'rgba(59, 130, 246, 0.2)', padding: '12px', borderRadius: '12px' }}>
+              <Clock size={24} color="#60a5fa" />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.status === 'NEW' || r.status === 'REVIEWING').length}</div>
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>İncelenecek / Bekleyen Bildirim</div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ background: 'rgba(168, 85, 247, 0.2)', padding: '12px', borderRadius: '12px' }}>
+              <Building2 size={24} color="#c084fc" />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.status === 'IN_PROGRESS' || r.status === 'ASSIGNED').length}</div>
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Saha Ekibinde / Müdahalede</div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ background: 'rgba(16, 185, 129, 0.2)', padding: '12px', borderRadius: '12px' }}>
+              <CheckCircle size={24} color="#34d399" />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.status === 'RESOLVED').length}</div>
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Çözülen Kent Problemleri</div>
+            </div>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ background: 'rgba(239, 68, 68, 0.2)', padding: '12px', borderRadius: '12px' }}>
+              <AlertTriangle size={24} color="#f87171" />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.priority === 'CRITICAL').length}</div>
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Yüksek Öncelikli / Acil Olaylar</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Action & Filter Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.82rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Filter size={14} /> Birim Filtresi:
+            </span>
+            {['ALL', 'Fen İşleri', 'Çevre Koruma', 'DİSKİ', 'Zabıta'].map((dept) => (
+              <button
+                key={dept}
+                onClick={() => setSelectedDept(dept)}
+                className={selectedDept === dept ? 'btn-primary' : 'btn-secondary'}
+                style={{ fontSize: '0.82rem', padding: '6px 14px' }}
+              >
+                {dept === 'ALL' ? 'Tüm Birimler' : dept}
+              </button>
+            ))}
+          </div>
+
+          <button className="btn-primary" onClick={() => setIsNoticeModalOpen(true)}>
+            <Plus size={16} />
+            Resmî Duyuru / Kesinti Yayınla
+          </button>
+        </div>
+
+        {/* Main Grid: GIS Map + Job Queue Table */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px', minHeight: '560px' }}>
+          
+          {/* Left Column: PostGIS GIS Leaflet Map */}
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MapPin size={18} color="#3b82f6" />
+              Diyarbakır Coğrafi Kent Durumu & GIS Haritası
+            </h3>
+            <div style={{ flex: 1, minHeight: '440px' }}>
+              <MapComponent
+                reports={filteredReports}
+                officialNotices={officialNotices}
+                onSelectReport={(rep) => setSelectedReport(rep)}
+                selectedReportId={selectedReport ? selectedReport.id : null}
+              />
+            </div>
+          </div>
+
+          {/* Right Column: Operasyon İş Listesi & Durum Yönetimi */}
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '600px' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Birim İş Listesi ve Süreç Takibi</span>
+              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{filteredReports.length} İş Kaydı</span>
+            </h3>
+
+            {filteredReports.map((report) => (
+              <div
+                key={report.id}
+                className="glass-card"
+                style={{
+                  padding: '14px',
+                  borderLeft: report.priority === 'CRITICAL' ? '4px solid #ef4444' : '4px solid #3b82f6',
+                  background: selectedReport && selectedReport.id === report.id ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.03)'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+                  <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
+                    {report.status}
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: '600' }}>
+                    {report.departmentName || 'Atama Bekliyor'}
+                  </span>
+                </div>
+
+                <h4 style={{ fontSize: '0.92rem', fontWeight: '600', color: '#f8fafc', margin: '4px 0' }}>
+                  {report.title}
+                </h4>
+
+                <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '8px' }}>
+                  {report.description}
+                </p>
+
+                <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '10px' }}>
+                  📍 {report.addressText || 'Diyarbakır'} | 👤 Vatandaş: {report.publicDisplayName || 'A.Y.'}
+                </div>
+
+                {/* Status Update Control Actions */}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  {report.status !== 'IN_PROGRESS' && report.status !== 'RESOLVED' && (
+                    <button
+                      className="btn-secondary"
+                      onClick={() => onUpdateStatus(report.id, 'IN_PROGRESS')}
+                      style={{ fontSize: '0.72rem', padding: '4px 8px' }}
+                    >
+                      Ekip Atama / İşlemde
+                    </button>
+                  )}
+
+                  {report.status !== 'RESOLVED' && (
+                    <button
+                      className="btn-primary"
+                      onClick={() => onUpdateStatus(report.id, 'RESOLVED')}
+                      style={{ fontSize: '0.72rem', padding: '4px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+                    >
+                      Çözüldü İşaretle
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Official Notice Creation Modal */}
+        {isNoticeModalOpen && (
+          <div className="modal-overlay">
+            <div className="modal-content">
+              <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'white', marginBottom: '14px' }}>
+                Yeni Resmî Duyuru / Kesinti Yayınla
+              </h3>
+
+              <form onSubmit={handlePublishNotice} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="form-group">
+                  <label>Yayınlayan Kurum / Birim</label>
+                  <select className="form-control" value={noticeDept} onChange={(e) => setNoticeDept(e.target.value)}>
+                    <option value="DİSKİ Genel Müdürlüğü">DİSKİ Genel Müdürlüğü</option>
+                    <option value="DBB Ulaşım Dairesi">DBB Ulaşım Dairesi</option>
+                    <option value="DBB Fen İşleri">DBB Fen İşleri</option>
+                    <option value="DBB Zabıta Dairesi">DBB Zabıta Dairesi</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Duyuru Türü</label>
+                  <select className="form-control" value={noticeType} onChange={(e) => setNoticeType(e.target.value)}>
+                    <option value="WATER">💧 Su Kesintisi / Arıza</option>
+                    <option value="ROAD">🚧 Yol Kapanması / Çalışma</option>
+                    <option value="GENERAL">📢 Genel Belediye Duyurusu</option>
+                    <option value="EMERGENCY">🚨 Acil Durum Uyarısı</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Duyuru Başlığı</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Örn: Kayapınar Su Kesintisi Duyurusu"
+                    value={noticeTitle}
+                    onChange={(e) => setNoticeTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Duyuru Metni / İçeriği</label>
+                  <textarea
+                    className="form-control"
+                    placeholder="Duyuru detayları, etkilenen sokaklar ve saat aralığı..."
+                    value={noticeContent}
+                    onChange={(e) => setNoticeContent(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                  <button type="button" className="btn-secondary" onClick={() => setIsNoticeModalOpen(false)} style={{ flex: 1 }}>
+                    İptal
+                  </button>
+                  <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
+                    <Send size={16} />
+                    Yayınla
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

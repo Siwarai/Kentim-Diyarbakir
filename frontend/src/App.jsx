@@ -1,0 +1,190 @@
+import React, { useState, useEffect } from 'react';
+import Header from './components/Header';
+import CitizenMobileView from './pages/CitizenMobileView';
+import AdminDashboardView from './pages/AdminDashboardView';
+
+export default function App() {
+  const [currentView, setCurrentView] = useState('citizen'); // 'citizen' (Mobile View) or 'admin' (Desktop Web Panel)
+  const [currentUser, setCurrentUser] = useState(null); // Auth User object
+  const [reports, setReports] = useState([]);
+  const [officialNotices, setOfficialNotices] = useState([]);
+
+  // Fetch Reports and Official Notices from Spring Boot API or Seed Initial Demo State
+  useEffect(() => {
+    fetch('/api/reports/active')
+      .then((res) => res.json())
+      .then((data) => setReports(data))
+      .catch(() => {
+        // Mock fallback initial state
+        setReports([
+          {
+            id: 'report-101',
+            userId: 'user-101',
+            publicDisplayName: 'A.Y.',
+            categoryCode: 'ROAD_DAMAGE',
+            categoryName: 'Yol / Kaldırım',
+            departmentName: 'Fen İşleri',
+            title: 'Bağlar Şeyh Şamil Mah. Asfalt Çökmesi',
+            description: 'Caddeden geçen ağır araçlar nedeniyle derin asfalt çökmesi oluştu.',
+            latitude: 37.9152,
+            longitude: 40.2014,
+            addressText: 'Şeyh Şamil Mah. Cengiz Topel Cad., Bağlar / Diyarbakır',
+            priority: 'HIGH',
+            status: 'IN_PROGRESS',
+            supportCount: 18,
+            imageUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80',
+            comments: [{ userDisplayName: 'M.K.', content: 'Çok tehlikeli, acil ekip lazım!' }]
+          },
+          {
+            id: 'report-102',
+            userId: 'user-102',
+            publicDisplayName: 'H.S.',
+            categoryCode: 'WASTE',
+            categoryName: 'Çevre / Çöp',
+            departmentName: 'Çevre Koruma',
+            title: 'Sur İçi Dabanoğlu Sokak Çöp Birikintisi',
+            description: 'Tarihi sokağın köşesindeki konteynerler 2 gündür boşaltılmadı.',
+            latitude: 37.9135,
+            longitude: 40.2378,
+            addressText: 'Dabanoğlu Sokağı, Sur / Diyarbakır',
+            priority: 'NORMAL',
+            status: 'ASSIGNED',
+            supportCount: 7,
+            imageUrl: 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80',
+            comments: []
+          },
+          {
+            id: 'report-103',
+            userId: 'user-103',
+            publicDisplayName: 'E.B.',
+            categoryCode: 'WATER',
+            categoryName: 'Su / Altyapı',
+            departmentName: 'DİSKİ',
+            title: 'Kayapınar Diclekent Şebeke Borusu Sızıntısı',
+            description: 'Kaldırım kenarındaki ana vanadan yola tazyikli su akıyor.',
+            latitude: 37.9360,
+            longitude: 40.1780,
+            addressText: 'Diclekent Bulvarı Medya Park Karşısı, Kayapınar / Diyarbakır',
+            priority: 'HIGH',
+            status: 'REVIEWING',
+            supportCount: 12,
+            imageUrl: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80',
+            comments: []
+          }
+        ]);
+      });
+
+    fetch('/api/official-notices')
+      .then((res) => res.json())
+      .then((data) => setOfficialNotices(data))
+      .catch(() => {
+        setOfficialNotices([
+          {
+            id: 'notice-1',
+            departmentName: 'DİSKİ Genel Müdürlüğü',
+            noticeType: 'WATER',
+            title: 'Kayapınar ve Sur İlçelerinde Ana Boru Islahı Kesintisi',
+            content: 'Medya Mahallesi ve Ofis semtinde arıza bakımı nedeniyle 08:00-16:00 su kesintisi yapılacaktır.',
+            latitude: 37.9300,
+            longitude: 40.1850
+          }
+        ]);
+      });
+  }, []);
+
+  const handleAddReport = (newReport) => {
+    setReports((prev) => [newReport, ...prev]);
+    fetch('/api/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newReport)
+    }).catch(() => {});
+  };
+
+  const handleSupportReport = (reportId) => {
+    setReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, supportCount: (r.supportCount || 0) + 1 } : r))
+    );
+    fetch(`/api/reports/${reportId}/support`, { method: 'POST' }).catch(() => {});
+  };
+
+  const handleAddComment = (reportId, content) => {
+    setReports((prev) =>
+      prev.map((r) => {
+        if (r.id === reportId) {
+          const newComments = r.comments ? [...r.comments] : [];
+          newComments.push({ userDisplayName: currentUser ? currentUser.displayName : 'Vatandaş A.Y.', content });
+          return { ...r, comments: newComments };
+        }
+        return r;
+      })
+    );
+    fetch(`/api/reports/${reportId}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, userDisplayName: currentUser ? currentUser.displayName : 'Vatandaş A.Y.' })
+    }).catch(() => {});
+  };
+
+  const handleUpdateStatus = (reportId, newStatus) => {
+    setReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, status: newStatus } : r))
+    );
+    fetch(`/api/reports/${reportId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    }).catch(() => {});
+  };
+
+  const handleReopenReport = (reportId) => {
+    setReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, status: 'REOPENED' } : r))
+    );
+    fetch(`/api/reports/${reportId}/reopen`, { method: 'POST' }).catch(() => {});
+  };
+
+  const handleAddNotice = (newNotice) => {
+    setOfficialNotices((prev) => [newNotice, ...prev]);
+    fetch('/api/official-notices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newNotice)
+    }).catch(() => {});
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#090d16' }}>
+      <Header
+        currentView={currentView}
+        setCurrentView={setCurrentView}
+        activeReportsCount={reports.length}
+        officialNoticesCount={officialNotices.length}
+        currentUser={currentUser}
+        setCurrentUser={setCurrentUser}
+      />
+
+      <main style={{ flex: 1 }}>
+        {currentView === 'citizen' ? (
+          <CitizenMobileView
+            reports={reports}
+            officialNotices={officialNotices}
+            onAddReport={handleAddReport}
+            onSupportReport={handleSupportReport}
+            onAddComment={handleAddComment}
+            onReopenReport={handleReopenReport}
+            currentUser={currentUser}
+          />
+        ) : (
+          <AdminDashboardView
+            reports={reports}
+            officialNotices={officialNotices}
+            onUpdateStatus={handleUpdateStatus}
+            onAddNotice={handleAddNotice}
+            currentUser={currentUser}
+          />
+        )}
+      </main>
+    </div>
+  );
+}

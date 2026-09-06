@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone } from 'lucide-react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
 import DuplicateWarningModal from '../components/DuplicateWarningModal';
 import SocialServiceModal from '../components/SocialServiceModal';
 import OfficialNoticeModal from '../components/OfficialNoticeModal';
+import ArchiveViewModal from '../components/ArchiveViewModal';
 
-export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, currentUser }) {
+export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, currentUser }) {
   const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
@@ -32,6 +33,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [isDuplicateWarningOpen, setIsDuplicateWarningOpen] = useState(false);
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
   const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
+  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
   const [currentNoticeIndex, setCurrentNoticeIndex] = useState(0);
   const [nearbyReport, setNearbyReport] = useState(null);
   const [nearbyDistance, setNearbyDistance] = useState(0);
@@ -245,7 +247,26 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
 
             <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Aktif Kent Bildirimleri (5 Günlük)</span>
-              <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Kayıt</span>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Aktif</span>
+                <button
+                  onClick={() => setIsArchiveModalOpen(true)}
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.15)',
+                    border: '1px solid rgba(245, 158, 11, 0.3)',
+                    borderRadius: '12px',
+                    color: '#fbbf24',
+                    padding: '3px 8px',
+                    fontSize: '0.72rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  <Archive size={12} /> Arşiv ({archivedReports.length})
+                </button>
+              </div>
             </div>
 
             {reports.map((report) => (
@@ -522,6 +543,14 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         isOpen={isNoticeModalOpen}
         onClose={() => setIsNoticeModalOpen(false)}
         notices={officialNotices}
+      />
+
+      {/* Archive View Modal */}
+      <ArchiveViewModal
+        isOpen={isArchiveModalOpen}
+        onClose={() => setIsArchiveModalOpen(false)}
+        archivedReports={archivedReports}
+        isAdmin={false}
       />
 
       {/* Reopen / Objection Modal */}

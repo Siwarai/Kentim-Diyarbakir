@@ -233,4 +233,54 @@ public class ReportController {
         }
         return ResponseEntity.notFound().build();
     }
+
+    @Autowired
+    private com.kentimdiyarbakir.service.ReportArchiveScheduler archiveScheduler;
+
+    @Autowired
+    private com.kentimdiyarbakir.repository.ReportArchiveLogRepository archiveLogRepository;
+
+    /**
+     * Otomatik Zaman Aşımı Taramasını Çalıştırır (5 Günü Dolanları Arşive Taşır)
+     */
+    @PostMapping("/process-auto-archive")
+    public ResponseEntity<Map<String, Object>> processAutoArchive() {
+        int archivedCount = archiveScheduler.processAutoArchive();
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "archivedCount", archivedCount,
+                "message", archivedCount + " adet bildirim 5 günlük süre aşımı nedeniyle arşive aktarıldı."
+        ));
+    }
+
+    /**
+     * Arşivlenmiş / Süresi Dolan Tüm Bildirimleri ve Arşiv Loglarını Getirir
+     */
+    @GetMapping("/archived")
+    public ResponseEntity<List<Report>> getArchivedReports() {
+        List<String> archivedStatuses = Arrays.asList("EXPIRED", "ARCHIVED");
+        List<Report> reports = reportRepository.findAll().stream()
+                .filter(r -> archivedStatuses.contains(r.getStatus()) || (r.getExpiresAt() != null && r.getExpiresAt().isBefore(LocalDateTime.now())))
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .toList();
+        return ResponseEntity.ok(reports);
+    }
+
+    /**
+     * Belediyenin Zaman Aşımına Uğramış Bildirimi 5 Gün Uzatarak Haritaya Geri Alması
+     */
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<Report> restoreArchivedReport(@PathVariable String id) {
+        Optional<Report> optionalReport = reportRepository.findById(id);
+        if (optionalReport.isPresent()) {
+            Report report = optionalReport.get();
+            report.setStatus("REOPENED");
+            report.setCreatedAt(LocalDateTime.now());
+            report.setExpiresAt(LocalDateTime.now().plusDays(5));
+            report.setArchivedAt(null);
+            Report updated = reportRepository.save(report);
+            return ResponseEntity.ok(updated);
+        }
+        return ResponseEntity.notFound().build();
+    }
 }

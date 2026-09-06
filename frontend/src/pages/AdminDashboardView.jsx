@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone } from 'lucide-react';
+import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone, Archive, RotateCcw } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 
-export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], onUpdateStatus, onAddNotice, onUpdateServiceRequestStatus, currentUser }) {
-  const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'notices', 'analytics', 'settings'
+export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, currentUser }) {
+  const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedReport, setSelectedReport] = useState(null);
 
@@ -77,6 +77,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     { id: 'map', label: 'GIS Kent Haritası', icon: Layers },
     { id: 'reports', label: 'Birim İş Listeleri', icon: FileText },
     { id: 'social_services', label: 'Sosyal Hizmetler (Gizli)', icon: HeartHandshake },
+    { id: 'archive', label: '📁 Arşiv (Zaman Aşımı)', icon: Archive },
     { id: 'notices', label: 'Resmî Duyurular', icon: Plus },
     { id: 'analytics', label: 'Kent Analitiği & Heatmap', icon: BarChart3 },
     { id: 'settings', label: 'Sistem & Rol Ayarları', icon: Settings }
@@ -220,7 +221,73 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         </div>
 
         {/* MAIN CONTENT PANELS */}
-        {activeSideMenu === 'social_services' ? (
+        {activeSideMenu === 'archive' ? (
+          <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#fef3c7', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Archive size={24} color="#f59e0b" /> Otomatik Arşiv & Zaman Aşımı Yönetimi
+                </h2>
+                <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
+                  5 Günlük yasal işlem süresi içerisinde yanıtlanmayan veya süresi dolan kayıtlardır.
+                </p>
+              </div>
+              <button
+                onClick={onTriggerAutoArchive}
+                className="btn-primary"
+                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', padding: '10px 16px', fontSize: '0.82rem' }}
+              >
+                <RefreshCw size={16} /> Otomatik Arşiv Taraması Çalıştır
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+              {archivedReports.length === 0 ? (
+                <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+                  Zaman aşımına uğramış arşiv kaydı bulunmamaktadır.
+                </div>
+              ) : (
+                archivedReports.map((report) => (
+                  <div key={report.id} className="glass-card" style={{ padding: '18px', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <span style={{ fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', padding: '4px 10px', borderRadius: '12px', fontWeight: '700' }}>
+                        ⏳ 5 Günlük Süre Aşımı
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        {report.categoryName}
+                      </span>
+                    </div>
+
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#ffffff', margin: 0 }}>
+                      {report.title}
+                    </h3>
+
+                    <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.4', margin: 0 }}>
+                      {report.description}
+                    </p>
+
+                    <div style={{ background: 'rgba(15, 23, 42, 0.7)', borderRadius: '12px', padding: '10px 12px', fontSize: '0.78rem', color: '#94a3b8', lineHeight: '1.4' }}>
+                      💬 <strong>Arşiv Gerekçesi:</strong> 5 günlük yasal işlem süresi içerisinde müdahale edilmediği için sistem tarafından otomatik olarak haritadan kaldırılmış ve hem belediye hem vatandaş arşivine aktarılmıştır.
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                      <span>📍 {report.addressText || 'Diyarbakır'}</span>
+                      <span>👤 {report.publicDisplayName || 'A.Y.'}</span>
+                    </div>
+
+                    <button
+                      onClick={() => onRestoreReport(report.id)}
+                      className="btn-primary"
+                      style={{ marginTop: '4px', justifyContent: 'center', padding: '8px', fontSize: '0.78rem', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+                    >
+                      <RotateCcw size={14} /> Süreyi 5 Gün Uzat & Haritada Yeniden Yayınla
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : activeSideMenu === 'social_services' ? (
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
               <div>

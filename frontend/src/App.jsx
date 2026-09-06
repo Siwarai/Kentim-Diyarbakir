@@ -9,6 +9,7 @@ export default function App() {
   const [reports, setReports] = useState([]);
   const [officialNotices, setOfficialNotices] = useState([]);
   const [serviceRequests, setServiceRequests] = useState([]);
+  const [archivedReports, setArchivedReports] = useState([]);
 
   // Restore session from localStorage on initial render
   useEffect(() => {
@@ -20,7 +21,7 @@ export default function App() {
     }
   }, []);
 
-  // Fetch Reports, Official Notices, and Service Requests from Spring Boot API or Seed Initial Demo State
+  // Fetch Reports, Official Notices, Service Requests, and Archived Reports from Spring Boot API or Seed Initial Demo State
   useEffect(() => {
     fetch('/api/reports/active')
       .then((res) => res.json())
@@ -118,19 +119,27 @@ export default function App() {
             phone: '0532 111 2233',
             priority: 'URGENT',
             createdAt: new Date().toISOString()
-          },
+          }
+        ]);
+      });
+
+    fetch('/api/reports/archived')
+      .then((res) => res.json())
+      .then((data) => setArchivedReports(data))
+      .catch(() => {
+        setArchivedReports([
           {
-            id: 'srv-102',
+            id: 'report-arch-1',
             userId: 'vatandas-demo-user',
-            categoryCode: 'BASIC_NEEDS',
-            categoryName: '📦 Gıda, Aşevi & Yakacak Yardımı',
-            title: 'Kışlık Yakacak ve Sıcak Yemek Desteği',
-            description: 'Dar gelirli ailemiz için kışlık odun/kömür ve aşevi desteği talep ediyoruz.',
-            status: 'RECEIVED',
-            addressText: 'Şeyh Şamil Mah., Bağlar / Diyarbakır',
-            phone: '0533 444 5566',
-            priority: 'NORMAL',
-            createdAt: new Date().toISOString()
+            publicDisplayName: 'A.Y.',
+            categoryCode: 'ROAD_DAMAGE',
+            categoryName: 'Yol / Kaldırım',
+            departmentName: 'Fen İşleri',
+            title: 'Yenişehir Ofis Semti Sokak Aydınlatma Direği Yanmıyor',
+            description: '5 gün önce iletilen aydınlatma arızası yasal işlem süresi içerisinde müdahale edilmediği için otomatik arşive alınmıştır.',
+            status: 'EXPIRED',
+            addressText: 'Ofis Ekinciler Cad., Yenişehir / Diyarbakır',
+            createdAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString()
           }
         ]);
       });
@@ -249,6 +258,33 @@ export default function App() {
     }).catch(() => {});
   };
 
+  const handleTriggerAutoArchive = () => {
+    fetch('/api/reports/process-auto-archive', {
+      method: 'POST',
+      headers: getAuthHeaders()
+    })
+      .then((res) => res.json())
+      .then(() => {
+        fetch('/api/reports/active').then((res) => res.json()).then((data) => setReports(data));
+        fetch('/api/reports/archived').then((res) => res.json()).then((data) => setArchivedReports(data));
+      })
+      .catch(() => {});
+  };
+
+  const handleRestoreReport = (reportId) => {
+    const target = archivedReports.find((r) => r.id === reportId);
+    if (target) {
+      const restored = { ...target, status: 'REOPENED' };
+      setArchivedReports((prev) => prev.filter((r) => r.id !== reportId));
+      setReports((prev) => [restored, ...prev]);
+
+      fetch(`/api/reports/${reportId}/restore`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      }).catch(() => {});
+    }
+  };
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#090d16' }}>
       <Header
@@ -266,6 +302,7 @@ export default function App() {
             reports={reports}
             officialNotices={officialNotices}
             serviceRequests={serviceRequests}
+            archivedReports={archivedReports}
             onAddReport={handleAddReport}
             onSupportReport={handleSupportReport}
             onAddComment={handleAddComment}
@@ -278,9 +315,12 @@ export default function App() {
             reports={reports}
             officialNotices={officialNotices}
             serviceRequests={serviceRequests}
+            archivedReports={archivedReports}
             onUpdateStatus={handleUpdateStatus}
             onAddNotice={handleAddNotice}
             onUpdateServiceRequestStatus={handleUpdateServiceRequestStatus}
+            onRestoreReport={handleRestoreReport}
+            onTriggerAutoArchive={handleTriggerAutoArchive}
             currentUser={currentUser}
           />
         )}

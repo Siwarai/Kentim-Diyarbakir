@@ -3,8 +3,9 @@ import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Sen
 import MapComponent from '../components/MapComponent';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
+import DuplicateWarningModal from '../components/DuplicateWarningModal';
 
-export default function CitizenMobileView({ reports, officialNotices, onAddReport, onSupportReport, onAddComment, onReopenReport }) {
+export default function CitizenMobileView({ reports, officialNotices, onAddReport, onSupportReport, onAddComment, onReopenReport, currentUser }) {
   const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'my_reports'
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
@@ -17,8 +18,14 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
   const [formLat, setFormLat] = useState(37.9152);
   const [formLng, setFormLng] = useState(40.2014);
   const [formImageUrl, setFormImageUrl] = useState('');
+  
+  // Modals
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
   const [isPhotoWarningOpen, setIsPhotoWarningOpen] = useState(false);
+  const [isDuplicateWarningOpen, setIsDuplicateWarningOpen] = useState(false);
+  const [nearbyReport, setNearbyReport] = useState(null);
+  const [nearbyDistance, setNearbyDistance] = useState(0);
+  const [pendingReportObj, setPendingReportObj] = useState(null);
 
   const categories = [
     { code: 'ROAD_DAMAGE', name: 'Yol / Kaldırım', icon: '🛣️', dept: 'Fen İşleri' },
@@ -27,6 +34,17 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
     { code: 'ZABITA', name: 'Zabıta / Kamu Alanı', icon: '👮', dept: 'Zabıta' },
     { code: 'EMERGENCY', name: 'Acil / Afet Uyarısı', icon: '🚨', dept: 'İtfaiye / Afet' }
   ];
+
+  const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c);
+  };
 
   const handleCategoryChange = (catCode) => {
     setFormCategory(catCode);
@@ -37,13 +55,22 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
 
   const handlePhotoSelect = (e) => {
     setIsPhotoWarningOpen(true);
-    // Demo image upload simulation
     const demoImages = [
       "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80"
     ];
     setFormImageUrl(demoImages[Math.floor(Math.random() * demoImages.length)]);
+  };
+
+  const executeSubmitReport = (reportToSubmit) => {
+    onAddReport(reportToSubmit);
+    setFormTitle('');
+    setFormDescription('');
+    setFormImageUrl('');
+    setPendingReportObj(null);
+    setIsDuplicateWarningOpen(false);
+    setActiveTab('feed');
   };
 
   const handleSubmitReport = (e) => {
@@ -54,8 +81,8 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
 
     const newReport = {
       id: "report-" + Date.now(),
-      userId: "vatandas-app-user",
-      publicDisplayName: "A.Y.",
+      userId: currentUser ? currentUser.id : "vatandas-app-user",
+      publicDisplayName: currentUser ? (currentUser.publicDisplayName || 'A.Y.') : "A.Y.",
       categoryCode: formCategory,
       categoryName: catObj ? catObj.name : formCategory,
       departmentName: catObj ? catObj.dept : "Fen İşleri",
@@ -72,7 +99,33 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
       createdAt: new Date().toISOString()
     };
 
-    onAddReport(newReport);
+    // Mükerrer (Duplicate) yakınlık kontrolü (~100 metre yarıçap)
+    let foundNearby = null;
+    let minDistance = 999999;
+
+    for (let r of reports) {
+      if (r.latitude && r.longitude && r.status !== 'RESOLVED' && r.status !== 'ARCHIVED') {
+        let dist = calculateDistanceMeters(formLat, formLng, r.latitude, r.longitude);
+        if (dist <= 100 && dist < minDistance) {
+          minDistance = dist;
+          foundNearby = r;
+        }
+      }
+    }
+
+    if (foundNearby) {
+      setNearbyReport(foundNearby);
+      setNearbyDistance(minDistance);
+      setPendingReportObj(newReport);
+      setIsDuplicateWarningOpen(true);
+    } else {
+      executeSubmitReport(newReport);
+    }
+  };
+
+  const handleSupportNearby = (nearbyId) => {
+    onSupportReport(nearbyId);
+    setIsDuplicateWarningOpen(false);
     setFormTitle('');
     setFormDescription('');
     setFormImageUrl('');
@@ -312,6 +365,15 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
       <PhotoWarningModal
         isOpen={isPhotoWarningOpen}
         onClose={() => setIsPhotoWarningOpen(false)}
+      />
+
+      <DuplicateWarningModal
+        isOpen={isDuplicateWarningOpen}
+        nearbyReport={nearbyReport}
+        distanceMeters={nearbyDistance}
+        onSupportNearby={handleSupportNearby}
+        onForceSubmit={() => pendingReportObj && executeSubmitReport(pendingReportObj)}
+        onClose={() => setIsDuplicateWarningOpen(false)}
       />
 
       {/* Comments Drawer Modal */}

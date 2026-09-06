@@ -50,6 +50,52 @@ public class ReportController {
     }
 
     /**
+     * Yakın Konum Mükerrer (Duplicate) Bildirim Tespiti Kontrolü
+     * (100 metre yarıçapında yakınlık uyarısı)
+     */
+    @PostMapping("/check-duplicate")
+    public ResponseEntity<?> checkDuplicate(@RequestBody Map<String, Object> payload) {
+        Double lat = payload.get("latitude") != null ? Double.valueOf(payload.get("latitude").toString()) : null;
+        Double lng = payload.get("longitude") != null ? Double.valueOf(payload.get("longitude").toString()) : null;
+        String categoryCode = payload.get("categoryCode") != null ? payload.get("categoryCode").toString() : null;
+
+        if (lat == null || lng == null) {
+            return ResponseEntity.ok(Map.of("duplicateFound", false));
+        }
+
+        List<Report> activeReports = reportRepository.findByVisibilityAndExpiresAtAfterAndStatusNotInOrderByCreatedAtDesc(
+                "PUBLIC", LocalDateTime.now(), Arrays.asList("RESOLVED", "ARCHIVED"));
+
+        for (Report r : activeReports) {
+            if (r.getLatitude() != null && r.getLongitude() != null) {
+                double distance = calculateDistanceMeters(lat, lng, r.getLatitude(), r.getLongitude());
+                if (distance <= 100.0) { // 100 metre yarıçapında yakın bildirim tespiti
+                    boolean sameCategory = (categoryCode != null && categoryCode.equalsIgnoreCase(r.getCategoryCode()));
+                    return ResponseEntity.ok(Map.of(
+                            "duplicateFound", true,
+                            "distanceMeters", Math.round(distance),
+                            "sameCategory", sameCategory,
+                            "nearbyReport", r
+                    ));
+                }
+            }
+        }
+
+        return ResponseEntity.ok(Map.of("duplicateFound", false));
+    }
+
+    private double calculateDistanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371000;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    /**
      * Yeni Vatandaş Bildirimi Oluşturma
      */
     @PostMapping

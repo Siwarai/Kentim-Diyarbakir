@@ -129,23 +129,66 @@ public class DataSeeder implements CommandLineRunner {
         OfficialNotice n1 = new OfficialNotice();
         n1.setDepartmentName("DİSKİ Genel Müdürlüğü");
         n1.setNoticeType("WATER");
-        n1.setTitle("Kayapınar ve Yenişehir İlçelerinde Zorunlu Ana Boru Islahı ve Su Kesintisi");
-        n1.setContent("Medya Mahallesi ve Ofis semtini besleyen içme suyu ana hattında yürütülen arıza tamiratı nedeniyle 08:00 - 16:00 saatleri arasında su kesintisi yaşanacaktır.");
+        n1.setTitle("Kayapınar Medya Mah. Ana Boru Islahı Su Kesintisi");
+        n1.setContent("Medya Mahallesi ve Diclekent Bulvarı çevresindeki içme suyu vanalarında bakım yapılacaktır. 08:00 - 16:00 arası su verilemeyecektir.");
         n1.setPriority("HIGH");
+        n1.setDistrictName("Kayapınar");
+        n1.setAffectedRadiusMeters(800);
         n1.setLatitude(37.9300);
         n1.setLongitude(40.1850);
         noticeRepository.save(n1);
 
-        // 6. Resmî Duyuru: Yol Kapanması
+        // 6. Resmî Duyuru: DBB Ulaşım Yol Çalışması
         OfficialNotice n2 = new OfficialNotice();
-        n2.setDepartmentName("DBB Ulaşım Dairesi Başkanlığı");
+        n2.setDepartmentName("DBB Ulaşım Dairesi");
         n2.setNoticeType("ROAD");
-        n2.setTitle("Sur İçi Turizm Güzergahı Asfalt Kaplama Nedeniyle Geçici Trafiğe Kapatma");
-        n2.setContent("Gazi Caddesi - Ulu Cami Meydanı arası asfalt ve trotuar yenileme çalışmaları sebebiyle araç trafiğine geçici olarak kapatılmıştır.");
+        n2.setTitle("Sur İçi Gazi Caddesi Asfalt Yenileme Yol Kapama");
+        n2.setContent("Tarihi Sur içi Gazi Caddesi ve Ulu Cami meydanı aksında taş parke onarımı ve asfalt yenileme nedeniyle araç trafiği alternatif güzergahlara yönlendirilecektir.");
         n2.setPriority("NORMAL");
+        n2.setDistrictName("Sur");
+        n2.setAffectedRadiusMeters(600);
         n2.setLatitude(37.9120);
         n2.setLongitude(40.2350);
         noticeRepository.save(n2);
+
+        // 7. Resmî Duyuru: Afet & Meteoroloji Acil Uyarısı
+        OfficialNotice n3 = new OfficialNotice();
+        n3.setDepartmentName("DBB Afet Koordinasyon Merkezi");
+        n3.setNoticeType("EMERGENCY");
+        n3.setTitle("Diyarbakır Genelinde Şiddetli Yağış ve Sel Uyarısı");
+        n3.setContent("Meteoroloji 15. Bölge Müdürlüğü verilerine göre kentimizde akşam saatlerinden itibaren lokal gök gürültülü sağanak yağış ve kuvvetli rüzgar beklenmektedir. Dere yataklarına yakın bölgelerde tedbirli olunmalıdır.");
+        n3.setPriority("CRITICAL");
+        n3.setDistrictName("Diyarbakır Genel");
+        n3.setAffectedRadiusMeters(3000);
+        n3.setLatitude(37.9150);
+        n3.setLongitude(40.2100);
+        noticeRepository.save(n3);
+
+        // 8. Resmî Duyuru: Çevre Koruma Vektör İlaçlama
+        OfficialNotice n4 = new OfficialNotice();
+        n4.setDepartmentName("DBB Çevre Koruma Dairesi");
+        n4.setNoticeType("PEST");
+        n4.setTitle("Bağlar ve Yenişehir İlçeleri Gece Haşere İlaçlama Programı");
+        n4.setContent("Sivrisinek ve karasinek ile mücadele kapsamında bu gece 22:00 - 02:00 saatleri arasında ULV cihazlı mobil araçlarımızla ilaçlama yapılacaktır. Pencerelerin kapalı tutulması önerilir.");
+        n4.setPriority("NORMAL");
+        n4.setDistrictName("Bağlar / Yenişehir");
+        n4.setAffectedRadiusMeters(1200);
+        n4.setLatitude(37.9180);
+        n4.setLongitude(40.2050);
+        noticeRepository.save(n4);
+
+        // 9. Resmî Duyuru: Kültür & Sanat Etkinliği
+        OfficialNotice n5 = new OfficialNotice();
+        n5.setDepartmentName("DBB Kültür ve Sosyal İşler Dairesi");
+        n5.setNoticeType("CULTURE");
+        n5.setTitle("Diclekent Parkı Açık Hava Şehir Tiyatrosu Etkinliği");
+        n5.setContent("Büyükşehir Belediyesi Şehir Tiyatroları oyuncularımız tarafından bu cumartesi saat 20:00'de Diclekent Parkı Amfi Tiyatro alanında ücretsiz halk tiyatrosu gösterimi yapılacaktır.");
+        n5.setPriority("NORMAL");
+        n5.setDistrictName("Kayapınar");
+        n5.setAffectedRadiusMeters(400);
+        n5.setLatitude(37.9350);
+        n5.setLongitude(40.1750);
+        noticeRepository.save(n5);
 
         System.out.println(">>> KENTİM DİYARBAKIR: PostgreSQL Sentetik Verileri Başarıyla Yüklendi!");
     }

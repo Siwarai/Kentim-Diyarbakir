@@ -17,6 +17,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
   const [noticeContent, setNoticeContent] = useState('');
   const [noticeDept, setNoticeDept] = useState('DİSKİ Genel Müdürlüğü');
   const [noticeType, setNoticeType] = useState('WATER');
+  const [noticeDistrict, setNoticeDistrict] = useState('Kayapınar');
 
   const filteredReports = selectedDept === 'ALL'
     ? reports
@@ -42,15 +43,25 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     e.preventDefault();
     if (!noticeTitle || !noticeContent) return;
 
+    const districtCoords = {
+      'Sur': { lat: 37.9120, lng: 40.2350 },
+      'Bağlar': { lat: 37.9152, lng: 40.2014 },
+      'Kayapınar': { lat: 37.9300, lng: 40.1850 },
+      'Yenişehir': { lat: 37.9189, lng: 40.2185 },
+      'Diyarbakır Genel': { lat: 37.9150, lng: 40.2100 }
+    };
+    const coords = districtCoords[noticeDistrict] || { lat: 37.9150, lng: 40.2100 };
+
     const newNotice = {
       id: "notice-" + Date.now(),
       departmentName: noticeDept,
       noticeType: noticeType,
+      districtName: noticeDistrict,
       title: noticeTitle,
       content: noticeContent,
-      priority: "HIGH",
-      latitude: 37.9150,
-      longitude: 40.2100,
+      priority: noticeType === 'EMERGENCY' ? "CRITICAL" : "HIGH",
+      latitude: coords.lat,
+      longitude: coords.lng,
       status: "PUBLISHED",
       createdAt: new Date().toISOString()
     };
@@ -448,29 +459,46 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         {/* Official Notice Creation Modal */}
         {isNoticeModalOpen && (
           <div className="modal-overlay">
-            <div className="modal-content">
+            <div className="modal-content" style={{ maxWidth: '460px' }}>
               <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'white', marginBottom: '14px' }}>
                 Yeni Resmî Duyuru / Kesinti Yayınla
               </h3>
 
               <form onSubmit={handlePublishNotice} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="form-group">
-                  <label>Yayınlayan Kurum / Birim</label>
-                  <select className="form-control" value={noticeDept} onChange={(e) => setNoticeDept(e.target.value)}>
-                    <option value="DİSKİ Genel Müdürlüğü">DİSKİ Genel Müdürlüğü</option>
-                    <option value="DBB Ulaşım Dairesi">DBB Ulaşım Dairesi</option>
-                    <option value="DBB Fen İşleri">DBB Fen İşleri</option>
-                    <option value="DBB Zabıta Dairesi">DBB Zabıta Dairesi</option>
-                  </select>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="form-group">
+                    <label>Yayınlayan Kurum / Birim</label>
+                    <select className="form-control" value={noticeDept} onChange={(e) => setNoticeDept(e.target.value)}>
+                      <option value="DİSKİ Genel Müdürlüğü">DİSKİ Genel Müdürlüğü</option>
+                      <option value="DBB Ulaşım Dairesi">DBB Ulaşım Dairesi</option>
+                      <option value="DBB Afet Koordinasyon">DBB Afet Koordinasyon</option>
+                      <option value="DBB Çevre Koruma Dairesi">DBB Çevre Koruma Dairesi</option>
+                      <option value="DBB Kültür & Sosyal İşler">DBB Kültür & Sosyal İşler</option>
+                      <option value="DBB Zabıta Dairesi">DBB Zabıta Dairesi</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Duyuru Türü</label>
+                    <select className="form-control" value={noticeType} onChange={(e) => setNoticeType(e.target.value)}>
+                      <option value="WATER">💧 DİSKİ Su Kesintisi</option>
+                      <option value="ROAD">🚧 Ulaşım Yol Çalışması</option>
+                      <option value="EMERGENCY">🚨 Meteoroloji / Afet</option>
+                      <option value="PEST">🧼 İlaçlama & Temizlik</option>
+                      <option value="CULTURE">🎭 Sosyal & Kültürel</option>
+                      <option value="GENERAL">📢 Genel Belediye Duyurusu</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="form-group">
-                  <label>Duyuru Türü</label>
-                  <select className="form-control" value={noticeType} onChange={(e) => setNoticeType(e.target.value)}>
-                    <option value="WATER">💧 Su Kesintisi / Arıza</option>
-                    <option value="ROAD">🚧 Yol Kapanması / Çalışma</option>
-                    <option value="GENERAL">📢 Genel Belediye Duyurusu</option>
-                    <option value="EMERGENCY">🚨 Acil Durum Uyarısı</option>
+                  <label>Etkilenen İlçe / Bölge</label>
+                  <select className="form-control" value={noticeDistrict} onChange={(e) => setNoticeDistrict(e.target.value)}>
+                    <option value="Kayapınar">Kayapınar</option>
+                    <option value="Sur">Sur</option>
+                    <option value="Bağlar">Bağlar</option>
+                    <option value="Yenişehir">Yenişehir</option>
+                    <option value="Diyarbakır Genel">Tüm Diyarbakır Genel</option>
                   </select>
                 </div>
 
@@ -479,7 +507,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="Örn: Kayapınar Su Kesintisi Duyurusu"
+                    placeholder="Örn: Kayapınar Medya Mah. Su Kesintisi"
                     value={noticeTitle}
                     onChange={(e) => setNoticeTitle(e.target.value)}
                     required
@@ -487,10 +515,10 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                 </div>
 
                 <div className="form-group">
-                  <label>Duyuru Metni / İçeriği</label>
+                  <label>Duyuru Metni / Detaylı İçerik</label>
                   <textarea
                     className="form-control"
-                    placeholder="Duyuru detayları, etkilenen sokaklar ve saat aralığı..."
+                    placeholder="Duyuru detayları, etkilenen caddeler ve saat aralığı..."
                     value={noticeContent}
                     onChange={(e) => setNoticeContent(e.target.value)}
                     required

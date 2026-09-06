@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck } from 'lucide-react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
 import DuplicateWarningModal from '../components/DuplicateWarningModal';
 import SocialServiceModal from '../components/SocialServiceModal';
+import OfficialNoticeModal from '../components/OfficialNoticeModal';
 
 export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, currentUser }) {
   const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
@@ -30,6 +31,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [isPhotoWarningOpen, setIsPhotoWarningOpen] = useState(false);
   const [isDuplicateWarningOpen, setIsDuplicateWarningOpen] = useState(false);
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
+  const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
+  const [currentNoticeIndex, setCurrentNoticeIndex] = useState(0);
   const [nearbyReport, setNearbyReport] = useState(null);
   const [nearbyDistance, setNearbyDistance] = useState(0);
   const [pendingReportObj, setPendingReportObj] = useState(null);
@@ -210,17 +213,32 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               <ChevronRight size={18} color="#a78bfa" />
             </div>
 
-            {/* Resmî Duyurular Şeridi */}
+            {/* Resmî Duyurular & Kesintiler Şeridi (Canlı Carousel) */}
             {officialNotices.length > 0 && (
-              <div style={{ background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '16px', padding: '12px' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#c084fc', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  🏛️ RESMÎ BELEDİYE / DİSKİ DUYURUSU
+              <div
+                onClick={() => setIsNoticeModalOpen(true)}
+                style={{
+                  background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(59, 130, 246, 0.18) 100%)',
+                  border: '1px solid rgba(168, 85, 247, 0.35)',
+                  borderRadius: '16px',
+                  padding: '12px 14px',
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s ease'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Megaphone size={14} color="#c084fc" /> 🏛️ RESMÎ BELEDİYE / DİSKİ DUYURULARI ({officialNotices.length})
+                  </div>
+                  <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: '600', textDecoration: 'underline' }}>
+                    Tümünü Gör
+                  </span>
                 </div>
-                <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#f8fafc' }}>
-                  {officialNotices[0].title}
+                <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#f8fafc' }}>
+                  {officialNotices[currentNoticeIndex % officialNotices.length]?.title}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px' }}>
-                  {officialNotices[0].content}
+                <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px', lineHeight: '1.3' }}>
+                  {officialNotices[currentNoticeIndex % officialNotices.length]?.content}
                 </div>
               </div>
             )}
@@ -497,6 +515,13 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         onClose={() => setIsSocialModalOpen(false)}
         onSubmit={onAddServiceRequest}
         currentUser={currentUser}
+      />
+
+      {/* Official Notice Modal */}
+      <OfficialNoticeModal
+        isOpen={isNoticeModalOpen}
+        onClose={() => setIsNoticeModalOpen(false)}
+        notices={officialNotices}
       />
 
       {/* Reopen / Objection Modal */}

@@ -38,6 +38,12 @@ public class OfficialNotice {
     @Column(nullable = false, length = 20)
     private String status = "PUBLISHED";
 
+    @Column(name = "district_name", length = 100)
+    private String districtName = "Diyarbakır Genel";
+
+    @Column(name = "affected_radius_meters")
+    private Integer affectedRadiusMeters = 500;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -70,6 +76,12 @@ public class OfficialNotice {
 
     public Double getLongitude() { return longitude; }
     public void setLongitude(Double longitude) { this.longitude = longitude; }
+
+    public String getDistrictName() { return districtName; }
+    public void setDistrictName(String districtName) { this.districtName = districtName; }
+
+    public Integer getAffectedRadiusMeters() { return affectedRadiusMeters; }
+    public void setAffectedRadiusMeters(Integer affectedRadiusMeters) { this.affectedRadiusMeters = affectedRadiusMeters; }
 
     public LocalDateTime getStartAt() { return startAt; }
     public void setStartAt(LocalDateTime startAt) { this.startAt = startAt; }

@@ -85,7 +85,29 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
         {/* Resmî Belediye Duyuruları Marker'ları */}
         {officialNotices.map((notice) => {
           if (!notice.latitude || !notice.longitude) return null;
-          const icon = createCustomIcon('#a855f7');
+          
+          let noticeColor = '#a855f7';
+          let noticeIconSymbol = '📢';
+          const typeUpper = (notice.noticeType || '').toUpperCase();
+
+          if (typeUpper === 'WATER') {
+            noticeColor = '#0284c7';
+            noticeIconSymbol = '💧';
+          } else if (typeUpper === 'ROAD') {
+            noticeColor = '#f59e0b';
+            noticeIconSymbol = '🚧';
+          } else if (typeUpper === 'EMERGENCY') {
+            noticeColor = '#ef4444';
+            noticeIconSymbol = '🚨';
+          } else if (typeUpper === 'PEST') {
+            noticeColor = '#10b981';
+            noticeIconSymbol = '🧼';
+          } else if (typeUpper === 'CULTURE') {
+            noticeColor = '#a855f7';
+            noticeIconSymbol = '🎭';
+          }
+
+          const icon = createCustomIcon(noticeColor);
 
           return (
             <Marker
@@ -94,19 +116,23 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
               icon={icon}
             >
               <Popup>
-                <div style={{ padding: '6px', maxWidth: '240px' }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: '700', color: '#a855f7' }}>
-                    🏛️ RESMÎ BELEDİYE DUYURUSU
-                  </span>
+                <div style={{ padding: '6px', maxWidth: '250px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '0.75rem' }}>{noticeIconSymbol}</span>
+                    <span style={{ fontSize: '0.7rem', fontWeight: '700', color: noticeColor, textTransform: 'uppercase' }}>
+                      {notice.departmentName || 'RESMÎ DUYURU'}
+                    </span>
+                  </div>
                   <h4 style={{ fontSize: '0.9rem', fontWeight: '600', margin: '4px 0', color: '#f8fafc' }}>
                     {notice.title}
                   </h4>
-                  <p style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+                  <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: '1.3' }}>
                     {notice.content}
                   </p>
-                  <p style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '6px' }}>
-                    Kurum: {notice.departmentName}
-                  </p>
+                  <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '6px', display: 'flex', justifyContent: 'space-between' }}>
+                    <span>📍 {notice.districtName || 'Diyarbakır'}</span>
+                    <span>⏳ 08:00 - 16:00</span>
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -116,25 +142,25 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
 
       {/* Map Legend */}
       <div style={{ position: 'absolute', bottom: '16px', right: '16px', zIndex: 1000, background: 'rgba(15, 23, 42, 0.9)', backdropFilter: 'blur(8px)', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.75rem' }}>
-        <div style={{ fontWeight: '600', marginBottom: '6px', color: '#f8fafc' }}>Harita Katmanları</div>
+        <div style={{ fontWeight: '600', marginBottom: '6px', color: '#f8fafc' }}>Harita Katmanları & Kesintiler</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#3b82f6' }}></span> Yol / Kaldırım
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#3b82f6' }}></span> Vatandaş Bildirimi
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981' }}></span> Çevre / Çöp
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#0284c7' }}></span> 💧 DİSKİ Su Kesintisi
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#06b6d4' }}></span> DİSKİ Su Kesintisi
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b' }}></span> 🚧 Yol Çalışması
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b' }}></span> Zabıta
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }}></span> 🚨 Acil Uarı / Afet
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }}></span> Acil Durum
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981' }}></span> 🧼 İlaçlama Programı
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#a855f7' }}></span> Resmî Duyuru
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#a855f7' }}></span> 🎭 Sosyal / Etkinlik
           </div>
         </div>
       </div>

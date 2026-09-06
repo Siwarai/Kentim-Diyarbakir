@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X } from 'lucide-react';
+import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 
-export default function AdminDashboardView({ reports, officialNotices, onUpdateStatus, onAddNotice, currentUser }) {
-  const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'notices', 'analytics', 'settings'
+export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], onUpdateStatus, onAddNotice, onUpdateServiceRequestStatus, currentUser }) {
+  const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'notices', 'analytics', 'settings'
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedReport, setSelectedReport] = useState(null);
 
@@ -65,6 +65,7 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
     { id: 'dashboard', label: 'Operasyon Paneli', icon: LayoutDashboard },
     { id: 'map', label: 'GIS Kent Haritası', icon: Layers },
     { id: 'reports', label: 'Birim İş Listeleri', icon: FileText },
+    { id: 'social_services', label: 'Sosyal Hizmetler (Gizli)', icon: HeartHandshake },
     { id: 'notices', label: 'Resmî Duyurular', icon: Plus },
     { id: 'analytics', label: 'Kent Analitiği & Heatmap', icon: BarChart3 },
     { id: 'settings', label: 'Sistem & Rol Ayarları', icon: Settings }
@@ -207,90 +208,182 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
           </button>
         </div>
 
-        {/* Main Grid: GIS Map + Job Queue Table */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px', minHeight: '560px' }}>
-          
-          {/* Left Column: PostGIS GIS Leaflet Map */}
-          <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <MapPin size={18} color="#3b82f6" />
-              Diyarbakır Coğrafi Kent Durumu & GIS Haritası
-            </h3>
-            <div style={{ flex: 1, minHeight: '440px' }}>
-              <MapComponent
-                reports={filteredReports}
-                officialNotices={officialNotices}
-                onSelectReport={(rep) => setSelectedReport(rep)}
-                selectedReportId={selectedReport ? selectedReport.id : null}
-              />
+        {/* MAIN CONTENT PANELS */}
+        {activeSideMenu === 'social_services' ? (
+          <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#f3e8ff', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <HeartHandshake size={24} color="#a78bfa" /> Sosyal Hizmet & Gizli Destek Yönetim Paneli
+                </h2>
+                <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
+                  Diyarbakır Büyükşehir Belediyesi Sosyal Hizmetler Daire Başkanlığı Yetkili Ekranı
+                </p>
+              </div>
+              <div style={{ background: 'rgba(139, 92, 246, 0.15)', border: '1px solid rgba(167, 139, 250, 0.3)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.78rem', color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Lock size={16} color="#c084fc" /> 🔒 Tam Gizlilik Modu Aktif (Kamuya Kapalı)
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+              {serviceRequests.length === 0 ? (
+                <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
+                  Henüz gizli sosyal hizmet başvurusu bulunmamaktadır.
+                </div>
+              ) : (
+                serviceRequests.map((req) => (
+                  <div key={req.id} className="glass-card" style={{ padding: '18px', borderLeft: '4px solid #8b5cf6', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <span style={{ fontSize: '0.75rem', background: 'rgba(139, 92, 246, 0.25)', color: '#ddd6fe', padding: '4px 10px', borderRadius: '12px', fontWeight: '700' }}>
+                        {req.categoryName}
+                      </span>
+                      <span style={{
+                        fontSize: '0.75rem',
+                        padding: '4px 10px',
+                        borderRadius: '12px',
+                        fontWeight: '700',
+                        background: req.status === 'COMPLETED' ? 'rgba(16, 185, 129, 0.2)' : req.status === 'PLANNED' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(234, 179, 8, 0.2)',
+                        color: req.status === 'COMPLETED' ? '#34d399' : req.status === 'PLANNED' ? '#c084fc' : '#fde047'
+                      }}>
+                        {req.status === 'RECEIVED' ? '🟡 Alındı' : req.status === 'REVIEWING' ? '🔵 İncelemede' : req.status === 'PLANNED' ? '🟣 Hizmet Planlandı' : req.status === 'COMPLETED' ? '🟢 Tamamlandı' : req.status}
+                      </span>
+                    </div>
+
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#ffffff', margin: 0 }}>
+                      {req.title}
+                    </h3>
+
+                    <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.4', margin: 0 }}>
+                      {req.description}
+                    </p>
+
+                    <div style={{ background: 'rgba(15, 23, 42, 0.7)', borderRadius: '12px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: '#94a3b8' }}>
+                      <div>📍 <strong>Açık Adres:</strong> {req.addressText}</div>
+                      <div>📞 <strong>İletişim Tel:</strong> <a href={`tel:${req.phone}`} style={{ color: '#60a5fa', textDecoration: 'none' }}>{req.phone}</a></div>
+                      <div>⚡ <strong>Aciliyet:</strong> {req.priority === 'URGENT' ? '🚨 ACİL SOSYAL DESTEK' : 'Normal'}</div>
+                    </div>
+
+                    {/* Admin Action Buttons for status update */}
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                      {req.status !== 'REVIEWING' && req.status !== 'COMPLETED' && (
+                        <button
+                          onClick={() => onUpdateServiceRequestStatus(req.id, 'REVIEWING')}
+                          className="btn-secondary"
+                          style={{ fontSize: '0.75rem', padding: '5px 10px' }}
+                        >
+                          🔵 İncelemeye Al
+                        </button>
+                      )}
+                      {req.status !== 'PLANNED' && req.status !== 'COMPLETED' && (
+                        <button
+                          onClick={() => onUpdateServiceRequestStatus(req.id, 'PLANNED')}
+                          className="btn-secondary"
+                          style={{ fontSize: '0.75rem', padding: '5px 10px', color: '#c084fc', borderColor: 'rgba(168, 85, 247, 0.4)' }}
+                        >
+                          🟣 Hizmet Planla
+                        </button>
+                      )}
+                      {req.status !== 'COMPLETED' && (
+                        <button
+                          onClick={() => onUpdateServiceRequestStatus(req.id, 'COMPLETED')}
+                          className="btn-primary"
+                          style={{ fontSize: '0.75rem', padding: '5px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+                        >
+                          🟢 Tamamlandı İşaretle
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
-
-          {/* Right Column: Operasyon İş Listesi & Durum Yönetimi */}
-          <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '600px' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Birim İş Listesi ve Süreç Takibi</span>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{filteredReports.length} İş Kaydı</span>
-            </h3>
-
-            {filteredReports.map((report) => (
-              <div
-                key={report.id}
-                className="glass-card"
-                style={{
-                  padding: '14px',
-                  borderLeft: report.priority === 'CRITICAL' ? '4px solid #ef4444' : '4px solid #3b82f6',
-                  background: selectedReport && selectedReport.id === report.id ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.03)'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                  <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
-                    {report.status}
-                  </span>
-                  <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: '600' }}>
-                    {report.departmentName || 'Atama Bekliyor'}
-                  </span>
-                </div>
-
-                <h4 style={{ fontSize: '0.92rem', fontWeight: '600', color: '#f8fafc', margin: '4px 0' }}>
-                  {report.title}
-                </h4>
-
-                <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '8px' }}>
-                  {report.description}
-                </p>
-
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '10px' }}>
-                  📍 {report.addressText || 'Diyarbakır'} | 👤 Vatandaş: {report.publicDisplayName || 'A.Y.'}
-                </div>
-
-                {/* Status Update Control Actions */}
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                  {report.status !== 'IN_PROGRESS' && report.status !== 'RESOLVED' && (
-                    <button
-                      className="btn-secondary"
-                      onClick={() => onUpdateStatus(report.id, 'IN_PROGRESS')}
-                      style={{ fontSize: '0.72rem', padding: '4px 8px' }}
-                    >
-                      Ekip Atama / İşlemde
-                    </button>
-                  )}
-
-                  {report.status !== 'RESOLVED' && (
-                    <button
-                      className="btn-primary"
-                      onClick={() => setResolvingReport(report)}
-                      style={{ fontSize: '0.72rem', padding: '4px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
-                    >
-                      <Camera size={14} />
-                      Çözüldü İşaretle & Kanıt Fotoğrafı Yükle
-                    </button>
-                  )}
-                </div>
+        ) : (
+          /* Main Grid: GIS Map + Job Queue Table */
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px', minHeight: '560px' }}>
+            
+            {/* Left Column: PostGIS GIS Leaflet Map */}
+            <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <MapPin size={18} color="#3b82f6" />
+                Diyarbakır Coğrafi Kent Durumu & GIS Haritası
+              </h3>
+              <div style={{ flex: 1, minHeight: '440px' }}>
+                <MapComponent
+                  reports={filteredReports}
+                  officialNotices={officialNotices}
+                  onSelectReport={(rep) => setSelectedReport(rep)}
+                  selectedReportId={selectedReport ? selectedReport.id : null}
+                />
               </div>
-            ))}
+            </div>
+
+            {/* Right Column: Operasyon İş Listesi & Durum Yönetimi */}
+            <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '600px' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Birim İş Listesi ve Süreç Takibi</span>
+                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{filteredReports.length} İş Kaydı</span>
+              </h3>
+
+              {filteredReports.map((report) => (
+                <div
+                  key={report.id}
+                  className="glass-card"
+                  style={{
+                    padding: '14px',
+                    borderLeft: report.priority === 'CRITICAL' ? '4px solid #ef4444' : '4px solid #3b82f6',
+                    background: selectedReport && selectedReport.id === report.id ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.03)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+                    <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
+                      {report.status}
+                    </span>
+                    <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: '600' }}>
+                      {report.departmentName || 'Atama Bekliyor'}
+                    </span>
+                  </div>
+
+                  <h4 style={{ fontSize: '0.92rem', fontWeight: '600', color: '#f8fafc', margin: '4px 0' }}>
+                    {report.title}
+                  </h4>
+
+                  <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '8px' }}>
+                    {report.description}
+                  </p>
+
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '10px' }}>
+                    📍 {report.addressText || 'Diyarbakır'} | 👤 Vatandaş: {report.publicDisplayName || 'A.Y.'}
+                  </div>
+
+                  {/* Status Update Control Actions */}
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    {report.status !== 'IN_PROGRESS' && report.status !== 'RESOLVED' && (
+                      <button
+                        className="btn-secondary"
+                        onClick={() => onUpdateStatus(report.id, 'IN_PROGRESS')}
+                        style={{ fontSize: '0.72rem', padding: '4px 8px' }}
+                      >
+                        Ekip Atama / İşlemde
+                      </button>
+                    )}
+
+                    {report.status !== 'RESOLVED' && (
+                      <button
+                        className="btn-primary"
+                        onClick={() => setResolvingReport(report)}
+                        style={{ fontSize: '0.72rem', padding: '4px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+                      >
+                        <Camera size={14} />
+                        Çözüldü İşaretle & Kanıt Fotoğrafı Yükle
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Resolution Proof Upload Modal */}
         {resolvingReport && (

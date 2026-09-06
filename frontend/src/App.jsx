@@ -8,6 +8,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null); // Auth User object
   const [reports, setReports] = useState([]);
   const [officialNotices, setOfficialNotices] = useState([]);
+  const [serviceRequests, setServiceRequests] = useState([]);
 
   // Restore session from localStorage on initial render
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function App() {
     }
   }, []);
 
-  // Fetch Reports and Official Notices from Spring Boot API or Seed Initial Demo State
+  // Fetch Reports, Official Notices, and Service Requests from Spring Boot API or Seed Initial Demo State
   useEffect(() => {
     fetch('/api/reports/active')
       .then((res) => res.json())
@@ -96,6 +97,40 @@ export default function App() {
             content: 'Medya Mahallesi ve Ofis semtinde arıza bakımı nedeniyle 08:00-16:00 su kesintisi yapılacaktır.',
             latitude: 37.9300,
             longitude: 40.1850
+          }
+        ]);
+      });
+
+    fetch('/api/service-requests/all')
+      .then((res) => res.json())
+      .then((data) => setServiceRequests(data))
+      .catch(() => {
+        setServiceRequests([
+          {
+            id: 'srv-101',
+            userId: 'vatandas-demo-user',
+            categoryCode: 'ELDERLY_CARE',
+            categoryName: '👴 Yaşlı Bakımı & Evde Destek',
+            title: 'Sur İçi Evde Yaşlı Bakımı ve Temizlik Talebi',
+            description: '82 yaşındaki annem yalnız yaşamaktadır, haftalık temizlik ve özbakım desteği rica ediyoruz.',
+            status: 'PLANNED',
+            addressText: 'Dabanoğlu Mah. No:14, Sur / Diyarbakır',
+            phone: '0532 111 2233',
+            priority: 'URGENT',
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: 'srv-102',
+            userId: 'vatandas-demo-user',
+            categoryCode: 'BASIC_NEEDS',
+            categoryName: '📦 Gıda, Aşevi & Yakacak Yardımı',
+            title: 'Kışlık Yakacak ve Sıcak Yemek Desteği',
+            description: 'Dar gelirli ailemiz için kışlık odun/kömür ve aşevi desteği talep ediyoruz.',
+            status: 'RECEIVED',
+            addressText: 'Şeyh Şamil Mah., Bağlar / Diyarbakır',
+            phone: '0533 444 5566',
+            priority: 'NORMAL',
+            createdAt: new Date().toISOString()
           }
         ]);
       });
@@ -183,6 +218,37 @@ export default function App() {
     }).catch(() => {});
   };
 
+  const handleAddServiceRequest = (newReq) => {
+    const tempReq = {
+      ...newReq,
+      id: 'srv-' + Date.now()
+    };
+    setServiceRequests((prev) => [tempReq, ...prev]);
+
+    fetch('/api/service-requests', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(newReq)
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        setServiceRequests((prev) => prev.map((s) => (s.id === tempReq.id ? data : s)));
+      })
+      .catch(() => {});
+  };
+
+  const handleUpdateServiceRequestStatus = (reqId, newStatus) => {
+    setServiceRequests((prev) =>
+      prev.map((s) => (s.id === reqId ? { ...s, status: newStatus } : s))
+    );
+
+    fetch(`/api/service-requests/${reqId}/status`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ status: newStatus })
+    }).catch(() => {});
+  };
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#090d16' }}>
       <Header
@@ -199,18 +265,22 @@ export default function App() {
           <CitizenMobileView
             reports={reports}
             officialNotices={officialNotices}
+            serviceRequests={serviceRequests}
             onAddReport={handleAddReport}
             onSupportReport={handleSupportReport}
             onAddComment={handleAddComment}
             onReopenReport={handleReopenReport}
+            onAddServiceRequest={handleAddServiceRequest}
             currentUser={currentUser}
           />
         ) : (
           <AdminDashboardView
             reports={reports}
             officialNotices={officialNotices}
+            serviceRequests={serviceRequests}
             onUpdateStatus={handleUpdateStatus}
             onAddNotice={handleAddNotice}
+            onUpdateServiceRequestStatus={handleUpdateServiceRequestStatus}
             currentUser={currentUser}
           />
         )}

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
 import DuplicateWarningModal from '../components/DuplicateWarningModal';
+import SocialServiceModal from '../components/SocialServiceModal';
 
-export default function CitizenMobileView({ reports, officialNotices, onAddReport, onSupportReport, onAddComment, onReopenReport, currentUser }) {
-  const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'my_reports'
+export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, currentUser }) {
+  const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
 
@@ -28,6 +29,7 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
   const [isPhotoWarningOpen, setIsPhotoWarningOpen] = useState(false);
   const [isDuplicateWarningOpen, setIsDuplicateWarningOpen] = useState(false);
+  const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
   const [nearbyReport, setNearbyReport] = useState(null);
   const [nearbyDistance, setNearbyDistance] = useState(0);
   const [pendingReportObj, setPendingReportObj] = useState(null);
@@ -178,6 +180,36 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
         {activeTab === 'feed' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             
+            {/* Sosyal Hizmet Hızlı Erişim Kartı */}
+            <div 
+              onClick={() => setIsSocialModalOpen(true)}
+              style={{
+                background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%)',
+                border: '1px dashed rgba(167, 139, 250, 0.5)',
+                borderRadius: '16px',
+                padding: '12px 14px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ background: '#8b5cf6', padding: '8px', borderRadius: '12px' }}>
+                  <HeartHandshake size={20} color="#ffffff" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#f3e8ff' }}>
+                    Sosyal Hizmet & Destek Başvurusu
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: '#c084fc' }}>
+                    🔒 %100 Gizli (Haritada Yayınlanmaz)
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#a78bfa" />
+            </div>
+
             {/* Resmî Duyurular Şeridi */}
             {officialNotices.length > 0 && (
               <div style={{ background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '16px', padding: '12px' }}>
@@ -365,6 +397,70 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
             </button>
           </form>
         )}
+
+        {/* TAB 4: SOCIAL SERVICES (Gizli Sosyal Hizmet Başvurularım) */}
+        {activeTab === 'social' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ background: 'rgba(139, 92, 246, 0.15)', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '16px', padding: '14px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#f3e8ff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Lock size={16} color="#c084fc" /> Gizli Sosyal Hizmet Başvuruları
+              </div>
+              <p style={{ fontSize: '0.76rem', color: '#cbd5e1', marginTop: '6px', lineHeight: '1.4' }}>
+                Yaşlı bakımı, engelli desteği, evde temizlik veya gıda/aşevi talepleriniz kamuya kapalıdır. 
+                Burada yalnızca sizin gönderdiğiniz özel başvuruların takibi yer alır.
+              </p>
+              <button
+                onClick={() => setIsSocialModalOpen(true)}
+                className="btn-primary"
+                style={{ marginTop: '10px', width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+              >
+                <HeartHandshake size={16} /> Yeni Gizli Başvuru Yap
+              </button>
+            </div>
+
+            <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Başvurularım ({serviceRequests.length})</span>
+            </div>
+
+            {serviceRequests.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '30px 10px', color: '#64748b', fontSize: '0.82rem' }}>
+                Henüz gizli sosyal hizmet başvurunuz bulunmamaktadır.
+              </div>
+            ) : (
+              serviceRequests.map((req) => (
+                <div key={req.id} className="glass-card" style={{ padding: '14px', borderLeft: '4px solid #8b5cf6', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.72rem', background: 'rgba(139, 92, 246, 0.25)', color: '#ddd6fe', padding: '3px 8px', borderRadius: '12px', fontWeight: '600' }}>
+                      {req.categoryName}
+                    </span>
+                    <span style={{
+                      fontSize: '0.7rem',
+                      padding: '2px 8px',
+                      borderRadius: '10px',
+                      fontWeight: '700',
+                      background: req.status === 'COMPLETED' ? 'rgba(16, 185, 129, 0.2)' : req.status === 'PLANNED' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(234, 179, 8, 0.2)',
+                      color: req.status === 'COMPLETED' ? '#34d399' : req.status === 'PLANNED' ? '#c084fc' : '#fde047'
+                    }}>
+                      {req.status === 'RECEIVED' ? '🟡 Alındı' : req.status === 'REVIEWING' ? '🔵 İncelemede' : req.status === 'PLANNED' ? '🟣 Hizmet Planlandı' : req.status === 'COMPLETED' ? '🟢 Tamamlandı' : req.status}
+                    </span>
+                  </div>
+
+                  <h4 style={{ fontSize: '0.9rem', fontWeight: '600', color: '#f8fafc', margin: 0 }}>
+                    {req.title}
+                  </h4>
+                  <p style={{ fontSize: '0.78rem', color: '#cbd5e1', margin: 0, lineHeight: '1.3' }}>
+                    {req.description}
+                  </p>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', color: '#94a3b8', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <span>📍 {req.addressText}</span>
+                    <span>🔒 Gizli Başvuru</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
 
       {/* Bottom Navigation Bar */}
@@ -387,7 +483,21 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
         >
           <PlusCircle size={20} /> Ekle
         </button>
+        <button
+          onClick={() => setActiveTab('social')}
+          style={{ background: 'none', border: 'none', color: activeTab === 'social' ? '#8b5cf6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
+        >
+          <HeartHandshake size={20} /> Sosyal
+        </button>
       </div>
+
+      {/* Social Service Modal */}
+      <SocialServiceModal
+        isOpen={isSocialModalOpen}
+        onClose={() => setIsSocialModalOpen(false)}
+        onSubmit={onAddServiceRequest}
+        currentUser={currentUser}
+      />
 
       {/* Reopen / Objection Modal */}
       {reopeningReport && (

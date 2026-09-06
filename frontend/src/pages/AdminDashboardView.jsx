@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone, Archive, RotateCcw } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
+import AnalyticsView from '../components/AnalyticsView';
 
 export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'
@@ -79,7 +80,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     { id: 'social_services', label: 'Sosyal Hizmetler (Gizli)', icon: HeartHandshake },
     { id: 'archive', label: '📁 Arşiv (Zaman Aşımı)', icon: Archive },
     { id: 'notices', label: 'Resmî Duyurular', icon: Plus },
-    { id: 'analytics', label: 'Kent Analitiği & Heatmap', icon: BarChart3 },
+    { id: 'analytics', label: '🔥 Kent Analitiği & Heatmap', icon: BarChart3 },
     { id: 'settings', label: 'Sistem & Rol Ayarları', icon: Settings }
   ];
 
@@ -98,12 +99,12 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
             {currentUser ? (currentUser.publicDisplayName || currentUser.firstName) : 'Diyarbakır BB Yönetim'}
           </div>
           <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>
-            {currentUser ? currentUser.email : 'Üst Yönetim / Admin'}
+            Diyarbakır Büyükşehir Belediyesi
           </div>
         </div>
 
-        {/* Sidebar Navigation Menu */}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        {/* Navigation Links */}
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {navMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeSideMenu === item.id;
@@ -118,85 +119,46 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                   padding: '12px 14px',
                   borderRadius: '12px',
                   border: 'none',
-                  background: isActive ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' : 'transparent',
-                  color: isActive ? 'white' : '#94a3b8',
-                  fontWeight: isActive ? '600' : '500',
+                  background: isActive ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%)' : 'transparent',
+                  color: isActive ? '#60a5fa' : '#94a3b8',
+                  fontWeight: isActive ? '700' : '500',
                   fontSize: '0.88rem',
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'all 0.2s ease',
-                  boxShadow: isActive ? '0 4px 14px rgba(59, 130, 246, 0.35)' : 'none'
+                  borderLeft: isActive ? '3px solid #3b82f6' : '3px solid transparent'
                 }}
               >
-                <Icon size={18} color={isActive ? 'white' : '#64748b'} />
+                <Icon size={18} color={isActive ? '#60a5fa' : '#64748b'} />
                 {item.label}
               </button>
             );
           })}
         </nav>
 
-        {/* Quick Stats Widget in Sol Panel */}
-        <div style={{ marginTop: 'auto', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '14px', padding: '14px' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#cbd5e1', marginBottom: '8px' }}>
-            📊 PostgreSQL 17 Canlı Durumu
+        {/* Quick Emergency Notice Button */}
+        <div style={{ marginTop: 'auto', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '14px', borderRadius: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444', fontSize: '0.78rem', fontWeight: '700' }}>
+            <AlertTriangle size={16} /> AFET & KESİNTİ UYARISI
           </div>
-          <div style={{ fontSize: '0.72rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }}></span>
-            PostgreSQL Bağlantısı Aktif
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '4px' }}>
-            Port: 5432 | Veritabanı: kentim_diyarbakir
-          </div>
+          <p style={{ fontSize: '0.75rem', color: '#cbd5e1', margin: '6px 0 10px 0', lineHeight: '1.3' }}>
+            Sur veya Kayapınar gibi bölgeler için resmi duyuru ve yol/su uyarısı yayınlayın.
+          </p>
+          <button
+            onClick={() => setIsNoticeModalOpen(true)}
+            className="btn-primary"
+            style={{ width: '100%', fontSize: '0.78rem', padding: '8px', justifyContent: 'center', background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }}
+          >
+            <Plus size={14} /> Duyuru Yayınla
+          </button>
         </div>
+
       </aside>
 
-      {/* MAIN CONTENT AREA */}
-      <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* SAĞ İÇERİK ALANI (Main Workspace) */}
+      <main style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
         
-        {/* Top Admin Stats Banner */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ background: 'rgba(59, 130, 246, 0.2)', padding: '12px', borderRadius: '12px' }}>
-              <Clock size={24} color="#60a5fa" />
-            </div>
-            <div>
-              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.status === 'NEW' || r.status === 'REVIEWING').length}</div>
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>İncelenecek / Bekleyen Bildirim</div>
-            </div>
-          </div>
-
-          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ background: 'rgba(168, 85, 247, 0.2)', padding: '12px', borderRadius: '12px' }}>
-              <Building2 size={24} color="#c084fc" />
-            </div>
-            <div>
-              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.status === 'IN_PROGRESS' || r.status === 'ASSIGNED').length}</div>
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Saha Ekibinde / Müdahalede</div>
-            </div>
-          </div>
-
-          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ background: 'rgba(16, 185, 129, 0.2)', padding: '12px', borderRadius: '12px' }}>
-              <CheckCircle size={24} color="#34d399" />
-            </div>
-            <div>
-              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.status === 'RESOLVED').length}</div>
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Çözülen Kent Problemleri</div>
-            </div>
-          </div>
-
-          <div className="glass-panel" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ background: 'rgba(239, 68, 68, 0.2)', padding: '12px', borderRadius: '12px' }}>
-              <AlertTriangle size={24} color="#f87171" />
-            </div>
-            <div>
-              <div style={{ fontSize: '1.4rem', fontWeight: '700', color: 'white' }}>{reports.filter(r => r.priority === 'CRITICAL').length}</div>
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Yüksek Öncelikli / Acil Olaylar</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Action & Filter Bar */}
+        {/* TOP FILTER & SEARCH BAR */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -221,7 +183,9 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         </div>
 
         {/* MAIN CONTENT PANELS */}
-        {activeSideMenu === 'archive' ? (
+        {activeSideMenu === 'analytics' ? (
+          <AnalyticsView reports={reports} officialNotices={officialNotices} />
+        ) : activeSideMenu === 'archive' ? (
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
               <div>
@@ -241,61 +205,57 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
-              {archivedReports.length === 0 ? (
-                <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
-                  Zaman aşımına uğramış arşiv kaydı bulunmamaktadır.
-                </div>
-              ) : (
-                archivedReports.map((report) => (
-                  <div key={report.id} className="glass-card" style={{ padding: '18px', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {archivedReports.length === 0 ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
+                Zaman aşımına uğramış arşivlenmiş şikayet bulunmamaktadır.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                {archivedReports.map((rep) => (
+                  <div key={rep.id} className="glass-card" style={{ padding: '16px', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <span style={{ fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', padding: '4px 10px', borderRadius: '12px', fontWeight: '700' }}>
-                        ⏳ 5 Günlük Süre Aşımı
+                      <span style={{ fontSize: '0.72rem', background: 'rgba(245, 158, 11, 0.2)', color: '#fde047', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>
+                        ⏳ 5 GÜN SÜRE DOLDU
                       </span>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                        {report.categoryName}
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                        {rep.archivedAt ? new Date(rep.archivedAt).toLocaleDateString('tr-TR') : 'Arşivlendi'}
                       </span>
                     </div>
 
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#ffffff', margin: 0 }}>
-                      {report.title}
-                    </h3>
+                    <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'white', margin: 0 }}>
+                      {rep.title}
+                    </h4>
 
-                    <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.4', margin: 0 }}>
-                      {report.description}
+                    <p style={{ fontSize: '0.82rem', color: '#cbd5e1', margin: 0, lineHeight: '1.3' }}>
+                      {rep.description}
                     </p>
 
-                    <div style={{ background: 'rgba(15, 23, 42, 0.7)', borderRadius: '12px', padding: '10px 12px', fontSize: '0.78rem', color: '#94a3b8', lineHeight: '1.4' }}>
-                      💬 <strong>Arşiv Gerekçesi:</strong> 5 günlük yasal işlem süresi içerisinde müdahale edilmediği için sistem tarafından otomatik olarak haritadan kaldırılmış ve hem belediye hem vatandaş arşivine aktarılmıştır.
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                      <span>📍 {report.addressText || 'Diyarbakır'}</span>
-                      <span>👤 {report.publicDisplayName || 'A.Y.'}</span>
+                    <div style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '8px 10px', borderRadius: '8px', fontSize: '0.75rem', color: '#94a3b8' }}>
+                      <div>📍 <strong>Adres:</strong> {rep.addressText || 'Diyarbakır'}</div>
+                      <div style={{ color: '#f87171', marginTop: '2px' }}>⚠️ <strong>Arşiv Nedeni:</strong> 5 Gün Yanıt Verilmeyerek Otomatik Kaldırıldı</div>
                     </div>
 
                     <button
-                      onClick={() => onRestoreReport(report.id)}
+                      onClick={() => onRestoreReport && onRestoreReport(rep.id)}
                       className="btn-primary"
-                      style={{ marginTop: '4px', justifyContent: 'center', padding: '8px', fontSize: '0.78rem', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+                      style={{ fontSize: '0.78rem', padding: '8px', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', marginTop: '4px' }}
                     >
                       <RotateCcw size={14} /> Süreyi 5 Gün Uzat & Haritada Yeniden Yayınla
                     </button>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : activeSideMenu === 'social_services' ? (
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
               <div>
-                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#f3e8ff', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <HeartHandshake size={24} color="#a78bfa" /> Sosyal Hizmet & Gizli Destek Yönetim Paneli
+                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#ddd6fe', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <HeartHandshake size={24} color="#a78bfa" /> Sosyal Hizmetler & Hassas Destek Modülü
                 </h2>
                 <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
-                  Diyarbakır Büyükşehir Belediyesi Sosyal Hizmetler Daire Başkanlığı Yetkili Ekranı
+                  Aşevi, Engelli Desteği, Yaşlı Bakımı ve Sosyal Yardım başvuruları vatandaş gizliliği esasıyla korunur.
                 </p>
               </div>
               <div style={{ background: 'rgba(139, 92, 246, 0.15)', border: '1px solid rgba(167, 139, 250, 0.3)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.78rem', color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -605,7 +565,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

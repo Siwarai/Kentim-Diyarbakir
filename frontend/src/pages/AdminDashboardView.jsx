@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
-import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, LogOut, Filter } from 'lucide-react';
+import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 
 export default function AdminDashboardView({ reports, officialNotices, onUpdateStatus, onAddNotice, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'notices', 'analytics', 'settings'
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedReport, setSelectedReport] = useState(null);
+
+  // Resolution Modal State
+  const [resolvingReport, setResolvingReport] = useState(null);
+  const [resolveImageUrl, setResolveImageUrl] = useState('');
 
   // Official Notice Form Modal State
   const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
@@ -17,6 +21,22 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
   const filteredReports = selectedDept === 'ALL'
     ? reports
     : reports.filter(r => (r.departmentName || '').toLowerCase().includes(selectedDept.toLowerCase()));
+
+  const handleResolveSubmit = (e) => {
+    e.preventDefault();
+    if (!resolvingReport) return;
+
+    const sampleImages = [
+      "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"
+    ];
+    const finalProofImage = resolveImageUrl || sampleImages[Math.floor(Math.random() * sampleImages.length)];
+
+    onUpdateStatus(resolvingReport.id, 'RESOLVED', finalProofImage);
+    setResolvingReport(null);
+    setResolveImageUrl('');
+  };
 
   const handlePublishNotice = (e) => {
     e.preventDefault();
@@ -62,10 +82,10 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
             BELEDİYE YÖNETİM PORTALI
           </div>
           <div style={{ fontSize: '0.92rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
-            {currentUser ? currentUser.name : 'Diyarbakır BB Yönetim'}
+            {currentUser ? (currentUser.publicDisplayName || currentUser.firstName) : 'Diyarbakır BB Yönetim'}
           </div>
           <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>
-            {currentUser ? currentUser.roleName : 'Üst Yönetim / Admin'}
+            {currentUser ? currentUser.email : 'Üst Yönetim / Admin'}
           </div>
         </div>
 
@@ -112,7 +132,7 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
             PostgreSQL Bağlantısı Aktif
           </div>
           <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '4px' }}>
-            Port: 5432 | Veritabanı: postgres
+            Port: 5432 | Veritabanı: kentim_diyarbakir
           </div>
         </div>
       </aside>
@@ -167,7 +187,7 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Filter size={14} /> Birim Filtresi:
+              Birim Filtresi:
             </span>
             {['ALL', 'Fen İşleri', 'Çevre Koruma', 'DİSKİ', 'Zabıta'].map((dept) => (
               <button
@@ -259,10 +279,11 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
                   {report.status !== 'RESOLVED' && (
                     <button
                       className="btn-primary"
-                      onClick={() => onUpdateStatus(report.id, 'RESOLVED')}
+                      onClick={() => setResolvingReport(report)}
                       style={{ fontSize: '0.72rem', padding: '4px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
                     >
-                      Çözüldü İşaretle
+                      <Camera size={14} />
+                      Çözüldü İşaretle & Kanıt Fotoğrafı Yükle
                     </button>
                   )}
                 </div>
@@ -270,6 +291,66 @@ export default function AdminDashboardView({ reports, officialNotices, onUpdateS
             ))}
           </div>
         </div>
+
+        {/* Resolution Proof Upload Modal */}
+        {resolvingReport && (
+          <div className="modal-overlay">
+            <div className="modal-content" style={{ maxWidth: '440px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <CheckCircle size={20} color="#10b981" />
+                  Çözüm Kanıtı Fotoğrafı Yükle
+                </h3>
+                <button onClick={() => setResolvingReport(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                  <X size={18} />
+                </button>
+              </div>
+
+              <p style={{ fontSize: '0.8rem', color: '#cbd5e1', marginBottom: '14px' }}>
+                <strong>"{resolvingReport.title}"</strong> bildiriminin müdahale sonrası (After) çözüm fotoğrafını yükleyerek vatandaşa şeffaf kanıt sunabilirsiniz.
+              </p>
+
+              <form onSubmit={handleResolveSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="form-group">
+                  <label>Müdahale Sonrası Fotoğraf / Kanıt</label>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      const sampleImages = [
+                        "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
+                        "https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=800&q=80",
+                        "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"
+                      ];
+                      setResolveImageUrl(sampleImages[Math.floor(Math.random() * sampleImages.length)]);
+                    }}
+                    style={{ width: '100%', justifyContent: 'center', padding: '10px' }}
+                  >
+                    <Camera size={16} />
+                    Saha Çözüm Fotoğrafı Çek / Seç
+                  </button>
+                  {resolveImageUrl && (
+                    <img
+                      src={resolveImageUrl}
+                      alt="Çözüm Kanıtı"
+                      style={{ width: '100%', height: '140px', objectFit: 'cover', borderRadius: '10px', marginTop: '8px' }}
+                    />
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                  <button type="button" className="btn-secondary" onClick={() => setResolvingReport(null)} style={{ flex: 1 }}>
+                    İptal
+                  </button>
+                  <button type="submit" className="btn-primary" style={{ flex: 1, justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}>
+                    <CheckCircle size={16} />
+                    Çözümü Kaydet
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Official Notice Creation Modal */}
         {isNoticeModalOpen && (

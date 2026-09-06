@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
@@ -18,6 +18,11 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
   const [formLat, setFormLat] = useState(37.9152);
   const [formLng, setFormLng] = useState(40.2014);
   const [formImageUrl, setFormImageUrl] = useState('');
+
+  // Reopen / Objection State
+  const [reopeningReport, setReopeningReport] = useState(null);
+  const [reopenReason, setReopenReason] = useState('');
+  const [reopenPhotoUrl, setReopenPhotoUrl] = useState('');
   
   // Modals
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState(false);
@@ -99,7 +104,6 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
       createdAt: new Date().toISOString()
     };
 
-    // Mükerrer (Duplicate) yakınlık kontrolü (~100 metre yarıçap)
     let foundNearby = null;
     let minDistance = 999999;
 
@@ -130,6 +134,16 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
     setFormDescription('');
     setFormImageUrl('');
     setActiveTab('feed');
+  };
+
+  const handleReopenSubmit = (e) => {
+    e.preventDefault();
+    if (!reopeningReport || !reopenReason) return;
+
+    onReopenReport(reopeningReport.id, reopenReason, reopenPhotoUrl);
+    setReopeningReport(null);
+    setReopenReason('');
+    setReopenPhotoUrl('');
   };
 
   return (
@@ -204,12 +218,32 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
                   {report.description}
                 </p>
 
-                {report.imageUrl && (
+                {/* Single Image / Before Image */}
+                {report.imageUrl && report.status !== 'RESOLVED' && (
                   <img
                     src={report.imageUrl}
                     alt="Bildirim Görseli"
                     style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '12px' }}
                   />
+                )}
+
+                {/* BEFORE & AFTER PROOF CARD (When Resolved) */}
+                {report.status === 'RESOLVED' && (
+                  <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '12px', padding: '10px', marginTop: '2px' }}>
+                    <div style={{ fontSize: '0.74rem', fontWeight: '700', color: '#34d399', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      📸 ÇÖZÜM KANITI (ÖNCESİ / SONRASI)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <div>
+                        <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginBottom: '2px' }}>Öncesi (Vatandaş)</div>
+                        <img src={report.imageUrl} alt="Öncesi Fotoğrafı" style={{ width: '100%', height: '85px', objectFit: 'cover', borderRadius: '8px' }} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.68rem', color: '#34d399', marginBottom: '2px' }}>Sonrası (Belediye Çözüm)</div>
+                        <img src={report.beforeAfterImageUrl || "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80"} alt="Sonrası Fotoğrafı" style={{ width: '100%', height: '85px', objectFit: 'cover', borderRadius: '8px' }} />
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 <div style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -221,7 +255,7 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
                   <button
                     className="btn-secondary"
                     onClick={() => onSupportReport(report.id)}
-                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                    style={{ padding: '6px 10px', fontSize: '0.75rem' }}
                   >
                     👍 Ben de Yaşıyorum ({report.supportCount || 0})
                   </button>
@@ -229,7 +263,7 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
                   <button
                     className="btn-secondary"
                     onClick={() => setSelectedReport(report)}
-                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                    style={{ padding: '6px 10px', fontSize: '0.75rem' }}
                   >
                     💬 Yorumlar ({report.comments ? report.comments.length : 0})
                   </button>
@@ -237,10 +271,10 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
                   {report.status === 'RESOLVED' && (
                     <button
                       className="btn-danger"
-                      onClick={() => onReopenReport(report.id)}
-                      style={{ padding: '6px 10px', fontSize: '0.72rem' }}
+                      onClick={() => setReopeningReport(report)}
+                      style={{ padding: '6px 8px', fontSize: '0.72rem' }}
                     >
-                      İtiraz Et
+                      ⚠️ İtiraz Et (Sorun Devam Ediyor)
                     </button>
                   )}
                 </div>
@@ -355,7 +389,74 @@ export default function CitizenMobileView({ reports, officialNotices, onAddRepor
         </button>
       </div>
 
-      {/* Modals */}
+      {/* Reopen / Objection Modal */}
+      {reopeningReport && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: '420px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <AlertCircle size={18} />
+                Çözüme İtiraz Et (Sorun Devam Ediyor)
+              </h3>
+              <button onClick={() => setReopeningReport(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '12px' }}>
+              Belediye bu bildirimi çözüldü olarak işaretledi ancak sorun devam ediyorsa gerekçenizi ve kanıt fotoğrafınızı ekleyerek tekrar incelemeye aldırabilirsiniz.
+            </p>
+
+            <form onSubmit={handleReopenSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="form-group">
+                <label>İtiraz Nedeni / Açıklamanız</label>
+                <textarea
+                  className="form-control"
+                  placeholder="Örn: Yolun sadece yarısı yamanmış, çukur duruyor."
+                  value={reopenReason}
+                  onChange={(e) => setReopenReason(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Güncel Fotoğraf Kanıtı (Opsiyonel)</label>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    const sampleImages = [
+                      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
+                      "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80"
+                    ];
+                    setReopenPhotoUrl(sampleImages[Math.floor(Math.random() * sampleImages.length)]);
+                  }}
+                  style={{ width: '100%', justifyContent: 'center', padding: '10px' }}
+                >
+                  <Camera size={16} />
+                  Yeni Fotoğraf Çek / Ekle
+                </button>
+                {reopenPhotoUrl && (
+                  <div style={{ fontSize: '0.72rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                    <CheckCircle2 size={14} /> Güncel kanıt eklendi
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                <button type="button" className="btn-secondary" onClick={() => setReopeningReport(null)} style={{ flex: 1 }}>
+                  İptal
+                </button>
+                <button type="submit" className="btn-danger" style={{ flex: 1, justifyContent: 'center' }}>
+                  İtirazı Gönder
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Emergency & Photo Warning Modals */}
       <Emergency112Modal
         isOpen={isEmergencyModalOpen}
         onConfirm={() => setIsEmergencyModalOpen(false)}

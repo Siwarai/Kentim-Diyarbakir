@@ -2,7 +2,9 @@ package com.kentimdiyarbakir.controller;
 
 import com.kentimdiyarbakir.model.Report;
 import com.kentimdiyarbakir.model.ReportComment;
+import com.kentimdiyarbakir.model.ReportReopenRequest;
 import com.kentimdiyarbakir.repository.ReportCommentRepository;
+import com.kentimdiyarbakir.repository.ReportReopenRequestRepository;
 import com.kentimdiyarbakir.repository.ReportRepository;
 import com.kentimdiyarbakir.service.ModerationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/reports")
@@ -25,6 +28,9 @@ public class ReportController {
 
     @Autowired
     private ReportCommentRepository commentRepository;
+
+    @Autowired
+    private ReportReopenRequestRepository reopenRequestRepository;
 
     @Autowired
     private ModerationService moderationService;
@@ -51,7 +57,6 @@ public class ReportController {
 
     /**
      * Yakın Konum Mükerrer (Duplicate) Bildirim Tespiti Kontrolü
-     * (100 metre yarıçapında yakınlık uyarısı)
      */
     @PostMapping("/check-duplicate")
     public ResponseEntity<?> checkDuplicate(@RequestBody Map<String, Object> payload) {
@@ -69,7 +74,7 @@ public class ReportController {
         for (Report r : activeReports) {
             if (r.getLatitude() != null && r.getLongitude() != null) {
                 double distance = calculateDistanceMeters(lat, lng, r.getLatitude(), r.getLongitude());
-                if (distance <= 100.0) { // 100 metre yarıçapında yakın bildirim tespiti
+                if (distance <= 100.0) {
                     boolean sameCategory = (categoryCode != null && categoryCode.equalsIgnoreCase(r.getCategoryCode()));
                     return ResponseEntity.ok(Map.of(
                             "duplicateFound", true,
@@ -100,11 +105,9 @@ public class ReportController {
      */
     @PostMapping
     public ResponseEntity<Report> createReport(@RequestBody Report report) {
-        // 1. Sansür ve Moderasyon Filtresi
         report.setTitle(moderationService.sanitizeText(report.getTitle()));
         report.setDescription(moderationService.sanitizeText(report.getDescription()));
 
-        // 2. Varsayılan Ayarlar & 5 Günlük Harita Aktiflik Kuralı
         if (report.getPublicDisplayName() == null || report.getPublicDisplayName().trim().isEmpty()) {
             report.setPublicDisplayName("A.Y.");
         }
@@ -115,7 +118,6 @@ public class ReportController {
         report.setCreatedAt(LocalDateTime.now());
         report.setExpiresAt(LocalDateTime.now().plusDays(5));
 
-        // Acil durum öncelik ayarı
         if ("EMERGENCY".equalsIgnoreCase(report.getCategoryCode())) {
             report.setPriority("CRITICAL");
         }
@@ -149,7 +151,7 @@ public class ReportController {
     }
 
     /**
-     * Yorum Ekleme (Küfür filtresi otomatik uygulanır)
+     * Yorum Ekleme
      */
     @PostMapping("/{id}/comments")
     public ResponseEntity<ReportComment> addComment(@PathVariable String id, @RequestBody Map<String, String> payload) {
@@ -168,7 +170,7 @@ public class ReportController {
     }
 
     /**
-     * Belediye İşlem Durumu Güncelleme (Yeni -> İnceleniyor -> Ekipe Atandı -> Çözüldü vb.)
+     * Belediye İşlem Durumu Güncelleme ve Öncesi/Sonrası (After) Çözüm Fotoğrafı Yükleme
      */
     @PutMapping("/{id}/status")
     public ResponseEntity<Report> updateStatus(@PathVariable String id, @RequestBody Map<String, String> payload) {
@@ -188,7 +190,7 @@ public class ReportController {
             if (department != null) {
                 report.setDepartmentName(department);
             }
-            if (beforeAfterImage != null) {
+            if (beforeAfterImage != null && !beforeAfterImage.trim().isEmpty()) {
                 report.setBeforeAfterImageUrl(beforeAfterImage);
             }
 
@@ -208,7 +210,25 @@ public class ReportController {
             Report report = optionalReport.get();
             report.setStatus("REOPENED");
             report.setExpiresAt(LocalDateTime.now().plusDays(5)); // Haritada tekrar 5 gün aktifleşir
+            
+            String reason = payload != null ? payload.getOrDefault("reason", "Vatandaş çözümü yetersiz buldu.") : "Sorun devam ediyor.";
+            String reopenImageUrl = payload != null ? payload.get("reopenImageUrl") : null;
+            
+            if (reopenImageUrl != null && !reopenImageUrl.trim().isEmpty()) {
+                report.setImageUrl(reopenImageUrl);
+            }
+
             Report updated = reportRepository.save(report);
+
+            try {
+                ReportReopenRequest reopenReq = new ReportReopenRequest();
+                reopenReq.setReportId(UUID.fromString(id));
+                reopenReq.setReason(reason);
+                reopenReq.setStatus("PENDING");
+                reopenReq.setCreatedAt(LocalDateTime.now());
+                reopenRequestRepository.save(reopenReq);
+            } catch (Exception ignored) {}
+
             return ResponseEntity.ok(updated);
         }
         return ResponseEntity.notFound().build();

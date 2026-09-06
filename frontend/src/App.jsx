@@ -152,24 +152,25 @@ export default function App() {
     }).catch(() => {});
   };
 
-  const handleUpdateStatus = (reportId, newStatus) => {
+  const handleUpdateStatus = (reportId, newStatus, beforeAfterImageUrl) => {
     setReports((prev) =>
-      prev.map((r) => (r.id === reportId ? { ...r, status: newStatus } : r))
+      prev.map((r) => (r.id === reportId ? { ...r, status: newStatus, beforeAfterImageUrl: beforeAfterImageUrl || r.beforeAfterImageUrl } : r))
     );
     fetch(`/api/reports/${reportId}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ status: newStatus })
+      body: JSON.stringify({ status: newStatus, beforeAfterImageUrl })
     }).catch(() => {});
   };
 
-  const handleReopenReport = (reportId) => {
+  const handleReopenReport = (reportId, reason, reopenImageUrl) => {
     setReports((prev) =>
-      prev.map((r) => (r.id === reportId ? { ...r, status: 'REOPENED' } : r))
+      prev.map((r) => (r.id === reportId ? { ...r, status: 'REOPENED', imageUrl: reopenImageUrl || r.imageUrl } : r))
     );
     fetch(`/api/reports/${reportId}/reopen`, {
       method: 'POST',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ reason, reopenImageUrl })
     }).catch(() => {});
   };
 

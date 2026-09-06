@@ -1,165 +1,274 @@
 import React, { useState } from 'react';
-import { User, Lock, Building2, Smartphone, ShieldCheck, ArrowRight, Check } from 'lucide-react';
+import { User, Lock, Building2, Smartphone, ShieldCheck, ArrowRight, UserPlus, AlertCircle } from 'lucide-react';
 
 export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
+  const [authMode, setAuthMode] = useState('login'); // 'login' or 'register'
   const [roleTab, setRoleTab] = useState('CITIZEN'); // 'CITIZEN', 'STAFF', 'ADMIN'
-  const [emailOrPhone, setEmailOrPhone] = useState('');
+  
+  // Login State
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  // Register State
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
+  
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('');
+    setIsLoading(true);
 
-    let userObj = {
-      email: emailOrPhone,
-      role: roleTab,
-    };
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
 
-    if (roleTab === 'CITIZEN') {
-      userObj.name = 'Alişan Yatmaz';
-      userObj.displayName = 'A.Y.';
-      userObj.roleName = 'Vatandaş';
-    } else if (roleTab === 'STAFF') {
-      userObj.name = 'Ahmet Demir (Saha Sorumlusu)';
-      userObj.displayName = 'A.D. (Fen İşleri)';
-      userObj.department = 'Fen İşleri';
-      userObj.roleName = 'Belediye Birim Personeli';
-    } else {
-      userObj.name = 'Mehmet Kaya (Sistem Yöneticisi)';
-      userObj.displayName = 'M.K. (Admin)';
-      userObj.roleName = 'Üst Yönetim / Sistem Yöneticisi';
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Giriş yapılamadı. E-posta ve şifrenizi kontrol ediniz.');
+      }
+
+      localStorage.setItem('jwtToken', data.token);
+      localStorage.setItem('userObj', JSON.stringify(data.user));
+
+      onLoginSuccess(data.user);
+      onClose();
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    onLoginSuccess(userObj);
-    onClose();
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setIsLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email: registerEmail,
+          phone,
+          password: registerPassword
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Kayıt olunamadı. Bilgilerinizi kontrol ediniz.');
+      }
+
+      localStorage.setItem('jwtToken', data.token);
+      localStorage.setItem('userObj', JSON.stringify(data.user));
+
+      onLoginSuccess(data.user);
+      onClose();
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="modal-overlay">
       <div className="modal-content" style={{ maxWidth: '480px', padding: '28px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-        <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-          <div style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', width: '56px', height: '56px', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto', boxShadow: '0 8px 20px rgba(59, 130, 246, 0.4)' }}>
-            <ShieldCheck size={32} color="white" />
+        
+        {/* Header Icon & Title */}
+        <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+          <div style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', width: '52px', height: '52px', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px auto', boxShadow: '0 8px 20px rgba(59, 130, 246, 0.4)' }}>
+            <ShieldCheck size={28} color="white" />
           </div>
-          <h3 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#f8fafc' }}>
+          <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#f8fafc' }}>
             KENTİM DİYARBAKIR PORTALI
           </h3>
-          <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '4px' }}>
-            Lütfen yetkili rolünüze göre giriş yapınız
+          <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px' }}>
+            JWT Güvenlik & Yetkilendirme Sistemi
           </p>
         </div>
 
-        {/* Role Tab Selection */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '12px', marginBottom: '20px', border: '1px solid rgba(255,255,255,0.08)' }}>
+        {/* Auth Mode Toggle: Login vs Register */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(15, 23, 42, 0.8)', padding: '4px', borderRadius: '12px', marginBottom: '16px', border: '1px solid rgba(255,255,255,0.08)' }}>
           <button
             type="button"
-            onClick={() => setRoleTab('CITIZEN')}
+            onClick={() => { setAuthMode('login'); setErrorMessage(''); }}
             style={{
-              background: roleTab === 'CITIZEN' ? '#3b82f6' : 'transparent',
-              color: roleTab === 'CITIZEN' ? 'white' : '#94a3b8',
+              background: authMode === 'login' ? '#3b82f6' : 'transparent',
+              color: authMode === 'login' ? 'white' : '#94a3b8',
               border: 'none',
               borderRadius: '8px',
-              padding: '8px 4px',
-              fontSize: '0.78rem',
+              padding: '8px',
+              fontSize: '0.82rem',
               fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '4px'
+              cursor: 'pointer'
             }}
           >
-            <Smartphone size={16} /> Vatandaş
+            Giriş Yap
           </button>
 
           <button
             type="button"
-            onClick={() => setRoleTab('STAFF')}
+            onClick={() => { setAuthMode('register'); setErrorMessage(''); }}
             style={{
-              background: roleTab === 'STAFF' ? '#3b82f6' : 'transparent',
-              color: roleTab === 'STAFF' ? 'white' : '#94a3b8',
+              background: authMode === 'register' ? '#3b82f6' : 'transparent',
+              color: authMode === 'register' ? 'white' : '#94a3b8',
               border: 'none',
               borderRadius: '8px',
-              padding: '8px 4px',
-              fontSize: '0.78rem',
+              padding: '8px',
+              fontSize: '0.82rem',
               fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '4px'
+              cursor: 'pointer'
             }}
           >
-            <Building2 size={16} /> Birim Personeli
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRoleTab('ADMIN')}
-            style={{
-              background: roleTab === 'ADMIN' ? '#3b82f6' : 'transparent',
-              color: roleTab === 'ADMIN' ? 'white' : '#94a3b8',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '8px 4px',
-              fontSize: '0.78rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <ShieldCheck size={16} /> Üst Yönetim
+            Vatandaş Kaydı Ol
           </button>
         </div>
 
-        <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div className="form-group">
-            <label>
-              {roleTab === 'CITIZEN' ? 'T.C. Kimlik / Telefon veya E-posta' : 'Kurumsal E-posta / Sicil No'}
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type="text"
-                className="form-control"
-                placeholder={roleTab === 'CITIZEN' ? 'Örn: 12345678901' : 'Örn: ahmet.demir@diyarbakir.bel.tr'}
-                value={emailOrPhone}
-                onChange={(e) => setEmailOrPhone(e.target.value)}
-                required
-                style={{ paddingLeft: '38px' }}
-              />
-              <User size={18} color="#64748b" style={{ position: 'absolute', left: '12px', top: '12px' }} />
-            </div>
+        {/* Error Alert Box */}
+        {errorMessage && (
+          <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '10px', padding: '10px 14px', marginBottom: '14px', fontSize: '0.78rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertCircle size={16} />
+            <span>{errorMessage}</span>
           </div>
+        )}
 
-          <div className="form-group">
-            <label>Parola</label>
-            <div style={{ position: 'relative' }}>
+        {/* FORM 1: LOGIN */}
+        {authMode === 'login' ? (
+          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="form-group">
+              <label>E-posta Adresi</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="email"
+                  className="form-control"
+                  placeholder="alisan@diyarbakir.bel.tr"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  style={{ paddingLeft: '38px' }}
+                />
+                <User size={18} color="#64748b" style={{ position: 'absolute', left: '12px', top: '12px' }} />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label>Parola</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type="password"
+                  className="form-control"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  style={{ paddingLeft: '38px' }}
+                />
+                <Lock size={18} color="#64748b" style={{ position: 'absolute', left: '12px', top: '12px' }} />
+              </div>
+            </div>
+
+            <button type="submit" className="btn-primary" disabled={isLoading} style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '6px' }}>
+              {isLoading ? 'Giriş Yapılıyor...' : 'Sisteme Giriş Yap'}
+              <ArrowRight size={18} />
+            </button>
+
+            <button type="button" className="btn-secondary" onClick={onClose} style={{ width: '100%', justifyContent: 'center' }}>
+              İptal
+            </button>
+          </form>
+        ) : (
+          /* FORM 2: REGISTER */
+          <form onSubmit={handleRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="form-group">
+                <label>Adınız</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Alişan"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Soyadınız</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Yatmaz"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label>E-posta Adresi</label>
+              <input
+                type="email"
+                className="form-control"
+                placeholder="ornek@diyarbakir.bel.tr"
+                value={registerEmail}
+                onChange={(e) => setRegisterEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Telefon Numarası</label>
+              <input
+                type="tel"
+                className="form-control"
+                placeholder="0555 111 2233"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Parola Seçiniz (En az 6 karakter)</label>
               <input
                 type="password"
                 className="form-control"
                 placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                value={registerPassword}
+                onChange={(e) => setRegisterPassword(e.target.value)}
                 required
-                style={{ paddingLeft: '38px' }}
+                minLength={6}
               />
-              <Lock size={18} color="#64748b" style={{ position: 'absolute', left: '12px', top: '12px' }} />
             </div>
-          </div>
 
-          <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '8px' }}>
-            Sisteme Giriş Yap
-            <ArrowRight size={18} />
-          </button>
+            <div style={{ fontSize: '0.72rem', color: '#94a3b8', background: 'rgba(255,255,255,0.03)', padding: '8px', borderRadius: '8px' }}>
+              🛡️ **Kimlik Gizliliği:** Adınız haritada tam gösterilmez, otomatik olarak **`A.Y.`** olarak kısaltılır.
+            </div>
 
-          <button type="button" className="btn-secondary" onClick={onClose} style={{ width: '100%', justifyContent: 'center' }}>
-            İptal
-          </button>
-        </form>
+            <button type="submit" className="btn-primary" disabled={isLoading} style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '4px' }}>
+              {isLoading ? 'Kaydediliyor...' : 'Vatandaş Hesabı Oluştur'}
+              <UserPlus size={18} />
+            </button>
+
+            <button type="button" className="btn-secondary" onClick={onClose} style={{ width: '100%', justifyContent: 'center' }}>
+              İptal
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

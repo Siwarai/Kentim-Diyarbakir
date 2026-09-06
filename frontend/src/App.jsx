@@ -9,13 +9,22 @@ export default function App() {
   const [reports, setReports] = useState([]);
   const [officialNotices, setOfficialNotices] = useState([]);
 
+  // Restore session from localStorage on initial render
+  useEffect(() => {
+    const savedUser = localStorage.getItem('userObj');
+    if (savedUser) {
+      try {
+        setCurrentUser(JSON.parse(savedUser));
+      } catch (e) {}
+    }
+  }, []);
+
   // Fetch Reports and Official Notices from Spring Boot API or Seed Initial Demo State
   useEffect(() => {
     fetch('/api/reports/active')
       .then((res) => res.json())
       .then((data) => setReports(data))
       .catch(() => {
-        // Mock fallback initial state
         setReports([
           {
             id: 'report-101',
@@ -38,7 +47,7 @@ export default function App() {
           {
             id: 'report-102',
             userId: 'user-102',
-            publicDisplayName: 'H.S.',
+            publicDisplayName: 'H.Ş.',
             categoryCode: 'WASTE',
             categoryName: 'Çevre / Çöp',
             departmentName: 'Çevre Koruma',
@@ -92,11 +101,24 @@ export default function App() {
       });
   }, []);
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('jwtToken');
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+  };
+
   const handleAddReport = (newReport) => {
+    if (currentUser) {
+      newReport.userId = currentUser.id;
+      newReport.publicDisplayName = currentUser.publicDisplayName || 'A.Y.';
+    }
     setReports((prev) => [newReport, ...prev]);
     fetch('/api/reports', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(newReport)
     }).catch(() => {});
   };
@@ -105,15 +127,19 @@ export default function App() {
     setReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, supportCount: (r.supportCount || 0) + 1 } : r))
     );
-    fetch(`/api/reports/${reportId}/support`, { method: 'POST' }).catch(() => {});
+    fetch(`/api/reports/${reportId}/support`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    }).catch(() => {});
   };
 
   const handleAddComment = (reportId, content) => {
+    const userDisplayName = currentUser ? (currentUser.publicDisplayName || 'Vatandaş A.Y.') : 'Vatandaş A.Y.';
     setReports((prev) =>
       prev.map((r) => {
         if (r.id === reportId) {
           const newComments = r.comments ? [...r.comments] : [];
-          newComments.push({ userDisplayName: currentUser ? currentUser.displayName : 'Vatandaş A.Y.', content });
+          newComments.push({ userDisplayName, content });
           return { ...r, comments: newComments };
         }
         return r;
@@ -121,8 +147,8 @@ export default function App() {
     );
     fetch(`/api/reports/${reportId}/comments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content, userDisplayName: currentUser ? currentUser.displayName : 'Vatandaş A.Y.' })
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ content, userDisplayName })
     }).catch(() => {});
   };
 
@@ -132,7 +158,7 @@ export default function App() {
     );
     fetch(`/api/reports/${reportId}/status`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ status: newStatus })
     }).catch(() => {});
   };
@@ -141,14 +167,17 @@ export default function App() {
     setReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, status: 'REOPENED' } : r))
     );
-    fetch(`/api/reports/${reportId}/reopen`, { method: 'POST' }).catch(() => {});
+    fetch(`/api/reports/${reportId}/reopen`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    }).catch(() => {});
   };
 
   const handleAddNotice = (newNotice) => {
     setOfficialNotices((prev) => [newNotice, ...prev]);
     fetch('/api/official-notices', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(newNotice)
     }).catch(() => {});
   };

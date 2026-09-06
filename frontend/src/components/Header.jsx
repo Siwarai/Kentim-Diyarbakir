@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
-import { Smartphone, Building2, ShieldAlert, MapPin, UserCheck, LogIn, LogOut } from 'lucide-react';
+import { Smartphone, Building2, MapPin, UserCheck, LogIn, LogOut } from 'lucide-react';
 import LoginModal from './LoginModal';
 
 export default function Header({ currentView, setCurrentView, activeReportsCount, officialNoticesCount, currentUser, setCurrentUser }) {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  const handleLogout = () => {
+    localStorage.removeItem('jwtToken');
+    localStorage.removeItem('userObj');
+    setCurrentUser(null);
+  };
 
   return (
     <header className="glass-panel" style={{ borderRadius: 0, borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
@@ -49,11 +55,11 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.06)', padding: '6px 14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.12)' }}>
             <UserCheck size={18} color="#10b981" />
             <div style={{ fontSize: '0.82rem' }}>
-              <div style={{ fontWeight: '600', color: '#f8fafc' }}>{currentUser.name}</div>
-              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{currentUser.roleName}</div>
+              <div style={{ fontWeight: '600', color: '#f8fafc' }}>{currentUser.publicDisplayName || currentUser.firstName || 'Vatandaş A.Y.'}</div>
+              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{currentUser.email}</div>
             </div>
             <button
-              onClick={() => setCurrentUser(null)}
+              onClick={handleLogout}
               title="Çıkış Yap"
               style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', marginLeft: '6px', display: 'flex', alignItems: 'center' }}
             >

@@ -5,26 +5,26 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "official_notices")
+@Table(name = "official_announcements")
 public class OfficialNotice {
 
     @Id
     private String id;
 
-    @Column(name = "department_name", nullable = false)
-    private String departmentName; // Diyarbakır Büyükşehir Belediyesi, DİSKİ, Fen İşleri vb.
+    @Column(name = "department_name", nullable = false, length = 150)
+    private String departmentName;
 
-    @Column(name = "notice_type", nullable = false)
-    private String noticeType; // GENERAL, WATER, ROAD, TRANSPORT, EMERGENCY, SOCIAL
+    @Column(name = "notice_type", nullable = false, length = 40)
+    private String noticeType = "GENERAL";
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 250)
     private String title;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
-    @Column(nullable = false)
-    private String priority = "NORMAL"; // NORMAL, HIGH, CRITICAL
+    @Column(nullable = false, length = 20)
+    private String priority = "NORMAL";
 
     private Double latitude;
     private Double longitude;
@@ -35,8 +35,8 @@ public class OfficialNotice {
     @Column(name = "end_at")
     private LocalDateTime endAt;
 
-    @Column(nullable = false)
-    private String status = "PUBLISHED"; // PUBLISHED, ARCHIVED
+    @Column(nullable = false, length = 20)
+    private String status = "PUBLISHED";
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -47,7 +47,6 @@ public class OfficialNotice {
         this.startAt = LocalDateTime.now();
     }
 
-    // Getters and Setters
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 

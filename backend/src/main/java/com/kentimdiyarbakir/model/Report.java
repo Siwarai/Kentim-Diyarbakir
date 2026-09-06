@@ -11,40 +11,46 @@ public class Report {
     @Id
     private String id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private String userId;
 
-    @Column(name = "public_display_name")
-    private String publicDisplayName; // Örn: A.Y.
+    @Column(name = "category_id")
+    private UUID categoryId;
 
-    @Column(name = "category_code", nullable = false)
-    private String categoryCode; // ROAD_DAMAGE, WASTE, WATER, ZABITA, EMERGENCY, etc.
+    @Column(name = "department_id")
+    private UUID departmentId;
+
+    @Column(name = "category_code")
+    private String categoryCode;
 
     @Column(name = "category_name")
     private String categoryName;
 
     @Column(name = "department_name")
-    private String departmentName; // Fen İşleri, Çevre Koruma, DİSKİ, Zabıta
+    private String departmentName;
 
-    @Column(nullable = false)
+    @Column(name = "public_display_snapshot")
+    private String publicDisplayName;
+
+    @Column(nullable = false, length = 200)
     private String title;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String description;
 
-    @Column(nullable = false)
-    private String visibility = "PUBLIC"; // PUBLIC, LIMITED, PRIVATE
+    @Column(nullable = false, length = 20)
+    private String visibility = "PUBLIC";
 
-    @Column(nullable = false)
-    private String priority = "NORMAL"; // LOW, NORMAL, HIGH, CRITICAL
+    @Column(nullable = false, length = 20)
+    private String priority = "NORMAL";
 
-    @Column(nullable = false)
-    private String status = "NEW"; // NEW, REVIEWING, ASSIGNED, IN_PROGRESS, RESOLVED, REOPENED, ARCHIVED
+    @Column(nullable = false, length = 30)
+    private String status = "NEW";
 
     private Double latitude;
     private Double longitude;
 
-    @Column(name = "address_text")
+    @Column(name = "address_text", length = 500)
     private String addressText;
 
     @Column(name = "image_url")
@@ -54,7 +60,7 @@ public class Report {
     private String beforeAfterImageUrl;
 
     @Column(name = "support_count")
-    private int supportCount = 0;
+    private int supportCount = 1;
 
     @Column(name = "duplicate_of_report_id")
     private String duplicateOfReportId;
@@ -62,27 +68,40 @@ public class Report {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "expires_at")
-    private LocalDateTime expiresAt; // 5 günlük aktiflik kuralı
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @Column(name = "expires_at", nullable = false)
+    private LocalDateTime expiresAt;
 
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     public Report() {
         this.id = UUID.randomUUID().toString();
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
         this.expiresAt = this.createdAt.plusDays(5);
+        this.publicDisplayName = "A.Y.";
     }
 
-    // Getters and Setters
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
     public String getUserId() { return userId; }
     public void setUserId(String userId) { this.userId = userId; }
 
-    public String getPublicDisplayName() { return publicDisplayName; }
-    public void setPublicDisplayName(String publicDisplayName) { this.publicDisplayName = publicDisplayName; }
+    public UUID getCategoryId() { return categoryId; }
+    public void setCategoryId(UUID categoryId) { this.categoryId = categoryId; }
+
+    public UUID getDepartmentId() { return departmentId; }
+    public void setDepartmentId(UUID departmentId) { this.departmentId = departmentId; }
 
     public String getCategoryCode() { return categoryCode; }
     public void setCategoryCode(String categoryCode) { this.categoryCode = categoryCode; }
@@ -92,6 +111,9 @@ public class Report {
 
     public String getDepartmentName() { return departmentName; }
     public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
+
+    public String getPublicDisplayName() { return publicDisplayName; }
+    public void setPublicDisplayName(String publicDisplayName) { this.publicDisplayName = publicDisplayName; }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
@@ -132,9 +154,18 @@ public class Report {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
 
     public LocalDateTime getResolvedAt() { return resolvedAt; }
     public void setResolvedAt(LocalDateTime resolvedAt) { this.resolvedAt = resolvedAt; }
+
+    public LocalDateTime getArchivedAt() { return archivedAt; }
+    public void setArchivedAt(LocalDateTime archivedAt) { this.archivedAt = archivedAt; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

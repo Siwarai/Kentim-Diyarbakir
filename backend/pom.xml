@@ -47,6 +47,19 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Hibernate Spatial for PostGIS -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-spatial</artifactId>
+        </dependency>
+
+        <!-- LocationTech JTS for Spatial Geometries -->
+        <dependency>
+            <groupId>org.locationtech.jts</groupId>
+            <artifactId>jts-core</artifactId>
+            <version>1.19.0</version>
+        </dependency>
+
         <!-- H2 Database for lightweight local testing/fallback -->
         <dependency>
             <groupId>com.h2database</groupId>

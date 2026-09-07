@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import L from 'leaflet';
-import { Flame, MapPin } from 'lucide-react';
+import { Flame, MapPin, Truck, QrCode } from 'lucide-react';
+import QrVerificationModal from './QrVerificationModal';
 
 // Custom Map Marker Colors based on categories
 const createCustomIcon = (color) => {
@@ -10,6 +11,15 @@ const createCustomIcon = (color) => {
     html: `<div style="background-color: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 12px ${color};"></div>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11]
+  });
+};
+
+const createTeamIcon = (emoji, color) => {
+  return L.divIcon({
+    className: 'custom-team-icon',
+    html: `<div style="background: ${color}; color: white; width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 14px ${color}; display: flex; align-items: center; justify-content: center; font-size: 16px;">${emoji}</div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17]
   });
 };
 
@@ -24,6 +34,35 @@ const categoryColors = {
 
 export default function MapComponent({ reports = [], officialNotices = [], onSelectReport, selectedReportId }) {
   const [isHeatmapMode, setIsHeatmapMode] = useState(false);
+  const [fieldTeams, setFieldTeams] = useState([]);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [selectedTeamForQr, setSelectedTeamForQr] = useState(null);
+
+  useEffect(() => {
+    fetchFieldTeams();
+  }, []);
+
+  const fetchFieldTeams = async () => {
+    try {
+      const res = await fetch('/api/field-teams');
+      if (res.ok) {
+        const data = await res.json();
+        setFieldTeams(data);
+      } else {
+        setFieldTeams(getDemoTeams());
+      }
+    } catch (err) {
+      setFieldTeams(getDemoTeams());
+    }
+  };
+
+  const getDemoTeams = () => [
+    { teamCode: "FEN-EKIP-01", departmentCode: "FEN", teamName: "Kayapınar Asfalt Yanal Ekibi", leaderName: "Ahmet Yılmaz", vehiclePlate: "21 AB 101", vehicleType: "Asfalt Aracı", currentLatitude: 37.9320, currentLongitude: 40.1890, status: "ON_ROUTE", qrSecretCode: "QR-FEN-101" },
+    { teamCode: "DISKI-EKIP-04", departmentCode: "DISKI", teamName: "Sur İçi Su Şebeke Ekibi", leaderName: "Mehmet Demir", vehiclePlate: "21 DC 404", vehicleType: "Vidanjör", currentLatitude: 37.9135, currentLongitude: 40.2370, status: "ON_SITE", qrSecretCode: "QR-DISKI-404" },
+    { teamCode: "ZABITA-EKIP-02", departmentCode: "ZABITA", teamName: "Bağlar Esnaf Devriyesi", leaderName: "Hasan Çelik", vehiclePlate: "21 ZBT 02", vehicleType: "Devriye", currentLatitude: 37.9160, currentLongitude: 40.2030, status: "ON_ROUTE", qrSecretCode: "QR-ZABITA-02" },
+    { teamCode: "YASLI-EKIP-01", departmentCode: "YASLI_SAGLIK", teamName: "Yenişehir Mobil Evde Bakım", leaderName: "Ayşe Kaya", vehiclePlate: "21 SGK 01", vehicleType: "Ambulans", currentLatitude: 37.9210, currentLongitude: 40.2190, status: "ON_SITE", qrSecretCode: "QR-YASLI-01" },
+    { teamCode: "PARK-EKIP-03", departmentCode: "PARK_BAHCE", teamName: "75 Parkı Peyzaj Ekibi", leaderName: "Ömer Aslan", vehiclePlate: "21 PB 03", vehicleType: "Sulama", currentLatitude: 37.9360, currentLongitude: 40.1780, status: "STANDBY", qrSecretCode: "QR-PARK-03" }
+  ];
 
   // Diyarbakır Merkez Koordinatı
   const diyarbakirCenter = [37.9150, 40.2100];
@@ -229,7 +268,73 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
             </Marker>
           );
         })}
+
+        {/* SAHA EKİPLERİ CANLI GPS KORUMASI & ARAÇ MARKER'LARI */}
+        {!isHeatmapMode && fieldTeams.map((team) => {
+          if (!team.currentLatitude || !team.currentLongitude) return null;
+          
+          let emoji = '🚜';
+          let color = '#3b82f6';
+          if (team.departmentCode === 'DISKI') { emoji = '💧'; color = '#0284c7'; }
+          else if (team.departmentCode === 'ZABITA') { emoji = '👮'; color = '#f59e0b'; }
+          else if (team.departmentCode === 'YASLI_SAGLIK') { emoji = '🚑'; color = '#ec4899'; }
+          else if (team.departmentCode === 'PARK_BAHCE') { emoji = '🌳'; color = '#10b981'; }
+          else if (team.departmentCode === 'AFET') { emoji = '🚨'; color = '#ef4444'; }
+
+          const teamIcon = createTeamIcon(emoji, color);
+
+          return (
+            <Marker
+              key={`team-${team.teamCode}`}
+              position={[team.currentLatitude, team.currentLongitude]}
+              icon={teamIcon}
+            >
+              <Popup>
+                <div style={{ padding: '8px', maxWidth: '240px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: '800', color: color, background: 'rgba(59, 130, 246, 0.15)', padding: '2px 6px', borderRadius: '4px' }}>
+                      {team.teamCode}
+                    </span>
+                    <span style={{ fontSize: '0.68rem', color: team.status === 'ON_SITE' ? '#34d399' : '#fde047', fontWeight: '700' }}>
+                      ● {team.status === 'ON_SITE' ? 'SAHADA ÇALIŞIYOR' : 'YOLDA / İNTİKAL'}
+                    </span>
+                  </div>
+
+                  <h4 style={{ fontSize: '0.88rem', fontWeight: '700', margin: 0, color: '#f8fafc' }}>
+                    {team.teamName}
+                  </h4>
+
+                  <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>
+                    <div>👤 <strong>Şef:</strong> {team.leaderName}</div>
+                    <div>🚛 <strong>Plaka:</strong> {team.vehiclePlate}</div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setSelectedTeamForQr(team);
+                      setQrModalOpen(true);
+                    }}
+                    className="btn-primary"
+                    style={{ fontSize: '0.72rem', padding: '6px 10px', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', marginTop: '4px' }}
+                  >
+                    <QrCode size={13} /> QR Saha Doğrulaması Yap
+                  </button>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
+
+      {/* QR VERIFICATION MODAL */}
+      <QrVerificationModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        selectedTeam={selectedTeamForQr}
+        onVerifySuccess={(res) => {
+          fetchFieldTeams();
+        }}
+      />
 
       {/* Map Legend */}
       <div style={{ position: 'absolute', bottom: '16px', right: '16px', zIndex: 1000, background: 'rgba(15, 23, 42, 0.9)', backdropFilter: 'blur(8px)', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.75rem' }}>

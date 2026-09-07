@@ -4,6 +4,7 @@ services:
   postgres:
     image: postgis/postgis:15-3.3-alpine
     container_name: kentim_diyarbakir_db
+    restart: always
     environment:
       POSTGRES_DB: kentim_diyarbakir
       POSTGRES_USER: dbb_user
@@ -12,25 +13,35 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbb_user -d kentim_diyarbakir"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   backend:
     build: ./backend
     container_name: kentim_diyarbakir_backend
+    restart: always
     ports:
       - "8080:8080"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kentim_diyarbakir
       SPRING_DATASOURCE_USERNAME: dbb_user
       SPRING_DATASOURCE_PASSWORD: dbb_secure_password
       SPRING_JPA_DIALECT: org.hibernate.spatial.dialect.postgis.PostgisDialect
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
     container_name: kentim_diyarbakir_frontend
+    restart: always
     ports:
-      - "3000:3000"
+      - "80:80"
+      - "3000:80"
     depends_on:
       - backend
 

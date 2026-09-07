@@ -2,6 +2,7 @@ package com.kentimdiyarbakir.controller;
 
 import com.kentimdiyarbakir.model.OfficialNotice;
 import com.kentimdiyarbakir.repository.OfficialNoticeRepository;
+import com.kentimdiyarbakir.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,9 @@ public class OfficialNoticeController {
 
     @Autowired
     private OfficialNoticeRepository noticeRepository;
+
+    @Autowired
+    private NotificationService notificationService;
 
     /**
      * Tüm Aktif Resmî Duyuruları Getirir
@@ -48,6 +52,23 @@ public class OfficialNoticeController {
         }
         notice.setStatus("PUBLISHED");
         OfficialNotice saved = noticeRepository.save(notice);
+
+        // Send Push / SMS Notification to all citizens in the district
+        try {
+            String symbol = "WATER".equalsIgnoreCase(saved.getNoticeType()) ? "💧" : "ROAD".equalsIgnoreCase(saved.getNoticeType()) ? "🚧" : "EMERGENCY".equalsIgnoreCase(saved.getNoticeType()) ? "🚨" : "📢";
+            notificationService.sendNotification(
+                null,
+                null,
+                saved.getId(),
+                symbol + " [" + (saved.getDepartmentName() != null ? saved.getDepartmentName() : "Belediye Duyurusu") + "] " + saved.getTitle(),
+                saved.getContent() + " (Etkilenen Bölge: " + (saved.getDistrictName() != null ? saved.getDistrictName() : "Diyarbakır Genel") + ")",
+                "SMS",
+                "OFFICIAL_NOTICE"
+            );
+        } catch (Exception e) {
+            // Ignore error
+        }
+
         return ResponseEntity.ok(saved);
     }
 

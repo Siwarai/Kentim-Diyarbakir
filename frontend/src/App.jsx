@@ -10,6 +10,7 @@ export default function App() {
   const [officialNotices, setOfficialNotices] = useState([]);
   const [serviceRequests, setServiceRequests] = useState([]);
   const [archivedReports, setArchivedReports] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   // Restore session from localStorage on initial render
   useEffect(() => {
@@ -19,6 +20,48 @@ export default function App() {
         setCurrentUser(JSON.parse(savedUser));
       } catch (e) {}
     }
+  }, []);
+
+  // Fetch Notifications
+  const fetchNotifications = () => {
+    fetch('/api/notifications')
+      .then((res) => res.json())
+      .then((data) => setNotifications(data))
+      .catch(() => {
+        setNotifications([
+          {
+            id: 1,
+            title: "👷 [DBB Saha Ekibi] Ekip Müdahaleye Başladı",
+            message: "'Bağlar Şeyh Şamil Mah. Asfalt Çökmesi' şikayetiniz için Fen İşleri ekiplerimiz adrese sevk edildi.",
+            channel: "PUSH",
+            notificationType: "STATUS_CHANGE",
+            isRead: false,
+            createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString()
+          },
+          {
+            id: 2,
+            title: "💧 [DİSKİ Genel Müdürlüğü] Su Kesintisi Uyarısı",
+            message: "Kayapınar Medya Mahallesindeki ana şebeke bakımı sebebiyle 14:00-18:00 saatleri arasında su kesintisi yaşanacaktır.",
+            channel: "SMS",
+            notificationType: "OFFICIAL_NOTICE",
+            isRead: false,
+            createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString()
+          },
+          {
+            id: 3,
+            title: "✅ [DBB Şikayet Çözüldü] Kanıt Fotoğrafı Yüklendi",
+            message: "'Sur İçi Çöp Birikintisi' bildirimi Çevre Koruma ekibimizce giderildi. Müdahale sonrası fotoğraf yüklenmiştir.",
+            channel: "PUSH",
+            notificationType: "RESOLVED_PROOF",
+            isRead: true,
+            createdAt: new Date(Date.now() - 1000 * 60 * 600).toISOString()
+          }
+        ]);
+      });
+  };
+
+  useEffect(() => {
+    fetchNotifications();
   }, []);
 
   // Fetch Reports, Official Notices, Service Requests, and Archived Reports from Spring Boot API or Seed Initial Demo State
@@ -197,9 +240,36 @@ export default function App() {
   };
 
   const handleUpdateStatus = (reportId, newStatus, beforeAfterImageUrl) => {
+    const targetReport = reports.find(r => r.id === reportId);
     setReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, status: newStatus, beforeAfterImageUrl: beforeAfterImageUrl || r.beforeAfterImageUrl } : r))
     );
+
+    // Create local push notification for demo
+    if (newStatus === 'IN_PROGRESS') {
+      const notif = {
+        id: Date.now(),
+        title: "👷 [DBB Saha Ekibi] Ekip Müdahaleye Başladı",
+        message: `'${targetReport ? targetReport.title : 'Şikayetiniz'}' için belediye ekibimiz adrese sevk edildi.`,
+        channel: "PUSH",
+        notificationType: "STATUS_CHANGE",
+        isRead: false,
+        createdAt: new Date().toISOString()
+      };
+      setNotifications((prev) => [notif, ...prev]);
+    } else if (newStatus === 'RESOLVED') {
+      const notif = {
+        id: Date.now(),
+        title: "✅ [DBB Şikayet Çözüldü] Kanıt Fotoğrafı Yüklendi",
+        message: `'${targetReport ? targetReport.title : 'Şikayetiniz'}' çözüldü! Çözüm sonrası kanıt fotoğrafını mobil uygulamanızdan inceleyebilirsiniz.`,
+        channel: "PUSH",
+        notificationType: "RESOLVED_PROOF",
+        isRead: false,
+        createdAt: new Date().toISOString()
+      };
+      setNotifications((prev) => [notif, ...prev]);
+    }
+
     fetch(`/api/reports/${reportId}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(),
@@ -220,6 +290,18 @@ export default function App() {
 
   const handleAddNotice = (newNotice) => {
     setOfficialNotices((prev) => [newNotice, ...prev]);
+
+    const notif = {
+      id: Date.now(),
+      title: `📢 [${newNotice.departmentName || 'DİSKİ / DBB Duyuru'}] ${newNotice.title}`,
+      message: `${newNotice.content} (Etkilenen Bölge: ${newNotice.districtName || 'Diyarbakır Genel'})`,
+      channel: "SMS",
+      notificationType: "OFFICIAL_NOTICE",
+      isRead: false,
+      createdAt: new Date().toISOString()
+    };
+    setNotifications((prev) => [notif, ...prev]);
+
     fetch('/api/official-notices', {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -267,6 +349,7 @@ export default function App() {
       .then(() => {
         fetch('/api/reports/active').then((res) => res.json()).then((data) => setReports(data));
         fetch('/api/reports/archived').then((res) => res.json()).then((data) => setArchivedReports(data));
+        fetchNotifications();
       })
       .catch(() => {});
   };
@@ -283,6 +366,49 @@ export default function App() {
         headers: getAuthHeaders()
       }).catch(() => {});
     }
+  };
+
+  const handleMarkNotificationAsRead = (id) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+    fetch(`/api/notifications/${id}/read`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    }).catch(() => {});
+  };
+
+  const handleMarkAllNotificationsAsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    fetch('/api/notifications/read-all', {
+      method: 'POST',
+      headers: getAuthHeaders()
+    }).catch(() => {});
+  };
+
+  const handleSendTestNotification = () => {
+    const testNotif = {
+      id: Date.now(),
+      title: "💧 [DİSKİ Genel Müdürlüğü] Test Su Kesintisi SMS Uyarısı",
+      message: "Kayapınar Medya Mahallesi ana boru arızası sebebiyle saat 14:00-18:00 arası kesinti yaşanacaktır.",
+      channel: "SMS",
+      notificationType: "OFFICIAL_NOTICE",
+      isRead: false,
+      createdAt: new Date().toISOString()
+    };
+
+    setNotifications((prev) => [testNotif, ...prev]);
+
+    fetch('/api/notifications/send-test', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        title: testNotif.title,
+        message: testNotif.message,
+        channel: "SMS",
+        type: "OFFICIAL_NOTICE"
+      })
+    }).catch(() => {});
   };
 
   return (
@@ -303,11 +429,15 @@ export default function App() {
             officialNotices={officialNotices}
             serviceRequests={serviceRequests}
             archivedReports={archivedReports}
+            notifications={notifications}
             onAddReport={handleAddReport}
             onSupportReport={handleSupportReport}
             onAddComment={handleAddComment}
             onReopenReport={handleReopenReport}
             onAddServiceRequest={handleAddServiceRequest}
+            onMarkNotificationAsRead={handleMarkNotificationAsRead}
+            onMarkAllNotificationsAsRead={handleMarkAllNotificationsAsRead}
+            onSendTestNotification={handleSendTestNotification}
             currentUser={currentUser}
           />
         ) : (

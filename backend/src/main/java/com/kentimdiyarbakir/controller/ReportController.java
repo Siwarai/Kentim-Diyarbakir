@@ -7,6 +7,7 @@ import com.kentimdiyarbakir.repository.ReportCommentRepository;
 import com.kentimdiyarbakir.repository.ReportReopenRequestRepository;
 import com.kentimdiyarbakir.repository.ReportRepository;
 import com.kentimdiyarbakir.service.ModerationService;
+import com.kentimdiyarbakir.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +35,9 @@ public class ReportController {
 
     @Autowired
     private ModerationService moderationService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     /**
      * Canlı Harita Sorgusu: 5 günlük aktif kuralına uyan PUBLIC bildirimler
@@ -123,6 +127,22 @@ public class ReportController {
         }
 
         Report saved = reportRepository.save(report);
+
+        // Send confirmation SMS & Push notification
+        try {
+            notificationService.sendNotification(
+                1L,
+                saved.getId(),
+                null,
+                "📲 [DBB Bildirim] Şikayetiniz Kaydedildi",
+                "'" + saved.getTitle() + "' başlıklı kentsel bildiriminiz kayda alındı. 5 günlük yasal müdahale süresi başlamıştır.",
+                "SMS",
+                "STATUS_CHANGE"
+            );
+        } catch (Exception e) {
+            // Ignore notification error to not break report creation
+        }
+
         return ResponseEntity.ok(saved);
     }
 
@@ -195,6 +215,34 @@ public class ReportController {
             }
 
             Report updated = reportRepository.save(report);
+
+            // Send Push / SMS Notification based on status
+            try {
+                if ("IN_PROGRESS".equalsIgnoreCase(newStatus)) {
+                    notificationService.sendNotification(
+                        1L,
+                        updated.getId(),
+                        null,
+                        "👷 [DBB Saha Ekibi] Ekip Müdahaleye Başladı",
+                        "'" + updated.getTitle() + "' şikayetiniz için " + (updated.getDepartmentName() != null ? updated.getDepartmentName() : "Belediye") + " ekiplerimiz sahaya sevk edildi.",
+                        "PUSH",
+                        "STATUS_CHANGE"
+                    );
+                } else if ("RESOLVED".equalsIgnoreCase(newStatus)) {
+                    notificationService.sendNotification(
+                        1L,
+                        updated.getId(),
+                        null,
+                        "✅ [DBB Şikayet Çözüldü] Kanıt Fotoğrafı Yüklendi",
+                        "'" + updated.getTitle() + "' şikayetiniz çözüldü! Çözüm sonrası kanıt fotoğrafını mobil uygulamanızdan inceleyebilirsiniz.",
+                        "PUSH",
+                        "RESOLVED_PROOF"
+                    );
+                }
+            } catch (Exception e) {
+                // Ignore error
+            }
+
             return ResponseEntity.ok(updated);
         }
         return ResponseEntity.notFound().build();

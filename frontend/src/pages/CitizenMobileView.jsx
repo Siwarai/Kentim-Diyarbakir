@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock } from 'lucide-react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock, Bell } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
@@ -7,8 +7,9 @@ import DuplicateWarningModal from '../components/DuplicateWarningModal';
 import SocialServiceModal from '../components/SocialServiceModal';
 import OfficialNoticeModal from '../components/OfficialNoticeModal';
 import ArchiveViewModal from '../components/ArchiveViewModal';
+import NotificationDrawerModal from '../components/NotificationDrawerModal';
 
-export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, currentUser }) {
+export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], notifications = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, onMarkNotificationAsRead, onMarkAllNotificationsAsRead, onSendTestNotification, currentUser }) {
   const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
@@ -34,6 +35,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
   const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
   const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [currentNoticeIndex, setCurrentNoticeIndex] = useState(0);
   const [nearbyReport, setNearbyReport] = useState(null);
   const [nearbyDistance, setNearbyDistance] = useState(0);
@@ -168,14 +170,46 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
           </div>
         </div>
 
-        <button 
-          className="btn-primary" 
-          onClick={() => setActiveTab('create')}
-          style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '20px' }}
-        >
-          <PlusCircle size={14} />
-          Bildir
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button 
+            onClick={() => setIsNotificationModalOpen(true)}
+            style={{
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              color: '#3b82f6',
+              padding: '6px 10px',
+              borderRadius: '20px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              position: 'relative'
+            }}
+          >
+            <Bell size={16} color="#60a5fa" />
+            {notifications.filter(n => !n.isRead).length > 0 && (
+              <span style={{
+                fontSize: '0.68rem',
+                background: '#ef4444',
+                color: 'white',
+                padding: '1px 6px',
+                borderRadius: '10px',
+                fontWeight: '700'
+              }}>
+                {notifications.filter(n => !n.isRead).length}
+              </span>
+            )}
+          </button>
+
+          <button 
+            className="btn-primary" 
+            onClick={() => setActiveTab('create')}
+            style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '20px' }}
+          >
+            <PlusCircle size={14} />
+            Bildir
+          </button>
+        </div>
       </div>
 
       {/* Main Content Area */}
@@ -690,6 +724,16 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
           </div>
         </div>
       )}
+
+      {/* NOTIFICATION HUB DRAWER MODAL */}
+      <NotificationDrawerModal
+        isOpen={isNotificationModalOpen}
+        onClose={() => setIsNotificationModalOpen(false)}
+        notifications={notifications}
+        onMarkAsRead={onMarkNotificationAsRead}
+        onMarkAllAsRead={onMarkAllNotificationsAsRead}
+        onSendTestNotification={onSendTestNotification}
+      />
     </div>
   );
 }

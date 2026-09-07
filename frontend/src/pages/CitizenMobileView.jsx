@@ -9,11 +9,14 @@ import OfficialNoticeModal from '../components/OfficialNoticeModal';
 import ArchiveViewModal from '../components/ArchiveViewModal';
 import NotificationDrawerModal from '../components/NotificationDrawerModal';
 import AiSuggestBadge from '../components/AiSuggestBadge';
+import CityPollModal from '../components/CityPollModal';
+import { Vote } from 'lucide-react';
 
-export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], notifications = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, onMarkNotificationAsRead, onMarkAllNotificationsAsRead, onSendTestNotification, currentUser }) {
+export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], notifications = [], polls = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, onMarkNotificationAsRead, onMarkAllNotificationsAsRead, onSendTestNotification, onVotePoll, currentUser }) {
   const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
+  const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
   // New Report Form State
   const [formCategory, setFormCategory] = useState('ROAD_DAMAGE');
@@ -306,6 +309,36 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         {activeTab === 'feed' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             
+            {/* Katılımcı Bütçe & Kent Anketleri Hızlı Erişim Kartı */}
+            <div 
+              onClick={() => setIsPollModalOpen(true)}
+              style={{
+                background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%)',
+                border: '1px solid rgba(59, 130, 246, 0.4)',
+                borderRadius: '16px',
+                padding: '12px 14px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ background: '#3b82f6', padding: '8px', borderRadius: '12px' }}>
+                  <Vote size={20} color="#ffffff" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#e0f2fe' }}>
+                    Katılımcı Bütçe & Şehir Anketleri
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: '#38bdf8' }}>
+                    🗳️ Diyarbakır Projelerine Oy Ver ({polls.length} Aktif Proje)
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#38bdf8" />
+            </div>
+
             {/* Sosyal Hizmet Hızlı Erişim Kartı */}
             <div 
               onClick={() => setIsSocialModalOpen(true)}
@@ -824,6 +857,14 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
           </div>
         </div>
       )}
+
+      {/* CITY POLLS & PARTICIPATORY BUDGET MODAL */}
+      <CityPollModal
+        isOpen={isPollModalOpen}
+        onClose={() => setIsPollModalOpen(false)}
+        polls={polls}
+        onVotePoll={onVotePoll}
+      />
 
       {/* NOTIFICATION HUB DRAWER MODAL */}
       <NotificationDrawerModal

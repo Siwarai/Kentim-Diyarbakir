@@ -11,6 +11,7 @@ export default function App() {
   const [serviceRequests, setServiceRequests] = useState([]);
   const [archivedReports, setArchivedReports] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [polls, setPolls] = useState([]);
 
   // Restore session from localStorage on initial render
   useEffect(() => {
@@ -20,6 +21,53 @@ export default function App() {
         setCurrentUser(JSON.parse(savedUser));
       } catch (e) {}
     }
+  }, []);
+
+  // Fetch City Polls
+  useEffect(() => {
+    fetch('/api/polls')
+      .then((res) => res.json())
+      .then((data) => setPolls(data))
+      .catch(() => {
+        setPolls([
+          {
+            id: 1,
+            title: "Kayapınar 75. Yıl Bulvarı Yeşil Gençlik Parkı",
+            description: "15.000 m² alan üzerine çocuk oyun alanları, bisiklet parkuru ve yeşil amfi tiyatro projesi.",
+            districtName: "Kayapınar",
+            category: "PARK",
+            estimatedBudget: "18.500.000 TL",
+            imageUrl: "https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80",
+            yesCount: 1420,
+            noCount: 185,
+            status: "ACTIVE"
+          },
+          {
+            id: 2,
+            title: "Sur İçi Gazi Caddesi Yayalaştırma & Kültür Yolu",
+            description: "Tarihi Sur bölgesinde araç trafiğinin kısıtlanması ve taş kaldırımların tarihi dokuya uygun yenilenmesi.",
+            districtName: "Sur",
+            category: "CULTURE",
+            estimatedBudget: "24.000.000 TL",
+            imageUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
+            yesCount: 2180,
+            noCount: 94,
+            status: "ACTIVE"
+          },
+          {
+            id: 3,
+            title: "Bağlar Kuruçeşme Gençlik & Spor Kompleksi",
+            description: "Gençler için ücretsiz kapalı yüzme havuzu, halı saha ve kütüphane kompleksi yapımı.",
+            districtName: "Bağlar",
+            category: "YOUTHS",
+            estimatedBudget: "32.000.000 TL",
+            imageUrl: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80",
+            yesCount: 1890,
+            noCount: 120,
+            status: "ACTIVE"
+          }
+        ]);
+      });
   }, []);
 
   // Fetch Notifications
@@ -411,6 +459,25 @@ export default function App() {
     }).catch(() => {});
   };
 
+  const handleVotePoll = (pollId, choice) => {
+    setPolls((prev) =>
+      prev.map((p) => {
+        if (p.id === pollId) {
+          const yesAdd = choice === 'YES' ? 1 : 0;
+          const noAdd = choice === 'NO' ? 1 : 0;
+          return { ...p, yesCount: (p.yesCount || 0) + yesAdd, noCount: (p.noCount || 0) + noAdd };
+        }
+        return p;
+      })
+    );
+
+    fetch(`/api/polls/${pollId}/vote`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ choice, userId: currentUser ? currentUser.id : 'vatandas-demo-user' })
+    }).catch(() => {});
+  };
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#090d16' }}>
       <Header
@@ -430,6 +497,7 @@ export default function App() {
             serviceRequests={serviceRequests}
             archivedReports={archivedReports}
             notifications={notifications}
+            polls={polls}
             onAddReport={handleAddReport}
             onSupportReport={handleSupportReport}
             onAddComment={handleAddComment}
@@ -438,6 +506,7 @@ export default function App() {
             onMarkNotificationAsRead={handleMarkNotificationAsRead}
             onMarkAllNotificationsAsRead={handleMarkAllNotificationsAsRead}
             onSendTestNotification={handleSendTestNotification}
+            onVotePoll={handleVotePoll}
             currentUser={currentUser}
           />
         ) : (

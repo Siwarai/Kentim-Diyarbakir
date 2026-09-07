@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone, Archive, RotateCcw } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import AnalyticsView from '../components/AnalyticsView';
+import DepartmentManagementView from '../components/DepartmentManagementView';
 
 export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'
@@ -75,6 +76,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
 
   const navMenuItems = [
     { id: 'dashboard', label: 'Operasyon Paneli', icon: LayoutDashboard },
+    { id: 'departments', label: '🏛️ Belediye Birimleri (15 Daire)', icon: Building2 },
     { id: 'map', label: 'GIS Kent Haritası', icon: Layers },
     { id: 'reports', label: 'Birim İş Listeleri', icon: FileText },
     { id: 'social_services', label: 'Sosyal Hizmetler (Gizli)', icon: HeartHandshake },
@@ -183,7 +185,9 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         </div>
 
         {/* MAIN CONTENT PANELS */}
-        {activeSideMenu === 'analytics' ? (
+        {activeSideMenu === 'departments' ? (
+          <DepartmentManagementView />
+        ) : activeSideMenu === 'analytics' ? (
           <AnalyticsView reports={reports} officialNotices={officialNotices} />
         ) : activeSideMenu === 'archive' ? (
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>

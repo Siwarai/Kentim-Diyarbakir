@@ -177,6 +177,46 @@ export default function MapScreen() {
         ))}
       </MapView>
 
+      {/* DETAIL MODAL FOR SELECTED PIN */}
+      <Modal
+        visible={!!selectedPin}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setSelectedPin(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <TouchableOpacity style={styles.closeBtn} onPress={() => setSelectedPin(null)}>
+              <X color="#94a3b8" size={20} />
+            </TouchableOpacity>
+
+            {selectedPin && (
+              <View>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalBadge}>
+                    {selectedPin.type === 'REPORT' ? '📍 Vatandaş Bildirimi' : selectedPin.type === 'NOTICE' ? '📢 Resmî Duyuru' : '🚜 Canlı Saha Ekibi'}
+                  </Text>
+                  <Text style={styles.modalTitle}>{selectedPin.data.title || selectedPin.data.teamName}</Text>
+                </View>
+
+                <Text style={styles.modalText}>
+                  {selectedPin.data.content || selectedPin.data.addressText || selectedPin.data.leaderName}
+                </Text>
+
+                <View style={styles.modalFooter}>
+                  <Text style={styles.modalFooterText}>
+                    Birim: {selectedPin.data.departmentName || selectedPin.data.departmentCode || 'DBB'}
+                  </Text>
+                  {selectedPin.type === 'REPORT' && (
+                    <Text style={styles.supportBadge}>👍 {selectedPin.data.supportCount || 0} Vatandaş Destekledi</Text>
+                  )}
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -249,4 +289,79 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
   },
+  calloutBox: {
+    width: 180,
+    padding: 6,
+  },
+  calloutTitle: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#0f172a',
+  },
+  calloutSub: {
+    fontSize: 10,
+    color: '#475569',
+    marginTop: 2,
+  },
+  calloutBadge: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    color: '#2563eb',
+    marginTop: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 13, 22, 0.85)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#0f172a',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    borderTopWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  closeBtn: {
+    alignSelf: 'flex-end',
+    padding: 4,
+  },
+  modalHeader: {
+    marginBottom: 10,
+  },
+  modalBadge: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#60a5fa',
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  modalText: {
+    fontSize: 13,
+    color: '#cbd5e1',
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    paddingTop: 10,
+  },
+  modalFooterText: {
+    fontSize: 11,
+    color: '#94a3b8',
+  },
+  supportBadge: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#34d399',
+  },
 });
+

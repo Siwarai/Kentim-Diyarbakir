@@ -277,7 +277,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             }}
           >
             <Bell size={16} color="#60a5fa" />
-            {notifications.filter(n => !n.isRead).length > 0 && (
+            {(Array.isArray(notifications) ? notifications : []).filter(n => !n.isRead).length > 0 && (
               <span style={{
                 fontSize: '0.68rem',
                 background: '#ef4444',
@@ -286,7 +286,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 borderRadius: '10px',
                 fontWeight: '700'
               }}>
-                {notifications.filter(n => !n.isRead).length}
+                {(Array.isArray(notifications) ? notifications : []).filter(n => !n.isRead).length}
               </span>
             )}
           </button>

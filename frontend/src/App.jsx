@@ -27,7 +27,10 @@ export default function App() {
   useEffect(() => {
     fetch('/api/polls')
       .then((res) => res.json())
-      .then((data) => setPolls(data))
+      .then((data) => {
+        if (Array.isArray(data)) setPolls(data);
+        else throw new Error("Not array");
+      })
       .catch(() => {
         setPolls([
           {
@@ -74,7 +77,10 @@ export default function App() {
   const fetchNotifications = () => {
     fetch('/api/notifications')
       .then((res) => res.json())
-      .then((data) => setNotifications(data))
+      .then((data) => {
+        if (Array.isArray(data)) setNotifications(data);
+        else throw new Error("Not array");
+      })
       .catch(() => {
         setNotifications([
           {

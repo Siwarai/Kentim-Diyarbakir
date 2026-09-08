@@ -21,13 +21,77 @@ export default function NewReportScreen({ navigation }) {
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [createdSuccessModal, setCreatedSuccessModal] = useState(false);
 
-  const categories = [
-    { code: 'ROAD_DAMAGE', label: '🚗 Yol / Trafik Hasarı', color: COLORS.catRoad },
-    { code: 'WATER', label: '💧 DİSKİ Su Arızası', color: COLORS.catWater },
-    { code: 'WASTE', label: '🧹 Çevre / Çöp Birikmesi', color: COLORS.catWaste },
-    { code: 'ZABITA', label: '👮 Zabıta / İşgal', color: COLORS.catZabita },
-    { code: 'EMERGENCY', label: '🚨 Acil Durum', color: COLORS.catEmergency },
-  ];
+  const takePhoto = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert("İzin Gerekli", "Şikayet fotoğrafı çekmek için kamera izni vermeniz gerekmektedir.");
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const uri = result.assets[0].uri;
+        setImageUri(uri);
+        triggerAiSuggest(uri);
+      }
+    } catch (err) {
+      console.warn("Camera error:", err);
+    }
+  };
+
+  const pickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const uri = result.assets[0].uri;
+        setImageUri(uri);
+        triggerAiSuggest(uri);
+      }
+    } catch (err) {
+      console.warn("Gallery error:", err);
+    }
+  };
+
+  const getCurrentLocation = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert("Konum İzni", "GPS konumunuzu almak için izin verilmelidir.");
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setLocationCoords({
+        latitude: loc.coords.latitude,
+        longitude: loc.coords.longitude
+      });
+      setLocationAddress(`GPS Canlı Konum: ${loc.coords.latitude.toFixed(4)}, ${loc.coords.longitude.toFixed(4)}`);
+    } catch (err) {
+      setLocationCoords({ latitude: 37.9320, longitude: 40.1890 });
+    }
+  };
+
+  const triggerAiSuggest = async (uri) => {
+    setAiSuggesting(true);
+    try {
+      const result = await classifyAiIntent(description || title, uri);
+      if (result && result.suggestedCategory) {
+        setCategoryCode(result.suggestedCategory);
+      }
+    } catch (e) {
+      // Ignore AI fallback
+    } finally {
+      setAiSuggesting(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>

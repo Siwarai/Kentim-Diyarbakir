@@ -116,6 +116,16 @@ export default function NewReportScreen({ navigation }) {
     }
   };
 
+  const categories = [
+    { code: 'ROAD_DAMAGE',  label: '🛣️ Yol/Kaldırım',  color: COLORS.catRoad },
+    { code: 'WASTE',        label: '🗑️ Çevre/Çöp',      color: COLORS.catWaste },
+    { code: 'WATER',        label: '💧 Su/Altyapı',     color: COLORS.catWater },
+    { code: 'LIGHTING',     label: '💡 Aydınlatma',     color: COLORS.catZabita },
+    { code: 'ZABITA',       label: '🦺 Zabıta',         color: COLORS.catZabita },
+    { code: 'EMERGENCY',    label: '🚨 Acil Durum',     color: COLORS.catEmergency },
+    { code: 'OTHER',        label: '📋 Diğer',          color: COLORS.catNotice },
+  ];
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       

@@ -114,15 +114,8 @@ export default function App() {
     setCurrentView('landing');
   };
 
-  const handleEnterAdmin = () => {
-    // Secret 5-tap admin entry — bypass login
-    const adminUser = {
-      id: 'admin-superuser',
-      email: 'admin@diyarbakir.bel.tr',
-      role: 'admin',
-      displayName: 'Sistem Yöneticisi',
-      publicDisplayName: 'Admin',
-    };
+  const handleEnterAdmin = (adminUser) => {
+    // Called after admin credentials are verified in LandingPage
     setCurrentUser(adminUser);
     localStorage.setItem('userObj', JSON.stringify(adminUser));
     setCurrentView('admin');

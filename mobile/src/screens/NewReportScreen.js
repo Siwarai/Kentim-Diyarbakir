@@ -125,26 +125,112 @@ export default function NewReportScreen({ navigation }) {
         ))}
       </ScrollView>
 
-      {/* TITLE & DESCRIPTION INPUTS */}
-      <Text style={styles.fieldLabel}>Bildirim Başlığı:</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Örn: 75 Yolu üzerinde büyük asfalt çukuru..."
-        placeholderTextColor="#64748b"
-        value={title}
-        onChangeText={setTitle}
-      />
+      {/* MEDIA CAMERA & GALLERY BUTTONS */}
+      <Text style={styles.fieldLabel}>Kanıt Fotoğrafı Ekleyin:</Text>
+      <View style={styles.mediaRow}>
+        <TouchableOpacity style={styles.mediaBtn} onPress={takePhoto}>
+          <Camera color="#3b82f6" size={20} />
+          <Text style={styles.mediaBtnText}>Fotoğraf Çek</Text>
+        </TouchableOpacity>
 
-      <Text style={styles.fieldLabel}>Açıklama & Detaylar:</Text>
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        placeholder="Sorunun detaylarını, tam yerini ve aciliyetini yazınız..."
-        placeholderTextColor="#64748b"
-        multiline
-        numberOfLines={4}
-        value={description}
-        onChangeText={setDescription}
-      />
+        <TouchableOpacity style={styles.mediaBtn} onPress={pickImage}>
+          <ImageIcon color="#10b981" size={20} />
+          <Text style={styles.mediaBtnText}>Galeriden Seç</Text>
+        </TouchableOpacity>
+      </View>
+
+      {imageUri && (
+        <View style={styles.previewContainer}>
+          <Image source={{ uri: imageUri }} style={styles.previewImage} />
+          <TouchableOpacity style={styles.removeImageBtn} onPress={() => setImageUri(null)}>
+            <Text style={{ color: '#ffffff', fontWeight: 'bold' }}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* LOCATION GPS CONTROL */}
+      <Text style={styles.fieldLabel}>Konum Bilgisi:</Text>
+      <TouchableOpacity style={styles.locationBox} onPress={getCurrentLocation}>
+        <MapPin color="#f59e0b" size={20} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.locationText}>{locationAddress}</Text>
+          <Text style={styles.locationSubText}>Konumu güncellemek için dokunun</Text>
+        </View>
+      </TouchableOpacity>
+
+      {/* SUBMIT BUTTON */}
+      <TouchableOpacity
+        style={styles.submitBtn}
+        disabled={loading}
+        onPress={() => {
+          if (!title || !description) {
+            Alert.alert("Eksik Bilgi", "Lütfen şikayet başlığı ve açıklama giriniz.");
+            return;
+          }
+          // Simulate duplicate check (50m proximity)
+          if (title.toLowerCase().includes('çukur') || title.toLowerCase().includes('yol')) {
+            setShowDuplicateModal(true);
+          } else {
+            setCreatedSuccessModal(true);
+          }
+        }}
+      >
+        {loading ? (
+          <ActivityIndicator color="#ffffff" />
+        ) : (
+          <Text style={styles.submitBtnText}>🚀 Şikayeti Resmî Olarak Gönder</Text>
+        )}
+      </TouchableOpacity>
+
+      {/* DUPLICATE WARNING MODAL */}
+      <Modal visible={showDuplicateModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <AlertTriangle color="#f59e0b" size={36} />
+            <Text style={styles.modalCardTitle}>⚠️ Mükerrer Bildirim Uyarısı</Text>
+            <Text style={styles.modalCardText}>
+              50 metre yakınında benzer bir sorun zayaten açılmış (Kayapınar 75 Yolu Çukuru). Tekrar açmak yerine mevcut bildirimi destekleyebilirsiniz.
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              <TouchableOpacity style={[styles.modalCardBtn, { backgroundColor: '#3b82f6' }]} onPress={() => { setShowDuplicateModal(false); setCreatedSuccessModal(true); }}>
+                <Text style={styles.modalCardBtnText}>👍 Mevcut Bildirimi Destekle (+1)</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 112 EMERGENCY REDIRECT MODAL */}
+      <Modal visible={showEmergencyModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { borderColor: '#ef4444' }]}>
+            <AlertTriangle color="#ef4444" size={40} />
+            <Text style={[styles.modalCardTitle, { color: '#ef4444' }]}>🚨 ACİL DURUM UYARISI</Text>
+            <Text style={styles.modalCardText}>
+              Hayati tehlike veya acil durumlarda belediye sistemleri 112'nin yerine geçmez. Lütfen vakit kaybetmeden 112 Acil Çağrı Merkezi'ni arayınız!
+            </Text>
+            <TouchableOpacity style={[styles.modalCardBtn, { backgroundColor: '#ef4444' }]} onPress={() => setShowEmergencyModal(false)}>
+              <Text style={styles.modalCardBtnText}>📞 112 Acil Çağrı (Anlaşıldı)</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* SUCCESS MODAL */}
+      <Modal visible={createdSuccessModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { borderColor: '#10b981' }]}>
+            <CheckCircle color="#10b981" size={40} />
+            <Text style={[styles.modalCardTitle, { color: '#10b981' }]}>✅ ŞİKAYET KAYDEDİLDİ</Text>
+            <Text style={styles.modalCardText}>
+              Şikayetiniz ilgili belediye birimine aktarıldı. Süreç takip sekmesinden aşamaları izleyebilirsiniz.
+            </Text>
+            <TouchableOpacity style={[styles.modalCardBtn, { backgroundColor: '#10b981' }]} onPress={() => { setCreatedSuccessModal(false); navigation.navigate('MyReports'); }}>
+              <Text style={styles.modalCardBtnText}>📋 Süreç Takibine Git</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
     </ScrollView>
   );
@@ -195,17 +281,126 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  input: {
+  mediaRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginVertical: 4,
+  },
+  mediaBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     backgroundColor: '#0f172a',
+    padding: 12,
     borderRadius: 12,
-    padding: 14,
-    color: '#ffffff',
-    fontSize: 13,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
   },
-  textArea: {
-    height: 90,
-    textAlignVertical: 'top',
+  mediaBtnText: {
+    color: '#cbd5e1',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  previewContainer: {
+    position: 'relative',
+    marginVertical: 4,
+  },
+  previewImage: {
+    width: '100%',
+    height: 160,
+    borderRadius: 12,
+  },
+  removeImageBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.9)',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#0f172a',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    marginVertical: 4,
+  },
+  locationText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  locationSubText: {
+    color: '#94a3b8',
+    fontSize: 10,
+    marginTop: 2,
+  },
+  submitBtn: {
+    backgroundColor: '#3b82f6',
+    padding: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 14,
+    marginBottom: 24,
+  },
+  submitBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 13, 22, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#0f172a',
+    borderRadius: 18,
+    padding: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    width: '100%',
+    maxWidth: 360,
+  },
+  modalCardTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  modalCardText: {
+    fontSize: 12,
+    color: '#cbd5e1',
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 18,
+  },
+  modalCardBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    marginTop: 14,
+    width: '100%',
+    alignItems: 'center',
+  },
+  modalCardBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: 'bold',
   },
 });
+

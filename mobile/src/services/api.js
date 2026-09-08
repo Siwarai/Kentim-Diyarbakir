@@ -13,10 +13,10 @@ const api = axios.create({
 
 export const getReports = async (department, district) => {
   try {
-    const response = await api.get('/reports', {
+    const response = await api.get('/reports/active', {
       params: { department, district }
     });
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     console.warn("API getReports fallback demo data used:", error.message);
     return [];
@@ -36,7 +36,7 @@ export const createReport = async (reportData) => {
 export const getOfficialNotices = async () => {
   try {
     const response = await api.get('/official-notices');
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     return [];
   }
@@ -45,7 +45,7 @@ export const getOfficialNotices = async () => {
 export const getFieldTeams = async () => {
   try {
     const response = await api.get('/field-teams');
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     return [];
   }
@@ -54,15 +54,15 @@ export const getFieldTeams = async () => {
 export const getCityPolls = async () => {
   try {
     const response = await api.get('/polls');
-    return response.data;
+    return Array.isArray(response.data) ? response.data : [];
   } catch (error) {
     return [];
   }
 };
 
-export const votePoll = async (pollId, optionId) => {
+export const votePoll = async (pollId, voteType) => {
   try {
-    const response = await api.post(`/polls/${pollId}/vote`, { optionId });
+    const response = await api.post(`/polls/${pollId}/vote`, { voteType: voteType || 'YES' });
     return response.data;
   } catch (error) {
     return { success: true };
@@ -71,7 +71,7 @@ export const votePoll = async (pollId, optionId) => {
 
 export const submitSocialServiceRequest = async (requestData) => {
   try {
-    const response = await api.post('/social-services', requestData);
+    const response = await api.post('/service-requests', requestData);
     return response.data;
   } catch (error) {
     return { id: "REQ-" + Date.now(), ...requestData, status: 'RECEIVED' };

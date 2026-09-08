@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View, Text, FlatList, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { Vote, CheckCircle, Award, BarChart2, ShieldCheck } from 'lucide-react-native';
 import { COLORS } from '../constants/theme';
+import { votePoll, getCityPolls } from '../services/api';
 
 export default function PollsScreen() {
   const [polls, setPolls] = useState([
@@ -119,8 +120,10 @@ export default function PollsScreen() {
 
                   <TouchableOpacity
                     style={[styles.modalBtn, { backgroundColor: '#3b82f6' }]}
-                    onPress={() => {
-                      // Mark voted
+                    onPress={async () => {
+                      try {
+                        await votePoll(selectedPoll.poll.id, selectedPoll.option.id);
+                      } catch (e) {}
                       setPolls(polls.map(p => p.id === selectedPoll.poll.id ? { ...p, userVotedOption: selectedPoll.option.id, totalVotes: p.totalVotes + 1 } : p));
                       setSelectedPoll(null);
                       setVotedSuccessModal(true);

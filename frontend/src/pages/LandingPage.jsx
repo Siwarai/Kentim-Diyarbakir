@@ -77,10 +77,111 @@ const FEATURES = [
   },
 ];
 
-const DISTRICTS = [
-  'Sur', 'Bağlar', 'Kayapınar', 'Yenişehir', 'Bismil', 'Çınar',
-  'Çermik', 'Dicle', 'Ergani', 'Hani', 'Hazro', 'Kulp', 'Lice', 'Silvan'
-];
+/* ── Artuklu Çift Başlı Kartal & Diyarbakır Surları SVG Amblemi ── */
+function DiyarbakirEmblemSVG({ size = 46 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="artukluGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="35%" stopColor="#f59e0b" />
+          <stop offset="75%" stopColor="#d97706" />
+          <stop offset="100%" stopColor="#78350f" />
+        </linearGradient>
+
+        <linearGradient id="surBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#1e3a8a" />
+        </linearGradient>
+
+        <linearGradient id="ringGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#60a5fa" />
+          <stop offset="50%" stopColor="#a78bfa" />
+          <stop offset="100%" stopColor="#f472b6" />
+        </linearGradient>
+
+        <filter id="dropGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000000" floodOpacity="0.6"/>
+        </filter>
+      </defs>
+
+      {/* Dış Çerçeve & Çember */}
+      <circle cx="50" cy="50" r="47" stroke="url(#ringGlow)" strokeWidth="2" fill="#0b1329" opacity="0.95" />
+      <circle cx="50" cy="50" r="43" stroke="url(#artukluGold)" strokeWidth="1" strokeDasharray="4 2" fill="none" opacity="0.6" />
+
+      {/* 🏰 Diyarbakır Surları Base */}
+      <path
+        d="M 18 78 L 18 65 L 23 65 L 23 69 L 28 69 L 28 65 L 33 65 L 33 69 L 38 69 L 38 65 L 43 65 L 43 69 L 48 69 L 48 65 L 52 65 L 52 69 L 57 69 L 57 65 L 62 65 L 62 69 L 67 69 L 67 65 L 72 65 L 72 69 L 77 69 L 77 65 L 82 65 L 82 78 Z"
+        fill="url(#surBlue)"
+        stroke="url(#artukluGold)"
+        strokeWidth="0.8"
+        filter="url(#dropGlow)"
+      />
+      {/* Surların Tarihi Kemerli Giriş Kapısı */}
+      <path
+        d="M 44 78 A 6 6 0 0 1 56 78 Z"
+        fill="#030712"
+        stroke="url(#artukluGold)"
+        strokeWidth="1"
+      />
+
+      {/* 🦅 ÇİFT BAŞLI KARTAL (Artuklu Diyarbakır Sembolü) */}
+      
+      {/* Sol Kanat */}
+      <path
+        d="M 48 46 C 36 30 22 28 14 34 C 18 44 26 50 34 54 C 40 57 46 58 48 56 Z"
+        fill="url(#artukluGold)"
+        filter="url(#dropGlow)"
+      />
+      <path d="M 17 37 Q 28 44 38 50" stroke="#78350f" strokeWidth="1" fill="none" opacity="0.6"/>
+      <path d="M 23 33 Q 32 40 42 46" stroke="#78350f" strokeWidth="1" fill="none" opacity="0.6"/>
+
+      {/* Sağ Kanat */}
+      <path
+        d="M 52 46 C 64 30 78 28 86 34 C 82 44 74 50 66 54 C 60 57 54 58 52 56 Z"
+        fill="url(#artukluGold)"
+        filter="url(#dropGlow)"
+      />
+      <path d="M 83 37 Q 72 44 62 50" stroke="#78350f" strokeWidth="1" fill="none" opacity="0.6"/>
+      <path d="M 77 33 Q 68 40 58 46" stroke="#78350f" strokeWidth="1" fill="none" opacity="0.6"/>
+
+      {/* Gövde & Kuyruk */}
+      <path
+        d="M 46 45 C 44 52 44 60 50 64 C 56 60 56 52 54 45 Z"
+        fill="url(#artukluGold)"
+      />
+      <path
+        d="M 44 62 L 36 72 L 44 70 L 50 76 L 56 70 L 64 72 L 56 62 Z"
+        fill="url(#artukluGold)"
+        stroke="#78350f"
+        strokeWidth="0.5"
+      />
+
+      {/* Sol Baş */}
+      <path
+        d="M 47 43 C 44 40 42 34 38 30 C 35 27 31 27 29 29 C 30 31 33 32 35 34 C 38 37 42 42 44 45 Z"
+        fill="url(#artukluGold)"
+      />
+      <path d="M 29 29 Q 24 31 28 34 Z" fill="#fef08a"/>
+      <path d="M 37 29 L 34 23 L 39 26 L 42 22 L 42 28 Z" fill="url(#artukluGold)"/>
+
+      {/* Sağ Baş */}
+      <path
+        d="M 53 43 C 56 40 58 34 62 30 C 65 27 69 27 71 29 C 70 31 67 32 65 34 C 62 37 58 42 56 45 Z"
+        fill="url(#artukluGold)"
+      />
+      <path d="M 71 29 Q 76 31 72 34 Z" fill="#fef08a"/>
+      <path d="M 63 29 L 66 23 L 61 26 L 58 22 L 58 28 Z" fill="url(#artukluGold)"/>
+
+      {/* Tac / Yıldız Motif */}
+      <path
+        d="M 50 14 L 52 19 L 57 19 L 53 22 L 55 27 L 50 24 L 45 27 L 47 22 L 43 19 L 48 19 Z"
+        fill="url(#artukluGold)"
+        filter="url(#dropGlow)"
+      />
+    </svg>
+  );
+}
 
 export default function LandingPage({ onLogin, onEnterAdmin }) {
   /* ── Secret modes ──
@@ -271,12 +372,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
             <div style={styles.logoBadgeContainer}>
               <div style={styles.logoGlowRing} />
               <div style={styles.logoCircle}>
-                <img
-                  src="https://upload.wikimedia.org/wikipedia/tr/thumb/7/71/Diyarbak%C4%B1r_B%C3%BCy%C3%BCk%C5%9Fehir_Belediyesi_armas%C4%B1.svg/200px-Diyarbak%C4%B1r_B%C3%BCy%C3%BCk%C5%9Fehir_Belediyesi_armas%C4%B1.svg.png"
-                  alt="DBB Logo"
-                  style={styles.logoImage}
-                  onError={(e) => { e.target.style.display = 'none'; }}
-                />
+                <DiyarbakirEmblemSVG size={44} />
               </div>
             </div>
 

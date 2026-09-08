@@ -3,6 +3,7 @@ import LandingPage from './pages/LandingPage';
 import CitizenMobileView from './pages/CitizenMobileView';
 import AdminDashboardView from './pages/AdminDashboardView';
 import Header from './components/Header';
+import { parseEmailToName } from './utils/userUtils';
 
 const isFakeReport = (r) => {
   if (!r) return true;
@@ -19,6 +20,15 @@ const isFakeReport = (r) => {
   return false;
 };
 
+const sanitizeReportImages = (r) => {
+  if (!r) return r;
+  const defaultFallback = "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
+  if (r.imageUrl === defaultFallback && (!r.imageUrls || r.imageUrls.length <= 1)) {
+    return { ...r, imageUrl: null, imageUrls: [] };
+  }
+  return r;
+};
+
 export default function App() {
   // 'landing' | 'citizen' | 'admin'
   const [currentView, setCurrentView] = useState('landing');
@@ -29,7 +39,7 @@ export default function App() {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        return parsed.filter(r => !isFakeReport(r));
+        return parsed.filter(r => !isFakeReport(r)).map(sanitizeReportImages);
       } catch (e) {}
     }
     return [];
@@ -85,13 +95,14 @@ export default function App() {
   const [polls, setPolls] = useState(() => {
     const saved = localStorage.getItem('dbb_polls');
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(p => p.id !== 1 && p.id !== 2 && p.id !== 3 && p.title !== "Kayapınar 75. Yıl Bulvarı Yeşil Gençlik Parkı");
+        }
+      } catch (e) {}
     }
-    return [
-      { id: 1, title: "Kayapınar 75. Yıl Bulvarı Yeşil Gençlik Parkı", description: "15.000 m² alan üzerine çocuk oyun alanları, bisiklet parkuru ve yeşil amfi tiyatro projesi.", districtName: "Kayapınar", category: "PARK", estimatedBudget: "18.500.000 TL", imageUrl: "https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80", yesCount: 1420, noCount: 185, status: "ACTIVE" },
-      { id: 2, title: "Sur İçi Gazi Caddesi Yayalaştırma & Kültür Yolu", description: "Tarihi Sur bölgesinde araç trafiğinin kısıtlanması ve taş kaldırımların tarihi dokuya uygun yenilenmesi.", districtName: "Sur", category: "CULTURE", estimatedBudget: "24.000.000 TL", imageUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80", yesCount: 2180, noCount: 94, status: "ACTIVE" },
-      { id: 3, title: "Bağlar Kuruçeşme Gençlik & Spor Kompleksi", description: "Gençler için ücretsiz kapalı yüzme havuzu, halı saha ve kütüphane kompleksi yapımı.", districtName: "Bağlar", category: "YOUTHS", estimatedBudget: "32.000.000 TL", imageUrl: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80", yesCount: 1890, noCount: 120, status: "ACTIVE" }
-    ];
+    return [];
   });
 
   // Save to localStorage on state changes
@@ -107,7 +118,13 @@ export default function App() {
     const savedUser = localStorage.getItem('userObj');
     if (savedUser) {
       try {
-        const u = JSON.parse(savedUser);
+        let u = JSON.parse(savedUser);
+        if (u && u.email) {
+          const parsed = parseEmailToName(u.email);
+          if (!u.firstName || u.firstName === u.email.split('@')[0]) u.firstName = parsed.firstName;
+          if (!u.lastName) u.lastName = parsed.lastName;
+          u.displayName = (u.firstName && u.lastName) ? `${u.firstName} ${u.lastName}` : parsed.fullName;
+        }
         setCurrentUser(u);
         if (u.role === 'manager' || u.role === 'personnel' || u.role === 'admin') {
           setCurrentView('admin');
@@ -122,8 +139,17 @@ export default function App() {
   useEffect(() => {
     fetch('/api/polls')
       .then(r => r.json())
-      .then(d => { if (Array.isArray(d) && d.length > 0) setPolls(d); })
-      .catch(() => {});
+      .then(d => {
+        if (Array.isArray(d)) {
+          const realPolls = d.filter(p => p.id !== 1 && p.id !== 2 && p.id !== 3 && p.title !== "Kayapınar 75. Yıl Bulvarı Yeşil Gençlik Parkı");
+          setPolls(realPolls);
+        } else {
+          setPolls([]);
+        }
+      })
+      .catch(() => {
+        setPolls([]);
+      });
   }, []);
 
   const fetchNotifications = () => {
@@ -145,10 +171,10 @@ export default function App() {
       .then(r => r.json())
       .then(d => {
         if (Array.isArray(d)) {
-          const apiReports = d.filter(r => !isFakeReport(r));
+          const apiReports = d.filter(r => !isFakeReport(r)).map(sanitizeReportImages);
           setReports(prev => {
             const apiIds = new Set(apiReports.map(r => String(r.id)));
-            const localOnly = prev.filter(r => !apiIds.has(String(r.id)) && !isFakeReport(r));
+            const localOnly = prev.filter(r => !apiIds.has(String(r.id)) && !isFakeReport(r)).map(sanitizeReportImages);
             return [...localOnly, ...apiReports];
           });
         }
@@ -229,22 +255,19 @@ export default function App() {
       if (r.id === reportId) {
         const supportedUsers = Array.isArray(r.supportedUserIds) ? [...r.supportedUserIds] : [];
         const userIndex = supportedUsers.indexOf(uid);
-        let newCount = r.supportCount || 0;
         let updatedUsers = [];
 
         if (userIndex > -1) {
           // User already supported -> TOGGLE OFF (Vazgeç)
           updatedUsers = supportedUsers.filter(id => id !== uid);
-          newCount = Math.max(0, newCount - 1);
         } else {
           // User has not supported -> TOGGLE ON (Destek Ol)
           updatedUsers = [...supportedUsers, uid];
-          newCount = newCount + 1;
         }
 
         return {
           ...r,
-          supportCount: newCount,
+          supportCount: updatedUsers.length,
           supportedUserIds: updatedUsers
         };
       }

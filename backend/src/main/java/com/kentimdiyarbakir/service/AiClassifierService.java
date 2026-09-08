@@ -78,6 +78,25 @@ public class AiClassifierService {
             );
         }
 
+        // 3b. Check for Electricity & Power Outages (Elektrik / Trafo / DEDAŞ)
+        if (containsAny(combinedText, "elektrik", "kesinti", "trafo", "dedaş", "voltaj", "şalter", "kablo", "lamba", "aydınlatma", "sokak lambası") ||
+            containsAny(imgLower, "electric", "power", "trafo", "dedas", "lighting")) {
+            detectedTags.add("elektrik_arizasi");
+            detectedTags.add("trafo_kesintisi");
+
+            logger.info("🤖 AI Classifier Match: ELECTRICITY (Confidence: 96%)");
+            return new AiClassificationResult(
+                "ELECTRICITY",
+                "Elektrik Kesintisi & Aydınlatma",
+                "Fen İşleri / DEDAŞ Koordinasyon",
+                96,
+                "🤖 AI Anlamsal Analiz: Elektrik kesintisi veya aydınlatma arızası saptandı. Fen İşleri & DEDAŞ Koordinasyon birimine sevk edildi.",
+                detectedTags,
+                false,
+                "HIGH"
+            );
+        }
+
         // 4. Check for Waste & Cleaning (Çevre / Çöp)
         if (containsAny(combinedText, "çöp", "pislik", "konteyner", "hafriyat", "moloz", "atık", "temizlik", "koku", "sokak temizliği") ||
             containsAny(imgLower, "trash", "waste", "garbage", "cop", "temizlik")) {

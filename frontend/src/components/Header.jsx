@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Smartphone, Building2, UserCheck, LogIn, LogOut } from 'lucide-react';
 import LoginModal from './LoginModal';
 
+import { getUserFullName } from '../utils/userUtils';
+
 export default function Header({ currentView, setCurrentView, activeReportsCount, officialNoticesCount, currentUser, setCurrentUser }) {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
@@ -62,11 +64,7 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
             <UserCheck size={18} color="#10b981" />
             <div style={{ fontSize: '0.82rem' }}>
               <div style={{ fontWeight: '700', color: '#f8fafc' }}>
-                {currentUser.firstName && currentUser.lastName
-                  ? `${currentUser.firstName} ${currentUser.lastName}`
-                  : (currentUser.displayName && !currentUser.displayName.includes('@') && currentUser.displayName !== currentUser.email?.split('@')[0]
-                      ? currentUser.displayName
-                      : (currentUser.email?.toLowerCase().includes('alisanytmz') ? 'Alişan Yatmaz' : (currentUser.displayName || currentUser.publicDisplayName || 'Vatandaş')))}
+                {getUserFullName(currentUser)}
               </div>
               <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{currentUser.email}</div>
             </div>

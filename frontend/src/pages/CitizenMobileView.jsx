@@ -12,13 +12,16 @@ import NotificationDrawerModal from '../components/NotificationDrawerModal';
 import CityPollModal from '../components/CityPollModal';
 import { Vote } from 'lucide-react';
 
+import { getUserFullName } from '../utils/userUtils';
+
 const CIVIC_CATEGORIES = [
   { code: 'ROAD_DAMAGE',    icon: '🛣️', name: 'Yol, Asfalt ve Kaldırım Hasarı', dept: 'Fen İşleri' },
   { code: 'WATER',          icon: '💧', name: 'Su Arızası, Boru Patlağı ve Altyapı', dept: 'DİSKİ' },
+  { code: 'ELECTRICITY',    icon: '⚡', name: 'Elektrik Kesintisi, Trafo ve Aydınlatma Arızası', dept: 'Fen İşleri / DEDAŞ' },
   { code: 'WASTE',          icon: '🗑️', name: 'Çöp Birikintisi, Atık ve Çevre Temizliği', dept: 'Çevre Koruma' },
   { code: 'ZABITA',         icon: '🏪', name: 'Esnaf Denetimi, Kaldırım İşgali ve Zabıta', dept: 'Zabıta' },
   { code: 'FIRE_STUBBLE',   icon: '🌾', name: 'Anız Yangını ve Arazi Yangın Riskleri', dept: 'İtfaiye / Zabıta' },
-  { code: 'SOCIAL_ASSIST',  icon: '🍞', name: 'Sosyal Yardım, Gıda ve Aşevi Desteği', dept: 'Sosyal Hizmetler' },
+  { code: 'SOCIAL_ASSIST',  icon: '🤝', name: 'Sosyal Yardım, Gıda ve Aşevi Desteği', dept: 'Sosyal Hizmetler' },
   { code: 'ELDERLY_CARE',   icon: '👴', name: 'Evde Yaşlı Bakımı ve Engelli Destek Hizmeti', dept: 'Sosyal Hizmetler' },
   { code: 'LIGHTING',       icon: '💡', name: 'Sokak Lambası ve Elektrik Kesintisi', dept: 'Fen İşleri' },
   { code: 'ANIMALS',        icon: '🐾', name: 'Sokak Hayvanları Bakım ve Barınak Talebi', dept: 'Veteriner İşleri' },
@@ -34,6 +37,17 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
+
+  // Instagram-style Inline Comments & Support state
+  const [inlineCommentInputs, setInlineCommentInputs] = useState({});
+  const [expandedCommentReports, setExpandedCommentReports] = useState({});
+
+  const toggleComments = (reportId) => {
+    setExpandedCommentReports(prev => ({
+      ...prev,
+      [reportId]: !prev[reportId]
+    }));
+  };
 
   // New Report Form State
   const [formCategory, setFormCategory] = useState('ROAD_DAMAGE');
@@ -206,8 +220,9 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     e.preventDefault();
     if (!formTitle || !formDescription) return;
 
-    const catObj = categories.find(c => c.code === formCategory);
-    const primaryImg = formImageUrls[0] || formImageUrl || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
+    const catObj = CIVIC_CATEGORIES.find(c => c.code === formCategory);
+    const primaryImg = (formImageUrls && formImageUrls.length > 0) ? formImageUrls[0] : (formImageUrl ? formImageUrl : null);
+    const finalImageUrls = (formImageUrls && formImageUrls.length > 0) ? formImageUrls : (primaryImg ? [primaryImg] : []);
 
     const newReport = {
       id: "report-" + Date.now(),
@@ -222,11 +237,13 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       longitude: formLng,
       addressText: formAddress,
       imageUrl: primaryImg,
-      imageUrls: formImageUrls.length > 0 ? formImageUrls : [primaryImg],
+      imageUrls: finalImageUrls,
       visibility: "PUBLIC",
       priority: formCategory === 'EMERGENCY' ? 'CRITICAL' : 'NORMAL',
       status: "NEW",
-      supportCount: 1,
+      supportCount: 0,
+      supportedUserIds: [],
+      comments: [],
       createdAt: new Date().toISOString()
     };
 
@@ -282,11 +299,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             DİYARBAKIR BÜYÜKŞEHİR BELEDİYESİ • VATANDAŞ KATILIMLI KENT PORTALI
           </div>
           <h2 style={{ fontSize: '1.6rem', fontWeight: '800', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            Hoş Geldiniz, {currentUser?.firstName && currentUser?.lastName 
-              ? `${currentUser.firstName} ${currentUser.lastName}` 
-              : (currentUser?.displayName && !currentUser?.displayName.includes('@') && currentUser?.displayName !== currentUser?.email?.split('@')[0]
-                  ? currentUser.displayName
-                  : (currentUser?.email?.toLowerCase().includes('alisanytmz') ? 'Alişan Yatmaz' : (currentUser?.displayName || 'Vatandaş')))} 👋
+            Hoş Geldiniz, {getUserFullName(currentUser)} 👋
           </h2>
           <p style={{ fontSize: '0.88rem', color: '#94a3b8', marginTop: '4px', maxWidth: '640px' }}>
             Diyarbakır şehrinde karşılaştığınız sorunları fotoğraf ve konum ile bildirin, mahallenizin kararlarına oy verin ve canlı müdahale durumlarını izleyin.
@@ -406,7 +419,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                     Katılımcı Bütçe & Şehir Anketleri
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#38bdf8' }}>
-                    🗳️ Diyarbakır Projelerine Oy Ver ({polls.length} Aktif Proje)
+                    🗳️ Diyarbakır Projelerine Oy Ver ({polls.length > 0 ? `${polls.length} Aktif Proje` : 'Aktif Anket Yok'})
                   </div>
                 </div>
               </div>
@@ -517,7 +530,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   {report.description}
                 </p>
 
-                {/* Multi-Photo Gallery & High-Res Image Display */}
+                {/* Multi-Photo Gallery & High-Res Image Display (Instagram-Style Natural Aspect Ratio) */}
                 {(() => {
                   const images = (Array.isArray(report.imageUrls) && report.imageUrls.length > 0) 
                     ? report.imageUrls 
@@ -529,38 +542,72 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                     return (
                       <div 
                         onClick={() => setSelectedFullImage(images[0])}
-                        style={{ position: 'relative', width: '100%', borderRadius: '14px', overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)' }}
+                        style={{ 
+                          position: 'relative', 
+                          width: '100%', 
+                          borderRadius: '14px', 
+                          overflow: 'hidden', 
+                          cursor: 'pointer', 
+                          border: '1px solid rgba(255,255,255,0.1)',
+                          background: '#040814',
+                          display: 'flex',
+                          justifyContent: 'center',
+                          alignItems: 'center'
+                        }}
                       >
                         <img
                           src={images[0]}
                           alt="Bildirim Görseli"
-                          style={{ width: '100%', maxHeight: '340px', objectFit: 'cover', display: 'block', borderRadius: '14px' }}
+                          style={{ 
+                            width: '100%', 
+                            maxHeight: '480px', 
+                            objectFit: 'contain', 
+                            display: 'block', 
+                            borderRadius: '14px' 
+                          }}
                         />
                         <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: '600', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          🔍 HD İncele
+                          🔍 HD Büyüt
                         </div>
                       </div>
                     );
                   }
 
                   return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <div style={{ fontSize: '0.74rem', color: '#60a5fa', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        📸 {images.length} Adet Yüklenen Kanıt Fotoğrafı
+                        📸 {images.length} Adet Yüklenen Kanıt Fotoğrafı (Instagram Tarzı Tam Görünüm)
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: images.length === 2 ? '1fr 1fr' : 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: images.length === 2 ? '1fr 1fr' : 'repeat(auto-fill, minmax(160px, 1fr))', gap: '8px' }}>
                         {images.map((imgUrl, imgIdx) => (
                           <div
                             key={imgIdx}
                             onClick={() => setSelectedFullImage(imgUrl)}
-                            style={{ position: 'relative', height: '170px', borderRadius: '12px', overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)' }}
+                            style={{ 
+                              position: 'relative', 
+                              width: '100%',
+                              borderRadius: '12px', 
+                              overflow: 'hidden', 
+                              cursor: 'pointer', 
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              background: '#040814',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
                           >
                             <img
                               src={imgUrl}
                               alt={`Kanıt ${imgIdx + 1}`}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              style={{ 
+                                width: '100%', 
+                                maxHeight: '360px', 
+                                objectFit: 'contain', 
+                                display: 'block',
+                                borderRadius: '12px' 
+                              }}
                             />
-                            <div style={{ position: 'absolute', bottom: '4px', right: '4px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '2px 6px', borderRadius: '6px', fontSize: '0.68rem', fontWeight: '600' }}>
+                            <div style={{ position: 'absolute', bottom: '6px', right: '6px', background: 'rgba(0,0,0,0.7)', color: 'white', padding: '3px 8px', borderRadius: '6px', fontSize: '0.68rem', fontWeight: '600' }}>
                               🔍 {imgIdx + 1}/{images.length}
                             </div>
                           </div>
@@ -598,6 +645,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   {(() => {
                     const uid = currentUser ? (currentUser.id || currentUser.publicDisplayName || 'vatandas-app-user') : 'vatandas-app-user';
                     const isSupported = Array.isArray(report.supportedUserIds) && report.supportedUserIds.includes(uid);
+                    const realSupportCount = Array.isArray(report.supportedUserIds) ? report.supportedUserIds.length : (report.supportCount || 0);
+
                     return (
                       <button
                         className={isSupported ? "btn-primary" : "btn-secondary"}
@@ -612,15 +661,21 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                         }}
                         title={isSupported ? "Destekten Vazgeç" : "Ben de bu sorunu yaşıyorum"}
                       >
-                        {isSupported ? `👍 Ben de Yaşıyorum (${report.supportCount || 0})` : `👍 Ben de Yaşıyorum (${report.supportCount || 0})`}
+                        👍 Ben de Yaşıyorum ({realSupportCount})
                       </button>
                     );
                   })()}
 
                   <button
                     className="btn-secondary"
-                    onClick={() => setSelectedReport(report)}
-                    style={{ padding: '6px 10px', fontSize: '0.75rem' }}
+                    onClick={() => toggleComments(report.id)}
+                    style={{
+                      padding: '6px 12px',
+                      fontSize: '0.75rem',
+                      background: expandedCommentReports[report.id] ? 'rgba(59, 130, 246, 0.2)' : undefined,
+                      borderColor: expandedCommentReports[report.id] ? '#3b82f6' : undefined,
+                      color: expandedCommentReports[report.id] ? '#60a5fa' : undefined
+                    }}
                   >
                     💬 Yorumlar ({report.comments ? report.comments.length : 0})
                   </button>
@@ -635,6 +690,66 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                     </button>
                   )}
                 </div>
+
+                {/* INSTAGRAM-STYLE INLINE COMMENTS CONTAINER (No popup modal!) */}
+                {expandedCommentReports[report.id] && (
+                  <div style={{ marginTop: '8px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>💬 Yorumlar ({report.comments ? report.comments.length : 0})</span>
+                      <span style={{ fontSize: '0.68rem', color: '#64748b' }}>Instagram Tarzı Yorum Akışı</span>
+                    </div>
+
+                    {/* List of Comments */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}>
+                      {Array.isArray(report.comments) && report.comments.length > 0 ? (
+                        report.comments.map((c, i) => (
+                          <div key={i} style={{ background: 'rgba(255,255,255,0.04)', padding: '8px 12px', borderRadius: '10px', borderLeft: '3px solid #3b82f6' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
+                              <span style={{ fontWeight: '700', color: '#60a5fa' }}>👤 {c.userDisplayName || 'Vatandaş A.Y.'}</span>
+                              {c.createdAt && <span style={{ fontSize: '0.66rem', color: '#64748b' }}>{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
+                            </div>
+                            <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '3px', lineHeight: '1.4' }}>
+                              {c.content}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic', padding: '6px 0' }}>
+                          Henüz yorum yapılmamış. İlk yorumu siz yapın!
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Inline Comment Form */}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const text = inlineCommentInputs[report.id];
+                        if (text && text.trim()) {
+                          onAddComment(report.id, text.trim());
+                          setInlineCommentInputs(prev => ({ ...prev, [report.id]: '' }));
+                        }
+                      }}
+                      style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px' }}
+                    >
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="💬 Yorum ekleyin..."
+                        value={inlineCommentInputs[report.id] || ''}
+                        onChange={(e) => setInlineCommentInputs(prev => ({ ...prev, [report.id]: e.target.value }))}
+                        style={{ flex: 1, padding: '8px 12px', fontSize: '0.82rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(255,255,255,0.12)', color: 'white' }}
+                      />
+                      <button
+                        type="submit"
+                        className="btn-primary"
+                        style={{ padding: '8px 16px', fontSize: '0.8rem', borderRadius: '10px', whiteSpace: 'nowrap' }}
+                      >
+                        Gönder
+                      </button>
+                    </form>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -1060,80 +1175,6 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         onForceSubmit={() => pendingReportObj && executeSubmitReport(pendingReportObj)}
         onClose={() => setIsDuplicateWarningOpen(false)}
       />
-
-      {/* Comments Drawer Modal */}
-      {(() => {
-        if (!selectedReport) return null;
-        const activeReport = reports.find(r => r.id === selectedReport.id) || selectedReport;
-        return (
-          <div className="modal-overlay">
-            <div className="modal-content" style={{ maxWidth: '440px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: '700', margin: 0, color: 'white' }}>
-                  💬 Yorumlar ({activeReport.comments ? activeReport.comments.length : 0})
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setSelectedReport(null)}
-                  style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                📌 {activeReport.title}
-              </div>
-              
-              <div style={{ maxHeight: '260px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px', paddingRight: '4px' }}>
-                {activeReport.comments && activeReport.comments.length > 0 ? (
-                  activeReport.comments.map((c, i) => (
-                    <div key={i} style={{ background: 'rgba(255,255,255,0.05)', padding: '10px 12px', borderRadius: '10px', borderLeft: '3px solid #3b82f6' }}>
-                      <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#60a5fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>👤 {c.userDisplayName || 'Vatandaş A.Y.'}</span>
-                        {c.createdAt && <span style={{ fontSize: '0.68rem', color: '#64748b' }}>{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '4px', lineHeight: '1.4' }}>{c.content}</div>
-                    </div>
-                  ))
-                ) : (
-                  <div style={{ fontSize: '0.82rem', color: '#64748b', textAlign: 'center', padding: '24px' }}>
-                    Henüz yorum yapılmamış. İlk yorumu siz yapın!
-                  </div>
-                )}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (newCommentText && newCommentText.trim()) {
-                    onAddComment(activeReport.id, newCommentText);
-                    setNewCommentText('');
-                  }
-                }}
-                style={{ display: 'flex', gap: '8px' }}
-              >
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Sınırsız yorum ekleyebilirsiniz..."
-                  value={newCommentText}
-                  onChange={(e) => setNewCommentText(e.target.value)}
-                  style={{ flex: 1 }}
-                  required
-                />
-                <button type="submit" className="btn-primary" style={{ padding: '8px 16px', whiteSpace: 'nowrap' }}>
-                  Gönder
-                </button>
-              </form>
-
-              <button className="btn-secondary" onClick={() => setSelectedReport(null)} style={{ width: '100%', marginTop: '12px', justifyContent: 'center' }}>
-                Kapat
-              </button>
-            </div>
-          </div>
-        );
-      })()}
 
       {/* CITY POLLS & PARTICIPATORY BUDGET MODAL */}
       <CityPollModal

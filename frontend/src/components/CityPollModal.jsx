@@ -79,9 +79,16 @@ export default function CityPollModal({ isOpen, onClose, polls = [], onVotePoll 
         {/* POLL LIST BODY */}
         <div style={{ flex: 1, padding: '16px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {filteredPolls.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
-              <Vote size={40} color="#334155" style={{ marginBottom: '8px' }} />
-              <div style={{ fontSize: '0.9rem', fontWeight: '600' }}>Bu bölgede oylamada proje bulunmamaktadır.</div>
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#94a3b8', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+              <div style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '18px', borderRadius: '50%', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                <Vote size={48} color="#60a5fa" />
+              </div>
+              <div style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc' }}>
+                Henüz Aktif Bir Şehir Anketi Bulunmamaktadır
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#64748b', maxWidth: '380px', lineHeight: '1.5' }}>
+                Diyarbakır Büyükşehir Belediyesi tarafından henüz yeni bir katılımcı bütçe oylaması veya şehir anketi açılmamıştır. Belediye yetkilileri yeni anket yayımladığında burada görüntülenecektir.
+              </div>
             </div>
           ) : (
             filteredPolls.map((poll) => {

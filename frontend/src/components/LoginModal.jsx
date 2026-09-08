@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { User, Lock, Building2, Smartphone, ShieldCheck, ArrowRight, UserPlus, AlertCircle } from 'lucide-react';
 
+import { parseEmailToName } from '../utils/userUtils';
+
 export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
   const [authMode, setAuthMode] = useState('login'); // 'login' or 'register'
   const [roleTab, setRoleTab] = useState('CITIZEN'); // 'CITIZEN', 'STAFF', 'ADMIN'
@@ -28,22 +30,11 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
 
     const registeredUsers = JSON.parse(localStorage.getItem('dbb_registered_users') || '{}');
     const saved = registeredUsers[email.toLowerCase()] || {};
+    const parsedName = parseEmailToName(email);
 
-    let fName = saved.firstName || '';
-    let lName = saved.lastName || '';
-    let fullName = saved.fullName || (fName ? `${fName} ${lName}` : '');
-
-    if (!fullName) {
-      const emailPrefix = email.split('@')[0].toLowerCase();
-      if (emailPrefix.includes('alisanytmz') || emailPrefix.includes('alisan')) {
-        fName = 'Alişan';
-        lName = 'Yatmaz';
-        fullName = 'Alişan Yatmaz';
-      } else {
-        fullName = email.split('@')[0];
-        fName = fullName;
-      }
-    }
+    let fName = saved.firstName || parsedName.firstName;
+    let lName = saved.lastName || parsedName.lastName;
+    let fullName = (fName && lName) ? `${fName} ${lName}` : parsedName.fullName;
 
     try {
       const res = await fetch('/api/auth/login', {
@@ -57,12 +48,17 @@ export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
         throw new Error(data.message || 'Giriş yapılamadı. E-posta ve şifrenizi kontrol ediniz.');
       }
 
+      if (data.user && data.user.firstName) fName = data.user.firstName;
+      if (data.user && data.user.lastName) lName = data.user.lastName;
+      fullName = (fName && lName) ? `${fName} ${lName}` : parsedName.fullName;
+
       const userObj = {
         ...data.user,
-        firstName: data.user.firstName || fName,
-        lastName: data.user.lastName || lName,
-        displayName: (data.user.firstName && data.user.lastName) ? `${data.user.firstName} ${data.user.lastName}` : fullName,
-        publicDisplayName: data.user.publicDisplayName || (fName ? `${fName.charAt(0)}.${lName ? lName.charAt(0) + '.' : ''}` : 'A.Y.')
+        email,
+        firstName: fName,
+        lastName: lName,
+        displayName: fullName,
+        publicDisplayName: (data.user && data.user.publicDisplayName) ? data.user.publicDisplayName : (parsedName.publicDisplayName || `${fName.charAt(0)}.${lName ? lName.charAt(0) + '.' : ''}`)
       };
 
       localStorage.setItem('jwtToken', data.token);

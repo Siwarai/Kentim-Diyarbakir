@@ -32,11 +32,85 @@ const createTeamIcon = (emoji, color) => {
   });
 };
 
+const getCategoryIconDetails = (catCode) => {
+  switch ((catCode || '').toUpperCase()) {
+    case 'ROAD_DAMAGE':
+      return { icon: '🛣️', bg: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)', shadow: 'rgba(239, 68, 68, 0.7)' };
+    case 'WATER':
+      return { icon: '💧', bg: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', shadow: 'rgba(2, 132, 199, 0.7)' };
+    case 'ELECTRICITY':
+      return { icon: '⚡', bg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', shadow: 'rgba(245, 158, 11, 0.7)' };
+    case 'WASTE':
+      return { icon: '🗑️', bg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', shadow: 'rgba(16, 185, 129, 0.7)' };
+    case 'ZABITA':
+      return { icon: '👮', bg: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', shadow: 'rgba(249, 115, 22, 0.7)' };
+    case 'FIRE_STUBBLE':
+      return { icon: '🔥', bg: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)', shadow: 'rgba(220, 38, 38, 0.7)' };
+    case 'SOCIAL_ASSIST':
+      return { icon: '🤝', bg: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)', shadow: 'rgba(168, 85, 247, 0.8)' };
+    case 'ELDERLY_CARE':
+      return { icon: '👴', bg: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)', shadow: 'rgba(236, 72, 153, 0.7)' };
+    case 'LIGHTING':
+      return { icon: '💡', bg: 'linear-gradient(135deg, #eab308 0%, #ca8a04 100%)', shadow: 'rgba(234, 179, 8, 0.7)' };
+    case 'ANIMALS':
+      return { icon: '🐾', bg: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)', shadow: 'rgba(20, 184, 166, 0.95)', isLarge: true };
+    case 'PARK_DAMAGE':
+      return { icon: '🌳', bg: 'linear-gradient(135deg, #22c55e 0%, #15803d 100%)', shadow: 'rgba(34, 197, 94, 0.7)' };
+    case 'TRANSPORT':
+      return { icon: '🚌', bg: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', shadow: 'rgba(59, 130, 246, 0.7)' };
+    case 'NOISE':
+      return { icon: '📢', bg: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', shadow: 'rgba(139, 92, 246, 0.7)' };
+    case 'EMERGENCY':
+      return { icon: '🚨', bg: 'linear-gradient(135deg, #ef4444 0%, #991b1b 100%)', shadow: 'rgba(239, 68, 68, 0.9)' };
+    case 'OTHER':
+    default:
+      return { icon: '...', bg: 'linear-gradient(135deg, #1e293b 0%, #020617 100%)', shadow: 'rgba(255, 255, 255, 0.4)' };
+  }
+};
+
+const createReportCategoryIcon = (catCode) => {
+  const details = getCategoryIconDetails(catCode);
+  const isDots = details.icon === '...';
+  const isAnimals = (catCode || '').toUpperCase() === 'ANIMALS';
+
+  const size = isAnimals ? 42 : 36;
+  const fontSize = isDots ? '18px' : (isAnimals ? '22px' : '17px');
+  const anchor = size / 2;
+
+  return L.divIcon({
+    className: 'custom-report-category-icon',
+    html: `
+      <div style="
+        background: ${details.bg};
+        color: white;
+        width: ${size}px;
+        height: ${size}px;
+        border-radius: 50%;
+        border: ${isAnimals ? '3px solid #ffffff' : '2px solid #ffffff'};
+        box-shadow: 0 0 ${isAnimals ? '22px' : '18px'} ${details.shadow}, 0 4px 12px rgba(0,0,0,0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: ${fontSize};
+        font-weight: ${isDots || isAnimals ? '900' : 'bold'};
+        letter-spacing: ${isDots ? '-1px' : 'normal'};
+        line-height: 1;
+        transition: transform 0.2s ease;
+      ">
+        ${details.icon}
+      </div>
+    `,
+    iconSize: [size + 2, size + 2],
+    iconAnchor: [anchor + 1, anchor + 1]
+  });
+};
+
 const categoryColors = {
   ROAD_DAMAGE: '#ef4444',
   WASTE: '#10b981',
-  WATER: '#06b6d4',
-  ZABITA: '#f59e0b',
+  WATER: '#0284c7',
+  ELECTRICITY: '#f59e0b',
+  ZABITA: '#f97316',
   EMERGENCY: '#dc2626',
   NOTICE: '#a855f7'
 };
@@ -306,7 +380,7 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
         {isReportsMode && reports.map((report) => {
           if (!report.latitude || !report.longitude) return null;
           const color = categoryColors[report.categoryCode] || '#3b82f6';
-          const icon = createCustomIcon(color);
+          const icon = createReportCategoryIcon(report.categoryCode);
 
           return (
             <Marker
@@ -443,16 +517,22 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }}></span> 🚗 Yol Hasarı
+                <span>🛣️</span> Yol / Asfalt Hasarı
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#0284c7' }}></span> 💧 DİSKİ Su Arızası
+                <span>💧</span> DİSKİ Su Arızası
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b' }}></span> 🚧 Zabıta / Esnaf
+                <span>⚡</span> Elektrik & Aydınlatma
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#dc2626' }}></span> 🚨 Acil / Afet İhbarı
+                <span>🗑️</span> Çöp & Çevre Temizlik
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🚨</span> Acil / Afet İhbarı
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ background: '#020617', color: 'white', padding: '0 4px', borderRadius: '50%', border: '1px solid white', fontSize: '0.7rem', fontWeight: 'bold' }}>...</span> Diğer (3 Nokta)
               </div>
             </div>
           )}

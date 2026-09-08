@@ -45,4 +45,11 @@ public class UserDto {
 
     public List<String> getRoles() { return roles; }
     public void setRoles(List<String> roles) { this.roles = roles; }
+
+    public String getDisplayName() {
+        if (firstName != null && !firstName.isEmpty()) {
+            return firstName + (lastName != null && !lastName.isEmpty() ? " " + lastName : "");
+        }
+        return publicDisplayName != null ? publicDisplayName : email;
+    }
 }

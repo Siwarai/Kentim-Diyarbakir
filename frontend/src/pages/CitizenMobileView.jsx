@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock, Bell } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock, Bell, Upload, Home, Navigation, Map } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
+import LocationPickerModal from '../components/LocationPickerModal';
 import Emergency112Modal from '../components/Emergency112Modal';
 import PhotoWarningModal from '../components/PhotoWarningModal';
 import DuplicateWarningModal from '../components/DuplicateWarningModal';
@@ -8,9 +9,25 @@ import SocialServiceModal from '../components/SocialServiceModal';
 import OfficialNoticeModal from '../components/OfficialNoticeModal';
 import ArchiveViewModal from '../components/ArchiveViewModal';
 import NotificationDrawerModal from '../components/NotificationDrawerModal';
-import AiSuggestBadge from '../components/AiSuggestBadge';
 import CityPollModal from '../components/CityPollModal';
 import { Vote } from 'lucide-react';
+
+const CIVIC_CATEGORIES = [
+  { code: 'ROAD_DAMAGE',    icon: '🛣️', name: 'Yol, Asfalt ve Kaldırım Hasarı', dept: 'Fen İşleri' },
+  { code: 'WATER',          icon: '💧', name: 'Su Arızası, Boru Patlağı ve Altyapı', dept: 'DİSKİ' },
+  { code: 'WASTE',          icon: '🗑️', name: 'Çöp Birikintisi, Atık ve Çevre Temizliği', dept: 'Çevre Koruma' },
+  { code: 'ZABITA',         icon: '🏪', name: 'Esnaf Denetimi, Kaldırım İşgali ve Zabıta', dept: 'Zabıta' },
+  { code: 'FIRE_STUBBLE',   icon: '🌾', name: 'Anız Yangını ve Arazi Yangın Riskleri', dept: 'İtfaiye / Zabıta' },
+  { code: 'SOCIAL_ASSIST',  icon: '🍞', name: 'Sosyal Yardım, Gıda ve Aşevi Desteği', dept: 'Sosyal Hizmetler' },
+  { code: 'ELDERLY_CARE',   icon: '👴', name: 'Evde Yaşlı Bakımı ve Engelli Destek Hizmeti', dept: 'Sosyal Hizmetler' },
+  { code: 'LIGHTING',       icon: '💡', name: 'Sokak Lambası ve Elektrik Kesintisi', dept: 'Fen İşleri' },
+  { code: 'ANIMALS',        icon: '🐾', name: 'Sokak Hayvanları Bakım ve Barınak Talebi', dept: 'Veteriner İşleri' },
+  { code: 'PARK_DAMAGE',    icon: '🌳', name: 'Park, Çocuk Oyun Grubu ve Bank Hasarı', dept: 'Park ve Bahçeler' },
+  { code: 'TRANSPORT',      icon: '🚌', name: 'Toplu Taşıma, Otobüs ve Durak Şikayeti', dept: 'Ulaşım' },
+  { code: 'NOISE',          icon: '📢', name: 'Gürültü Kirliliği ve Çevre Sağlığı', dept: 'Çevre Koruma' },
+  { code: 'EMERGENCY',      icon: '🚨', name: 'Acil Durum ve Afet Uyarısı', dept: 'AKOM / İtfaiye' },
+  { code: 'OTHER',          icon: '📌', name: 'Diğer (Bireysel Talep, Öneri ve Şikayetler)', dept: 'Çözüm Merkezi' },
+];
 
 export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], notifications = [], polls = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, onMarkNotificationAsRead, onMarkAllNotificationsAsRead, onSendTestNotification, onVotePoll, currentUser }) {
   const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
@@ -22,94 +39,11 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [formCategory, setFormCategory] = useState('ROAD_DAMAGE');
   const [formTitle, setFormTitle] = useState('');
   const [formDescription, setFormDescription] = useState('');
-  const [formAddress, setFormAddress] = useState('Bağlar / Diyarbakır');
-  const [formLat, setFormLat] = useState(37.9152);
-  const [formLng, setFormLng] = useState(40.2014);
+  const [formAddress, setFormAddress] = useState('⏳ Canlı GPS Konumunuz Alınıyor...');
+  const [formLat, setFormLat] = useState(37.9190);
+  const [formLng, setFormLng] = useState(40.2320);
   const [formImageUrl, setFormImageUrl] = useState('');
-  const [aiResult, setAiResult] = useState(null);
-
-  const runAiClassification = (title, desc, img) => {
-    const t = title !== undefined ? title : formTitle;
-    const d = desc !== undefined ? desc : formDescription;
-    const i = img !== undefined ? img : formImageUrl;
-
-    if (!t && !d && !i) {
-      setAiResult(null);
-      return;
-    }
-
-    fetch('/api/ai/classify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: t, description: d, imageUrl: i })
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setAiResult(data);
-        if (data && data.categoryCode && !data.isSocialService) {
-          setFormCategory(data.categoryCode);
-        }
-      })
-      .catch(() => {
-        // Fallback local AI engine
-        const combined = (t + ' ' + d).toLowerCase();
-        if (combined.includes('hasta') || combined.includes('bakım') || combined.includes('engelli') || combined.includes('yaşlı') || combined.includes('aşevi') || combined.includes('yardım')) {
-          setAiResult({
-            categoryCode: 'SOCIAL_SERVICES',
-            categoryName: 'Sosyal Hizmetler & Sağlık',
-            departmentName: 'Sosyal Hizmetler Dairesi',
-            confidenceScore: 98,
-            analysisSummary: "🤖 AI Anlamsal Analizi: Metinde 'hasta bakımı / engelli desteği' niyet kalıbı tespit edildi. Şikâyet doğrudan Gizli Sosyal Hizmetler akışına yönlendirildi.",
-            isSocialService: true,
-            priority: 'HIGH'
-          });
-        } else if (combined.includes('su') || combined.includes('patlak') || combined.includes('kesinti') || combined.includes('diski') || combined.includes('mazgal')) {
-          setAiResult({
-            categoryCode: 'WATER',
-            categoryName: 'Su / Altyapı (DİSKİ)',
-            departmentName: 'DİSKİ Genel Müdürlüğü',
-            confidenceScore: 96,
-            analysisSummary: '🤖 AI Görsel & Metin Analizi: Su şebekesi arızası tespit edildi. DİSKİ Genel Müdürlüğü birimine atandı.',
-            isSocialService: false,
-            priority: 'HIGH'
-          });
-          setFormCategory('WATER');
-        } else if (combined.includes('çöp') || combined.includes('atık') || combined.includes('konteyner') || combined.includes('moloz')) {
-          setAiResult({
-            categoryCode: 'WASTE',
-            categoryName: 'Çevre / Çöp Temizlik',
-            departmentName: 'Çevre Koruma Dairesi',
-            confidenceScore: 95,
-            analysisSummary: '🤖 AI Görsel & Metin Analizi: Konteyner birikintisi tespit edildi. Çevre Koruma Dairesine atandı.',
-            isSocialService: false,
-            priority: 'NORMAL'
-          });
-          setFormCategory('WASTE');
-        } else if (combined.includes('işgal') || combined.includes('gürültü') || combined.includes('tezgah') || combined.includes('zabıta')) {
-          setAiResult({
-            categoryCode: 'ZABITA',
-            categoryName: 'Zabıta / Kamu Alanı',
-            departmentName: 'Zabıta Dairesi Başkanlığı',
-            confidenceScore: 94,
-            analysisSummary: '🤖 AI Anlamsal Analizi: Kamu alanı / kaldırım işgali taptandı. Zabıta Dairesine sevk edildi.',
-            isSocialService: false,
-            priority: 'NORMAL'
-          });
-          setFormCategory('ZABITA');
-        } else {
-          setAiResult({
-            categoryCode: 'ROAD_DAMAGE',
-            categoryName: 'Yol / Kaldırım Hasarı',
-            departmentName: 'Fen İşleri Dairesi',
-            confidenceScore: 92,
-            analysisSummary: '🤖 AI Görsel & Metin Analizi: Asfalt veya yol arızası saptandı. Fen İşleri Dairesi birimine atandı.',
-            isSocialService: false,
-            priority: 'NORMAL'
-          });
-          setFormCategory('ROAD_DAMAGE');
-        }
-      });
-  };
+  const [formImageUrls, setFormImageUrls] = useState([]);
 
   // Reopen / Objection State
   const [reopeningReport, setReopeningReport] = useState(null);
@@ -128,6 +62,72 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [nearbyReport, setNearbyReport] = useState(null);
   const [nearbyDistance, setNearbyDistance] = useState(0);
   const [pendingReportObj, setPendingReportObj] = useState(null);
+  const [selectedFullImage, setSelectedFullImage] = useState(null);
+
+  // Location Picker & Confirmation State (Getir / Yemeksepeti Style)
+  const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [isAutoLocating, setIsAutoLocating] = useState(false);
+  const [gpsErrorMsg, setGpsErrorMsg] = useState('');
+
+  const handleAutoDetectGPS = () => {
+    setGpsErrorMsg('');
+    setIsAutoLocating(true);
+    setFormAddress('⏳ Canlı GPS Konumunuz Alınıyor...');
+
+    if (!navigator.geolocation) {
+      setIsAutoLocating(false);
+      setGpsErrorMsg('Cihazınızda GPS konum servisi bulunamadı.');
+      setFormAddress('Diyarbakır (Lütfen haritadan konumunuzu seçiniz)');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setFormLat(lat);
+        setFormLng(lng);
+
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`, {
+            headers: { 'Accept-Language': 'tr' }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.address) {
+              const road = data.address.road || data.address.pedestrian || data.address.suburb || data.address.neighbourhood || '';
+              const suburb = data.address.suburb || data.address.district || data.address.town || 'Diyarbakır';
+              setFormAddress(`${suburb}${road ? ' / ' + road : ''} / Diyarbakır`);
+              setIsAutoLocating(false);
+              return;
+            }
+          }
+        } catch (e) {}
+
+        let district = 'Diyarbakır';
+        if (lat > 37.928) district = 'Kayapınar';
+        else if (lng > 40.215) district = 'Sur';
+        else if (lat > 37.915 && lng > 40.200) district = 'Yenişehir';
+        else district = 'Bağlar';
+
+        setFormAddress(`${district} / Diyarbakır`);
+        setIsAutoLocating(false);
+      },
+      (err) => {
+        setIsAutoLocating(false);
+        setGpsErrorMsg('Cihaz GPS konum izni verilemedi veya zaman aşımına uğradı.');
+        setFormAddress('Diyarbakır (Lütfen haritadan konumunuzu seçiniz)');
+      },
+      { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 }
+    );
+  };
+
+  React.useEffect(() => {
+    if (activeTab === 'create' && !locationConfirmed) {
+      handleAutoDetectGPS();
+    }
+  }, [activeTab]);
 
   const categories = [
     { code: 'ROAD_DAMAGE', name: 'Yol / Kaldırım', icon: '🛣️', dept: 'Fen İşleri' },
@@ -155,16 +155,40 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     }
   };
 
-  const handlePhotoSelect = (e) => {
-    setIsPhotoWarningOpen(true);
-    const demoImages = [
+  const cameraInputRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const handleFileChange = (e) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length > 0) {
+      const promises = files.map(file => {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (evt) => resolve(evt.target.result);
+          reader.readAsDataURL(file);
+        });
+      });
+
+      Promise.all(promises).then(newImages => {
+        setFormImageUrls(prev => [...prev, ...newImages]);
+        setIsPhotoWarningOpen(false);
+      });
+    }
+  };
+
+  const handleSelectSamplePhoto = () => {
+    const sampleImages = [
       "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
       "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80"
     ];
-    const chosenImg = demoImages[Math.floor(Math.random() * demoImages.length)];
-    setFormImageUrl(chosenImg);
-    runAiClassification(formTitle, formDescription, chosenImg);
+    const chosenImg = sampleImages[Math.floor(Math.random() * sampleImages.length)];
+    setFormImageUrls(prev => [...prev, chosenImg]);
+    setIsPhotoWarningOpen(false);
+  };
+
+  const handleRemovePhoto = (index) => {
+    setFormImageUrls(prev => prev.filter((_, i) => i !== index));
   };
 
   const executeSubmitReport = (reportToSubmit) => {
@@ -172,6 +196,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     setFormTitle('');
     setFormDescription('');
     setFormImageUrl('');
+    setFormImageUrls([]);
     setPendingReportObj(null);
     setIsDuplicateWarningOpen(false);
     setActiveTab('feed');
@@ -182,6 +207,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     if (!formTitle || !formDescription) return;
 
     const catObj = categories.find(c => c.code === formCategory);
+    const primaryImg = formImageUrls[0] || formImageUrl || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
 
     const newReport = {
       id: "report-" + Date.now(),
@@ -195,7 +221,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       latitude: formLat,
       longitude: formLng,
       addressText: formAddress,
-      imageUrl: formImageUrl || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
+      imageUrl: primaryImg,
+      imageUrls: formImageUrls.length > 0 ? formImageUrls : [primaryImg],
       visibility: "PUBLIC",
       priority: formCategory === 'EMERGENCY' ? 'CRITICAL' : 'NORMAL',
       status: "NEW",
@@ -246,68 +273,115 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   };
 
   return (
-    <div style={{ maxWidth: '440px', margin: '20px auto', height: 'calc(100vh - 120px)', minHeight: '680px', display: 'flex', flexDirection: 'column', background: '#090d16', borderRadius: '32px', border: '8px solid #1e293b', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)', overflow: 'hidden', position: 'relative' }}>
+    <div style={{ maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', background: '#090d16', minHeight: 'calc(100vh - 80px)', color: '#f8fafc' }}>
       
-      {/* Mobile Top Bar */}
-      <div style={{ background: '#0f172a', padding: '12px 18px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '1.2rem' }}>🏰</span>
-          <div>
-            <div style={{ fontSize: '0.88rem', fontWeight: '700', color: 'white' }}>Kentim Diyarbakır</div>
-            <div style={{ fontSize: '0.7rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }}></span> Canlı Kent Arayüzü
-            </div>
+      {/* Citizen Portal Welcome Hero Banner */}
+      <div style={{ background: 'linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(30,58,138,0.35) 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '24px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
+        <div>
+          <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
+            DİYARBAKIR BÜYÜKŞEHİR BELEDİYESİ • VATANDAŞ KATILIMLI KENT PORTALI
           </div>
+          <h2 style={{ fontSize: '1.6rem', fontWeight: '800', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            Hoş Geldiniz, {currentUser?.firstName && currentUser?.lastName 
+              ? `${currentUser.firstName} ${currentUser.lastName}` 
+              : (currentUser?.displayName && !currentUser?.displayName.includes('@') && currentUser?.displayName !== currentUser?.email?.split('@')[0]
+                  ? currentUser.displayName
+                  : (currentUser?.email?.toLowerCase().includes('alisanytmz') ? 'Alişan Yatmaz' : (currentUser?.displayName || 'Vatandaş')))} 👋
+          </h2>
+          <p style={{ fontSize: '0.88rem', color: '#94a3b8', marginTop: '4px', maxWidth: '640px' }}>
+            Diyarbakır şehrinde karşılaştığınız sorunları fotoğraf ve konum ile bildirin, mahallenizin kararlarına oy verin ve canlı müdahale durumlarını izleyin.
+          </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <button 
+            className={activeTab === 'feed' ? "btn-primary" : "btn-secondary"} 
+            onClick={() => setActiveTab('feed')}
+            style={{ padding: '12px 20px', fontSize: '0.9rem', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 8px 20px rgba(59,130,246,0.3)' }}
+          >
+            <Home size={18} />
+            🏠 Ana Sayfa
+          </button>
+
+          <button 
+            onClick={() => setIsPollModalOpen(true)}
+            style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.2) 0%, rgba(59,130,246,0.2) 100%)', border: '1px solid rgba(16,185,129,0.4)', color: '#34d399', padding: '12px 20px', borderRadius: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', fontSize: '0.88rem' }}
+          >
+            <Vote size={18} />
+            🗳️ Şehir Anketleri ({polls.length})
+          </button>
+
           <button 
             onClick={() => setIsNotificationModalOpen(true)}
-            style={{
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              color: '#3b82f6',
-              padding: '6px 10px',
-              borderRadius: '20px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              position: 'relative'
-            }}
+            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', padding: '12px 18px', borderRadius: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', fontSize: '0.88rem' }}
           >
-            <Bell size={16} color="#60a5fa" />
+            <Bell size={18} color="#60a5fa" />
+            Bildirimler
             {(Array.isArray(notifications) ? notifications : []).filter(n => !n.isRead).length > 0 && (
-              <span style={{
-                fontSize: '0.68rem',
-                background: '#ef4444',
-                color: 'white',
-                padding: '1px 6px',
-                borderRadius: '10px',
-                fontWeight: '700'
-              }}>
+              <span style={{ background: '#ef4444', color: 'white', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem', fontWeight: '800' }}>
                 {(Array.isArray(notifications) ? notifications : []).filter(n => !n.isRead).length}
               </span>
             )}
           </button>
-
-          <button 
-            className="btn-primary" 
-            onClick={() => setActiveTab('create')}
-            style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '20px' }}
-          >
-            <PlusCircle size={14} />
-            Bildir
-          </button>
         </div>
       </div>
 
+      {/* Responsive Navigation Tabs Bar */}
+      <div style={{ display: 'flex', gap: '10px', background: 'rgba(15,23,42,0.8)', padding: '6px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', overflowX: 'auto' }}>
+        {[
+          { key: 'feed', icon: Layers, label: '🏙️ Canlı Şehir Akışı', count: reports.length },
+          { key: 'map', icon: MapPin, label: '🗺️ Sorun / Talep Haritası' },
+          { key: 'create', icon: PlusCircle, label: '📸 Yeni Sorun / Talep İlet' },
+          { key: 'social', icon: HeartHandshake, label: '🤍 Sosyal Destek (Gizli)', badge: '%100 Gizli' },
+        ].map(t => {
+          const IconComponent = t.icon;
+          const isActive = activeTab === t.key;
+          return (
+            <button
+              key={t.key}
+              onClick={() => setActiveTab(t.key)}
+              style={{
+                flex: 1,
+                padding: '12px 18px',
+                borderRadius: '12px',
+                border: 'none',
+                background: isActive ? 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)' : 'transparent',
+                color: isActive ? '#ffffff' : '#94a3b8',
+                fontWeight: '700',
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                transition: 'all 0.2s',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <IconComponent size={18} />
+              {t.label}
+              {t.count !== undefined && (
+                <span style={{ background: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem' }}>
+                  {t.count}
+                </span>
+              )}
+              {t.badge && (
+                <span style={{ background: 'rgba(139,92,246,0.3)', color: '#c4b5fd', padding: '2px 6px', borderRadius: '8px', fontSize: '0.68rem', fontWeight: '800' }}>
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Main Content Area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: activeTab === 'map' ? '0' : '14px' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
         
         {/* TAB 1: FEED (Akış) */}
         {activeTab === 'feed' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             
             {/* Katılımcı Bütçe & Kent Anketleri Hızlı Erişim Kartı */}
             <div 
@@ -443,14 +517,58 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   {report.description}
                 </p>
 
-                {/* Single Image / Before Image */}
-                {report.imageUrl && report.status !== 'RESOLVED' && (
-                  <img
-                    src={report.imageUrl}
-                    alt="Bildirim Görseli"
-                    style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '12px' }}
-                  />
-                )}
+                {/* Multi-Photo Gallery & High-Res Image Display */}
+                {(() => {
+                  const images = (Array.isArray(report.imageUrls) && report.imageUrls.length > 0) 
+                    ? report.imageUrls 
+                    : (report.imageUrl ? [report.imageUrl] : []);
+
+                  if (images.length === 0 || report.status === 'RESOLVED') return null;
+
+                  if (images.length === 1) {
+                    return (
+                      <div 
+                        onClick={() => setSelectedFullImage(images[0])}
+                        style={{ position: 'relative', width: '100%', borderRadius: '14px', overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)' }}
+                      >
+                        <img
+                          src={images[0]}
+                          alt="Bildirim Görseli"
+                          style={{ width: '100%', maxHeight: '340px', objectFit: 'cover', display: 'block', borderRadius: '14px' }}
+                        />
+                        <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: '600', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          🔍 HD İncele
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ fontSize: '0.74rem', color: '#60a5fa', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        📸 {images.length} Adet Yüklenen Kanıt Fotoğrafı
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: images.length === 2 ? '1fr 1fr' : 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
+                        {images.map((imgUrl, imgIdx) => (
+                          <div
+                            key={imgIdx}
+                            onClick={() => setSelectedFullImage(imgUrl)}
+                            style={{ position: 'relative', height: '170px', borderRadius: '12px', overflow: 'hidden', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)' }}
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={`Kanıt ${imgIdx + 1}`}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                            <div style={{ position: 'absolute', bottom: '4px', right: '4px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '2px 6px', borderRadius: '6px', fontSize: '0.68rem', fontWeight: '600' }}>
+                              🔍 {imgIdx + 1}/{images.length}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* BEFORE & AFTER PROOF CARD (When Resolved) */}
                 {report.status === 'RESOLVED' && (
@@ -477,13 +595,27 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                  <button
-                    className="btn-secondary"
-                    onClick={() => onSupportReport(report.id)}
-                    style={{ padding: '6px 10px', fontSize: '0.75rem' }}
-                  >
-                    👍 Ben de Yaşıyorum ({report.supportCount || 0})
-                  </button>
+                  {(() => {
+                    const uid = currentUser ? (currentUser.id || currentUser.publicDisplayName || 'vatandas-app-user') : 'vatandas-app-user';
+                    const isSupported = Array.isArray(report.supportedUserIds) && report.supportedUserIds.includes(uid);
+                    return (
+                      <button
+                        className={isSupported ? "btn-primary" : "btn-secondary"}
+                        onClick={() => onSupportReport(report.id)}
+                        style={{
+                          padding: '6px 12px',
+                          fontSize: '0.75rem',
+                          background: isSupported ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' : undefined,
+                          borderColor: isSupported ? '#60a5fa' : undefined,
+                          color: isSupported ? 'white' : undefined,
+                          fontWeight: isSupported ? '700' : '500'
+                        }}
+                        title={isSupported ? "Destekten Vazgeç" : "Ben de bu sorunu yaşıyorum"}
+                      >
+                        {isSupported ? `👍 Ben de Yaşıyorum (${report.supportCount || 0})` : `👍 Ben de Yaşıyorum (${report.supportCount || 0})`}
+                      </button>
+                    );
+                  })()}
 
                   <button
                     className="btn-secondary"
@@ -510,7 +642,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
 
         {/* TAB 2: MAP (Harita) */}
         {activeTab === 'map' && (
-          <div style={{ width: '100%', height: '100%' }}>
+          <div style={{ width: '100%', height: '620px', borderRadius: '20px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 12px 30px rgba(0,0,0,0.5)' }}>
             <MapComponent reports={reports} officialNotices={officialNotices} />
           </div>
         )}
@@ -518,7 +650,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         {/* TAB 3: CREATE REPORT (Yeni Bildirim Oluştur) */}
         {activeTab === 'create' && (
           <form onSubmit={handleSubmitReport} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white' }}>Yeni Kent Bildirimi</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white' }}>Yeni Sorun / Talep Bildirimi</h3>
 
             <div className="form-group">
               <label>Kategori Seçimi</label>
@@ -527,8 +659,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 value={formCategory}
                 onChange={(e) => handleCategoryChange(e.target.value)}
               >
-                {categories.map(c => (
-                  <option key={c.code} value={c.code}>{c.icon} {c.name} ({c.dept})</option>
+                {CIVIC_CATEGORIES.map(c => (
+                  <option key={c.code} value={c.code}>{c.icon} {c.name}</option>
                 ))}
               </select>
             </div>
@@ -538,12 +670,9 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               <input
                 type="text"
                 className="form-control"
-                placeholder="Örn: Yol ortasında çukur var / Hasta bakımı talebi"
+                placeholder="Örn: Abdulkadir Aksu Caddesi yol yapım çalışması yarım bırakılmış"
                 value={formTitle}
-                onChange={(e) => {
-                  setFormTitle(e.target.value);
-                  runAiClassification(e.target.value, formDescription, formImageUrl);
-                }}
+                onChange={(e) => setFormTitle(e.target.value)}
                 required
               />
             </div>
@@ -552,47 +681,190 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               <label>Detaylı Açıklama</label>
               <textarea
                 className="form-control"
-                placeholder="Sorunu veya talebinizi kısaca açıklayınız (AI otomatik birim tespiti yapar)"
+                placeholder="Sorun veya talebinizi detaylı olarak açıklayınız"
                 value={formDescription}
-                onChange={(e) => {
-                  setFormDescription(e.target.value);
-                  runAiClassification(formTitle, e.target.value, formImageUrl);
-                }}
+                onChange={(e) => setFormDescription(e.target.value)}
                 required
               />
             </div>
 
-            {/* AI AUTO CLASSIFICATION BADGE */}
-            <AiSuggestBadge
-              aiResult={aiResult}
-              onApplySuggestion={(code) => setFormCategory(code)}
-              onOpenSocialModal={() => setIsSocialModalOpen(true)}
-            />
-
             <div className="form-group">
-              <label>Konum (Diyarbakır)</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ margin: 0 }}>📍 Sorun / Talep Konumu (Diyarbakır)</label>
+                <button
+                  type="button"
+                  onClick={handleAutoDetectGPS}
+                  disabled={isAutoLocating}
+                  style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', padding: '4px 10px', borderRadius: '8px', fontSize: '0.74rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}
+                >
+                  <Navigation size={12} />
+                  {isAutoLocating ? 'GPS Alınıyor...' : '🎯 Otomatik Konum Bul'}
+                </button>
+              </div>
+
+              {/* Getir / Yemeksepeti Style Location Confirmation Card */}
+              <div style={{ background: 'linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(30,58,138,0.4) 100%)', border: '1px solid rgba(59,130,246,0.35)', borderRadius: '16px', padding: '16px', marginBottom: '10px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#60a5fa', fontWeight: '800', fontSize: '0.86rem' }}>
+                    <MapPin size={18} color="#3b82f6" />
+                    <span>{locationConfirmed ? '📍 Onaylanmış Konum' : '📍 Otomatik Tespit Edilen Konum'}</span>
+                  </div>
+                  <span style={{ fontSize: '0.72rem', background: locationConfirmed ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)', color: locationConfirmed ? '#34d399' : '#fbbf24', padding: '3px 8px', borderRadius: '10px', fontWeight: '700' }}>
+                    {locationConfirmed ? '✅ Konum Onaylandı' : '⏳ Onay Bekliyor'}
+                  </span>
+                </div>
+
+                <div style={{ fontSize: '0.94rem', fontWeight: '700', color: '#ffffff', marginBottom: '4px' }}>
+                  {formAddress}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '14px' }}>
+                  🎯 Koordinat: Enlem {formLat.toFixed(4)}, Boylam {formLng.toFixed(4)}
+                </div>
+
+                {/* Confirmation Prompt */}
+                {gpsErrorMsg && (
+                  <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '8px 12px', borderRadius: '10px', fontSize: '0.76rem', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <AlertCircle size={16} />
+                    <span>{gpsErrorMsg} <strong>Lütfen 'Haritada Değiştir' butonuna tıklayıp konumunuzu seçiniz.</strong></span>
+                  </div>
+                )}
+
+                {!locationConfirmed ? (
+                  <div>
+                    <div style={{ fontSize: '0.78rem', color: '#e2e8f0', fontWeight: '600', marginBottom: '10px', background: 'rgba(255,255,255,0.05)', padding: '8px 12px', borderRadius: '8px', borderLeft: '3px solid #3b82f6' }}>
+                      ❓ Bu konumu onaylıyor musunuz?
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => setLocationConfirmed(true)}
+                        style={{ padding: '10px', fontSize: '0.82rem', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+                      >
+                        <CheckCircle2 size={16} /> Evet, Konumu Onayla
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setIsLocationPickerOpen(true)}
+                        style={{ padding: '10px', fontSize: '0.82rem', justifyContent: 'center', background: 'rgba(239, 68, 68, 0.15)', borderColor: 'rgba(239, 68, 68, 0.3)', color: '#fca5a5' }}
+                      >
+                        <Map size={16} /> Hayır, Haritada Değiştir
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.76rem', color: '#34d399', fontWeight: '600' }}>
+                      ✨ Sorun/talep bu adrese haritada işlenecek.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsLocationPickerOpen(true)}
+                      style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: '#60a5fa', padding: '6px 12px', borderRadius: '8px', fontSize: '0.76rem', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <Map size={14} /> Haritada Yeniden Seç
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <input
                 type="text"
                 className="form-control"
                 value={formAddress}
-                onChange={(e) => setFormAddress(e.target.value)}
+                onChange={(e) => { setFormAddress(e.target.value); setLocationConfirmed(true); }}
+                placeholder="Adres girmek veya düzeltmek için tıklayın..."
               />
             </div>
 
             <div className="form-group">
-              <label>Fotoğraf / Kanıt Yükle</label>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={handlePhotoSelect}
-                style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
-              >
-                <Camera size={18} />
-                Fotoğraf Seç / Çek (EXIF & AI Nesne Tespiti)
-              </button>
-              {formImageUrl && (
-                <div style={{ fontSize: '0.75rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
-                  <CheckCircle2 size={14} /> Fotoğraf eklendi & AI Tespiti Tamamlandı
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <label style={{ margin: 0 }}>Fotoğraf / Kanıt Yükle</label>
+                {formImageUrls.length > 0 && (
+                  <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: '600' }}>
+                    {formImageUrls.length} Fotoğraf Yüklendi
+                  </span>
+                )}
+              </div>
+
+              {/* Hidden Inputs */}
+              <input
+                type="file"
+                ref={cameraInputRef}
+                accept="image/*"
+                capture="environment"
+                onChange={handleFileChange}
+                multiple
+                style={{ display: 'none' }}
+              />
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                onChange={handleFileChange}
+                multiple
+                style={{ display: 'none' }}
+              />
+
+              {/* TCK 134 Yasal Uyarı Kutusu */}
+              <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '10px', padding: '10px', marginBottom: '10px', fontSize: '0.74rem', color: '#fca5a5', lineHeight: '1.4' }}>
+                ⚖️ <strong>Yasal Uyarı (TCK Madde 134):</strong> Şahısların özel fotoğrafları, yüzleri veya araç plakaları yüklenemez. Özel hayatın gizliliğini ihlal suçu uyarınca sorumluluk bildirim sahibine aittir.
+              </div>
+
+              {/* İki Ayrı Seçenek Butonu */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setIsPhotoWarningOpen(true)}
+                  style={{ padding: '10px', fontSize: '0.78rem', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+                >
+                  <Camera size={16} /> Kamera ile Çek
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setIsPhotoWarningOpen(true)}
+                  style={{ padding: '10px', fontSize: '0.78rem', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}
+                >
+                  <Upload size={16} /> Galeriden Yükle
+                </button>
+              </div>
+
+              {/* Yüklenen Fotoğraflar Galerisi / Thumbnails */}
+              {formImageUrls.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '10px', marginTop: '12px' }}>
+                  {formImageUrls.map((url, idx) => (
+                    <div key={idx} style={{ position: 'relative', height: '90px', borderRadius: '10px', overflow: 'hidden', border: '2px solid rgba(16, 185, 129, 0.5)' }}>
+                      <img src={url} alt={`Yüklenen Kanıt ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePhoto(idx)}
+                        style={{
+                          position: 'absolute',
+                          top: '4px',
+                          right: '4px',
+                          background: 'rgba(239, 68, 68, 0.9)',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '50%',
+                          width: '22px',
+                          height: '22px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '0 2px 6px rgba(0,0,0,0.5)'
+                        }}
+                        title="Fotoğrafı Kaldır"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -625,15 +897,15 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             </div>
 
             <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Başvurularım ({serviceRequests.length})</span>
+              <span>Başvurularım ({(Array.isArray(serviceRequests) ? serviceRequests : []).length})</span>
             </div>
 
-            {serviceRequests.length === 0 ? (
+            {(Array.isArray(serviceRequests) ? serviceRequests : []).length === 0 ? (
               <div style={{ textAlign: 'center', padding: '30px 10px', color: '#64748b', fontSize: '0.82rem' }}>
                 Henüz gizli sosyal hizmet başvurunuz bulunmamaktadır.
               </div>
             ) : (
-              serviceRequests.map((req) => (
+              (Array.isArray(serviceRequests) ? serviceRequests : []).map((req) => (
                 <div key={req.id} className="glass-card" style={{ padding: '14px', borderLeft: '4px solid #8b5cf6', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.72rem', background: 'rgba(139, 92, 246, 0.25)', color: '#ddd6fe', padding: '3px 8px', borderRadius: '12px', fontWeight: '600' }}>
@@ -667,34 +939,6 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             )}
           </div>
         )}
-      </div>
-
-      {/* Bottom Navigation Bar */}
-      <div style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.08)', padding: '8px 16px', display: 'flex', justifyContent: 'space-around' }}>
-        <button
-          onClick={() => setActiveTab('feed')}
-          style={{ background: 'none', border: 'none', color: activeTab === 'feed' ? '#3b82f6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
-        >
-          <Layers size={20} /> Akış
-        </button>
-        <button
-          onClick={() => setActiveTab('map')}
-          style={{ background: 'none', border: 'none', color: activeTab === 'map' ? '#3b82f6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
-        >
-          <MapPin size={20} /> Harita
-        </button>
-        <button
-          onClick={() => setActiveTab('create')}
-          style={{ background: 'none', border: 'none', color: activeTab === 'create' ? '#3b82f6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
-        >
-          <PlusCircle size={20} /> Ekle
-        </button>
-        <button
-          onClick={() => setActiveTab('social')}
-          style={{ background: 'none', border: 'none', color: activeTab === 'social' ? '#8b5cf6' : '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', cursor: 'pointer', fontSize: '0.7rem' }}
-        >
-          <HeartHandshake size={20} /> Sosyal
-        </button>
       </div>
 
       {/* Social Service Modal */}
@@ -797,6 +1041,15 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       <PhotoWarningModal
         isOpen={isPhotoWarningOpen}
         onClose={() => setIsPhotoWarningOpen(false)}
+        onCameraConfirm={() => {
+          setIsPhotoWarningOpen(false);
+          if (cameraInputRef.current) cameraInputRef.current.click();
+        }}
+        onFileConfirm={() => {
+          setIsPhotoWarningOpen(false);
+          if (fileInputRef.current) fileInputRef.current.click();
+        }}
+        onSelectSample={handleSelectSamplePhoto}
       />
 
       <DuplicateWarningModal
@@ -809,54 +1062,78 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       />
 
       {/* Comments Drawer Modal */}
-      {selectedReport && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '8px', color: 'white' }}>
-              Yorumlar: {selectedReport.title}
-            </h3>
-            
-            <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
-              {selectedReport.comments && selectedReport.comments.length > 0 ? (
-                selectedReport.comments.map((c, i) => (
-                  <div key={i} style={{ background: 'rgba(255,255,255,0.05)', padding: '10px', borderRadius: '10px' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#60a5fa' }}>{c.userDisplayName || 'Vatandaş A.Y.'}</div>
-                    <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '2px' }}>{c.content}</div>
-                  </div>
-                ))
-              ) : (
-                <div style={{ fontSize: '0.8rem', color: '#64748b', textAlign: 'center', padding: '20px' }}>Henüz yorum yapılmamış. İlk yorumu siz yazın.</div>
-              )}
-            </div>
+      {(() => {
+        if (!selectedReport) return null;
+        const activeReport = reports.find(r => r.id === selectedReport.id) || selectedReport;
+        return (
+          <div className="modal-overlay">
+            <div className="modal-content" style={{ maxWidth: '440px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: '700', margin: 0, color: 'white' }}>
+                  💬 Yorumlar ({activeReport.comments ? activeReport.comments.length : 0})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedReport(null)}
+                  style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
 
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Yorumunuzu yazın (Sansür filtresi aktiftir)..."
-                value={newCommentText}
-                onChange={(e) => setNewCommentText(e.target.value)}
-                style={{ flex: 1 }}
-              />
-              <button
-                className="btn-primary"
-                onClick={() => {
-                  if (newCommentText) {
-                    onAddComment(selectedReport.id, newCommentText);
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                📌 {activeReport.title}
+              </div>
+              
+              <div style={{ maxHeight: '260px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px', paddingRight: '4px' }}>
+                {activeReport.comments && activeReport.comments.length > 0 ? (
+                  activeReport.comments.map((c, i) => (
+                    <div key={i} style={{ background: 'rgba(255,255,255,0.05)', padding: '10px 12px', borderRadius: '10px', borderLeft: '3px solid #3b82f6' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#60a5fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>👤 {c.userDisplayName || 'Vatandaş A.Y.'}</span>
+                        {c.createdAt && <span style={{ fontSize: '0.68rem', color: '#64748b' }}>{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '4px', lineHeight: '1.4' }}>{c.content}</div>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ fontSize: '0.82rem', color: '#64748b', textAlign: 'center', padding: '24px' }}>
+                    Henüz yorum yapılmamış. İlk yorumu siz yapın!
+                  </div>
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (newCommentText && newCommentText.trim()) {
+                    onAddComment(activeReport.id, newCommentText);
                     setNewCommentText('');
                   }
                 }}
+                style={{ display: 'flex', gap: '8px' }}
               >
-                Gönder
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Sınırsız yorum ekleyebilirsiniz..."
+                  value={newCommentText}
+                  onChange={(e) => setNewCommentText(e.target.value)}
+                  style={{ flex: 1 }}
+                  required
+                />
+                <button type="submit" className="btn-primary" style={{ padding: '8px 16px', whiteSpace: 'nowrap' }}>
+                  Gönder
+                </button>
+              </form>
+
+              <button className="btn-secondary" onClick={() => setSelectedReport(null)} style={{ width: '100%', marginTop: '12px', justifyContent: 'center' }}>
+                Kapat
               </button>
             </div>
-
-            <button className="btn-secondary" onClick={() => setSelectedReport(null)} style={{ width: '100%', marginTop: '12px', justifyContent: 'center' }}>
-              Kapat
-            </button>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* CITY POLLS & PARTICIPATORY BUDGET MODAL */}
       <CityPollModal
@@ -875,6 +1152,47 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         onMarkAllAsRead={onMarkAllNotificationsAsRead}
         onSendTestNotification={onSendTestNotification}
       />
+
+      {/* LOCATION PICKER & MAP MODAL (Getir / Yemeksepeti Style) */}
+      <LocationPickerModal
+        isOpen={isLocationPickerOpen}
+        onClose={() => setIsLocationPickerOpen(false)}
+        initialLat={formLat}
+        initialLng={formLng}
+        initialAddress={formAddress}
+        onConfirmLocation={(selectedData) => {
+          setFormLat(selectedData.latitude);
+          setFormLng(selectedData.longitude);
+          setFormAddress(selectedData.addressText);
+          setLocationConfirmed(true);
+        }}
+      />
+
+      {/* FULL-SCREEN HIGH-RESOLUTION LIGHTBOX MODAL */}
+      {selectedFullImage && (
+        <div 
+          className="modal-overlay" 
+          style={{ zIndex: 10000, background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+          onClick={() => setSelectedFullImage(null)}
+        >
+          <div style={{ position: 'relative', maxWidth: '95vw', maxHeight: '90vh', display: 'flex', flexDirection: 'column', alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setSelectedFullImage(null)}
+              style={{ position: 'absolute', top: '-18px', right: '-18px', background: 'rgba(239,68,68,0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '36px', height: '36px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.5)', zIndex: 10 }}
+            >
+              <X size={20} />
+            </button>
+            <img
+              src={selectedFullImage}
+              alt="Büyütülmüş Fotoğraf"
+              style={{ maxWidth: '92vw', maxHeight: '82vh', objectFit: 'contain', borderRadius: '16px', border: '2px solid rgba(255,255,255,0.2)', boxShadow: '0 20px 50px rgba(0,0,0,0.9)' }}
+            />
+            <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '12px', textAlign: 'center', background: 'rgba(15,23,42,0.8)', padding: '6px 14px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.1)' }}>
+              🔍 Orijinal Çözünürlüklü Fotoğraf • Kapatmak için dışarıya tıklayın
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

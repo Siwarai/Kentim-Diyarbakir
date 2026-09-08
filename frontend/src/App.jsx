@@ -4,17 +4,100 @@ import CitizenMobileView from './pages/CitizenMobileView';
 import AdminDashboardView from './pages/AdminDashboardView';
 import Header from './components/Header';
 
+const isFakeReport = (r) => {
+  if (!r) return true;
+  const id = String(r.id || '');
+  const userId = String(r.userId || '');
+
+  // Filter only exact synthetic demo seeds from early mock data:
+  if (id.startsWith('report-10') || id === 'report-arch-1' || id === 'srv-101' || id === 'r1' || id === 'r2' || id === 'r3' || id === 'r4') return true;
+  if (userId.startsWith('u1111111') || userId.startsWith('u2222222') || userId.startsWith('u3333333') || userId.startsWith('user-10')) return true;
+  
+  return false;
+};
+
 export default function App() {
   // 'landing' | 'citizen' | 'admin'
   const [currentView, setCurrentView] = useState('landing');
   const [currentUser, setCurrentUser] = useState(null);
 
-  const [reports, setReports] = useState([]);
-  const [officialNotices, setOfficialNotices] = useState([]);
-  const [serviceRequests, setServiceRequests] = useState([]);
-  const [archivedReports, setArchivedReports] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [polls, setPolls] = useState([]);
+  const [reports, setReports] = useState(() => {
+    const saved = localStorage.getItem('dbb_reports');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(r => !isFakeReport(r));
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [notifications, setNotifications] = useState(() => {
+    const saved = localStorage.getItem('dbb_notifications');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(n => typeof n.id === 'string' || (typeof n.id === 'number' && n.id > 1000));
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [serviceRequests, setServiceRequests] = useState(() => {
+    const saved = localStorage.getItem('dbb_service_requests');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(s => !isFakeReport(s));
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [archivedReports, setArchivedReports] = useState(() => {
+    const saved = localStorage.getItem('dbb_archived_reports');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(r => !isFakeReport(r));
+      } catch (e) {}
+    }
+    return [];
+  });
+
+  const [officialNotices, setOfficialNotices] = useState(() => {
+    const saved = localStorage.getItem('dbb_official_notices');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) {}
+    }
+    return [
+      { id: 'notice-1', departmentName: 'DBB Kültür ve Sosyal İşler Dairesi', noticeType: 'CULTURE', title: 'Güneydoğu Anadolu Gastronomi ve Mutfak Sanatları Festivali', content: 'Fiskaya Seyir Terası ve Hevsel Bahçeleri alanında yöresel lezzet sunumları, meftune ve kaburga dolması atölyeleri, el emeği kadın kermesi ve akşam dengbêj dinletileri.', districtName: 'Sur / Fiskaya', latitude: 37.9190, longitude: 40.2320 },
+      { id: 'notice-2', departmentName: 'DBB Gençlik ve Spor Hizmetleri Dairesi', noticeType: 'CULTURE', title: 'Sur Kültür Yolu & Dağkapı Meydanı Açık Hava Konser Programı', content: 'Dağkapı Meydanı açık hava sahnesinde yerel sanatçılarımızın katılımıyla kültür sanat konserleri, erbane gösterileri ve kermes alanı.', districtName: 'Sur / Dağkapı', latitude: 37.9175, longitude: 40.2185 },
+      { id: 'notice-3', departmentName: 'DBB Tarımsal Hizmetler Dairesi', noticeType: 'CULTURE', title: '75 Parkı Geleneksel Diyarbakır Karpuz Festivali & Yarışması', content: 'Kayapınar 75 Parkı amfisinde en ağır karpuz yarışması, halk oyunları şöleni, çocuk oyun parkuru ve yöresel çiftçi kermesi stantları.', districtName: 'Kayapınar', latitude: 37.9370, longitude: 40.1760 },
+      { id: 'notice-4', departmentName: 'DBB Kadın ve Aile Hizmetleri Dairesi', noticeType: 'CULTURE', title: 'Ofis Sanat Sokağı Gençlik El Emeği Kermesi ve Kitap İmzalamaları', content: 'Ofis Sanat Sokağı ve Anıtpark meydanında kadın kooperatiflerimizin ürettiği el sanatı ürünler kermesi ve yazar buluşmaları.', districtName: 'Yenişehir / Ofis', latitude: 37.9220, longitude: 40.2110 },
+      { id: 'notice-5', departmentName: 'DİSKİ Genel Müdürlüğü', noticeType: 'WATER', title: 'Kayapınar Medya Mah. Ana Boru Islahı Su Kesintisi', content: 'Medya Mahallesi ve Diclekent Bulvarı çevresindeki içme suyu vanalarında bakım yapılacaktır. 08:00 - 16:00 arası su verilemeyecektir.', districtName: 'Kayapınar', latitude: 37.9300, longitude: 40.1850 }
+    ];
+  });
+
+  const [polls, setPolls] = useState(() => {
+    const saved = localStorage.getItem('dbb_polls');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) {}
+    }
+    return [
+      { id: 1, title: "Kayapınar 75. Yıl Bulvarı Yeşil Gençlik Parkı", description: "15.000 m² alan üzerine çocuk oyun alanları, bisiklet parkuru ve yeşil amfi tiyatro projesi.", districtName: "Kayapınar", category: "PARK", estimatedBudget: "18.500.000 TL", imageUrl: "https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80", yesCount: 1420, noCount: 185, status: "ACTIVE" },
+      { id: 2, title: "Sur İçi Gazi Caddesi Yayalaştırma & Kültür Yolu", description: "Tarihi Sur bölgesinde araç trafiğinin kısıtlanması ve taş kaldırımların tarihi dokuya uygun yenilenmesi.", districtName: "Sur", category: "CULTURE", estimatedBudget: "24.000.000 TL", imageUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80", yesCount: 2180, noCount: 94, status: "ACTIVE" },
+      { id: 3, title: "Bağlar Kuruçeşme Gençlik & Spor Kompleksi", description: "Gençler için ücretsiz kapalı yüzme havuzu, halı saha ve kütüphane kompleksi yapımı.", districtName: "Bağlar", category: "YOUTHS", estimatedBudget: "32.000.000 TL", imageUrl: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80", yesCount: 1890, noCount: 120, status: "ACTIVE" }
+    ];
+  });
+
+  // Save to localStorage on state changes
+  useEffect(() => { localStorage.setItem('dbb_reports', JSON.stringify(reports)); }, [reports]);
+  useEffect(() => { localStorage.setItem('dbb_notifications', JSON.stringify(notifications)); }, [notifications]);
+  useEffect(() => { localStorage.setItem('dbb_service_requests', JSON.stringify(serviceRequests)); }, [serviceRequests]);
+  useEffect(() => { localStorage.setItem('dbb_archived_reports', JSON.stringify(archivedReports)); }, [archivedReports]);
+  useEffect(() => { localStorage.setItem('dbb_official_notices', JSON.stringify(officialNotices)); }, [officialNotices]);
+  useEffect(() => { localStorage.setItem('dbb_polls', JSON.stringify(polls)); }, [polls]);
 
   // Restore session
   useEffect(() => {
@@ -32,27 +115,24 @@ export default function App() {
     }
   }, []);
 
-  // ── Data Fetching ──
+  // ── Data Fetching from API (Never fall back to fake mock data) ──
   useEffect(() => {
     fetch('/api/polls')
       .then(r => r.json())
-      .then(d => { if (Array.isArray(d)) setPolls(d); else throw 0; })
-      .catch(() => setPolls([
-        { id: 1, title: "Kayapınar 75. Yıl Bulvarı Yeşil Gençlik Parkı", description: "15.000 m² alan üzerine çocuk oyun alanları, bisiklet parkuru ve yeşil amfi tiyatro projesi.", districtName: "Kayapınar", category: "PARK", estimatedBudget: "18.500.000 TL", imageUrl: "https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80", yesCount: 1420, noCount: 185, status: "ACTIVE" },
-        { id: 2, title: "Sur İçi Gazi Caddesi Yayalaştırma & Kültür Yolu", description: "Tarihi Sur bölgesinde araç trafiğinin kısıtlanması ve taş kaldırımların tarihi dokuya uygun yenilenmesi.", districtName: "Sur", category: "CULTURE", estimatedBudget: "24.000.000 TL", imageUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80", yesCount: 2180, noCount: 94, status: "ACTIVE" },
-        { id: 3, title: "Bağlar Kuruçeşme Gençlik & Spor Kompleksi", description: "Gençler için ücretsiz kapalı yüzme havuzu, halı saha ve kütüphane kompleksi yapımı.", districtName: "Bağlar", category: "YOUTHS", estimatedBudget: "32.000.000 TL", imageUrl: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80", yesCount: 1890, noCount: 120, status: "ACTIVE" },
-      ]));
+      .then(d => { if (Array.isArray(d) && d.length > 0) setPolls(d); })
+      .catch(() => {});
   }, []);
 
   const fetchNotifications = () => {
     fetch('/api/notifications')
       .then(r => r.json())
-      .then(d => { if (Array.isArray(d)) setNotifications(d); else throw 0; })
-      .catch(() => setNotifications([
-        { id: 1, title: "👷 [DBB Saha Ekibi] Ekip Müdahaleye Başladı", message: "'Bağlar Şeyh Şamil Mah. Asfalt Çökmesi' şikayetiniz için Fen İşleri ekiplerimiz adrese sevk edildi.", channel: "PUSH", notificationType: "STATUS_CHANGE", isRead: false, createdAt: new Date(Date.now() - 900000).toISOString() },
-        { id: 2, title: "💧 [DİSKİ Genel Müdürlüğü] Su Kesintisi Uyarısı", message: "Kayapınar Medya Mahallesindeki ana şebeke bakımı sebebiyle 14:00-18:00 saatleri arasında su kesintisi yaşanacaktır.", channel: "SMS", notificationType: "OFFICIAL_NOTICE", isRead: false, createdAt: new Date(Date.now() - 7200000).toISOString() },
-        { id: 3, title: "✅ [DBB Şikayet Çözüldü]", message: "'Sur İçi Çöp Birikintisi' bildirimi Çevre Koruma ekibimizce giderildi.", channel: "PUSH", notificationType: "RESOLVED_PROOF", isRead: true, createdAt: new Date(Date.now() - 36000000).toISOString() },
-      ]));
+      .then(d => {
+        if (Array.isArray(d)) {
+          const realNotifs = d.filter(n => typeof n.id === 'string' || (typeof n.id === 'number' && n.id > 1000));
+          setNotifications(realNotifs);
+        }
+      })
+      .catch(() => {});
   };
 
   useEffect(() => { fetchNotifications(); }, []);
@@ -60,33 +140,42 @@ export default function App() {
   useEffect(() => {
     fetch('/api/reports/active')
       .then(r => r.json())
-      .then(d => setReports(d))
-      .catch(() => setReports([
-        { id: 'report-101', userId: 'user-101', publicDisplayName: 'A.Y.', categoryCode: 'ROAD_DAMAGE', categoryName: 'Yol / Kaldırım', departmentName: 'Fen İşleri', title: 'Bağlar Şeyh Şamil Mah. Asfalt Çökmesi', description: 'Caddeden geçen ağır araçlar nedeniyle derin asfalt çökmesi oluştu.', latitude: 37.9152, longitude: 40.2014, addressText: 'Şeyh Şamil Mah. Cengiz Topel Cad., Bağlar / Diyarbakır', priority: 'HIGH', status: 'IN_PROGRESS', supportCount: 18, imageUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80', comments: [{ userDisplayName: 'M.K.', content: 'Çok tehlikeli, acil ekip lazım!' }] },
-        { id: 'report-102', userId: 'user-102', publicDisplayName: 'H.Ş.', categoryCode: 'WASTE', categoryName: 'Çevre / Çöp', departmentName: 'Çevre Koruma', title: 'Sur İçi Dabanoğlu Sokak Çöp Birikintisi', description: 'Tarihi sokağın köşesindeki konteynerler 2 gündür boşaltılmadı.', latitude: 37.9135, longitude: 40.2378, addressText: 'Dabanoğlu Sokağı, Sur / Diyarbakır', priority: 'NORMAL', status: 'ASSIGNED', supportCount: 7, imageUrl: 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80', comments: [] },
-        { id: 'report-103', userId: 'user-103', publicDisplayName: 'E.B.', categoryCode: 'WATER', categoryName: 'Su / Altyapı', departmentName: 'DİSKİ', title: 'Kayapınar Diclekent Şebeke Borusu Sızıntısı', description: 'Kaldırım kenarındaki ana vanadan yola tazyikli su akıyor.', latitude: 37.9360, longitude: 40.1780, addressText: 'Diclekent Bulvarı Medya Park Karşısı, Kayapınar / Diyarbakır', priority: 'HIGH', status: 'REVIEWING', supportCount: 12, imageUrl: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80', comments: [] },
-      ]));
+      .then(d => {
+        if (Array.isArray(d)) {
+          const apiReports = d.filter(r => !isFakeReport(r));
+          setReports(prev => {
+            const apiIds = new Set(apiReports.map(r => String(r.id)));
+            const localOnly = prev.filter(r => !apiIds.has(String(r.id)) && !isFakeReport(r));
+            return [...localOnly, ...apiReports];
+          });
+        }
+      })
+      .catch(() => {});
 
     fetch('/api/official-notices')
       .then(r => r.json())
-      .then(d => setOfficialNotices(d))
-      .catch(() => setOfficialNotices([
-        { id: 'notice-1', departmentName: 'DİSKİ Genel Müdürlüğü', noticeType: 'WATER', title: 'Kayapınar ve Sur İlçelerinde Ana Boru Islahı Kesintisi', content: 'Medya Mahallesi ve Ofis semtinde arıza bakımı nedeniyle 08:00-16:00 su kesintisi yapılacaktır.', latitude: 37.9300, longitude: 40.1850 },
-      ]));
+      .then(d => { if (Array.isArray(d) && d.length > 0) setOfficialNotices(d); })
+      .catch(() => {});
 
     fetch('/api/service-requests/all')
       .then(r => r.json())
-      .then(d => setServiceRequests(d))
-      .catch(() => setServiceRequests([
-        { id: 'srv-101', userId: 'vatandas-demo-user', categoryCode: 'ELDERLY_CARE', categoryName: '👴 Yaşlı Bakımı & Evde Destek', title: 'Sur İçi Evde Yaşlı Bakımı Talebi', description: '82 yaşındaki annem yalnız yaşamaktadır.', status: 'PLANNED', addressText: 'Dabanoğlu Mah. No:14, Sur / Diyarbakır', phone: '0532 111 2233', priority: 'URGENT', createdAt: new Date().toISOString() },
-      ]));
+      .then(d => {
+        if (Array.isArray(d)) {
+          const realRequests = d.filter(s => !isFakeReport(s));
+          setServiceRequests(realRequests);
+        }
+      })
+      .catch(() => {});
 
     fetch('/api/reports/archived')
       .then(r => r.json())
-      .then(d => setArchivedReports(d))
-      .catch(() => setArchivedReports([
-        { id: 'report-arch-1', userId: 'vatandas-demo-user', publicDisplayName: 'A.Y.', categoryCode: 'ROAD_DAMAGE', categoryName: 'Yol / Kaldırım', departmentName: 'Fen İşleri', title: 'Yenişehir Ofis Semti Sokak Aydınlatma Direği Yanmıyor', description: '5 gün önce iletilen aydınlatma arızası yasal süre içinde müdahale edilmediği için arşive alındı.', status: 'EXPIRED', addressText: 'Ofis Ekinciler Cad., Yenişehir / Diyarbakır', createdAt: new Date(Date.now() - 6 * 86400000).toISOString() },
-      ]));
+      .then(d => {
+        if (Array.isArray(d)) {
+          const realArch = d.filter(r => !isFakeReport(r));
+          setArchivedReports(realArch);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // ── Auth Helpers ──
@@ -132,32 +221,86 @@ export default function App() {
   };
 
   const handleSupportReport = (reportId) => {
-    setReports(prev => prev.map(r => r.id === reportId ? { ...r, supportCount: (r.supportCount || 0) + 1 } : r));
+    const uid = currentUser ? (currentUser.id || currentUser.publicDisplayName || 'vatandas-app-user') : 'vatandas-app-user';
+    setReports(prev => prev.map(r => {
+      if (r.id === reportId) {
+        const supportedUsers = Array.isArray(r.supportedUserIds) ? [...r.supportedUserIds] : [];
+        const userIndex = supportedUsers.indexOf(uid);
+        let newCount = r.supportCount || 0;
+        let updatedUsers = [];
+
+        if (userIndex > -1) {
+          // User already supported -> TOGGLE OFF (Vazgeç)
+          updatedUsers = supportedUsers.filter(id => id !== uid);
+          newCount = Math.max(0, newCount - 1);
+        } else {
+          // User has not supported -> TOGGLE ON (Destek Ol)
+          updatedUsers = [...supportedUsers, uid];
+          newCount = newCount + 1;
+        }
+
+        return {
+          ...r,
+          supportCount: newCount,
+          supportedUserIds: updatedUsers
+        };
+      }
+      return r;
+    }));
     fetch(`/api/reports/${reportId}/support`, { method: 'POST', headers: getAuthHeaders() }).catch(() => {});
   };
 
   const handleAddComment = (reportId, content) => {
+    if (!content || !content.trim()) return;
     const userDisplayName = currentUser ? (currentUser.publicDisplayName || 'Vatandaş A.Y.') : 'Vatandaş A.Y.';
+    const newCommentObj = {
+      id: 'comment-' + Date.now(),
+      userDisplayName,
+      content: content.trim(),
+      createdAt: new Date().toISOString()
+    };
     setReports(prev => prev.map(r => {
       if (r.id === reportId) {
-        const newComments = r.comments ? [...r.comments] : [];
-        newComments.push({ userDisplayName, content });
-        return { ...r, comments: newComments };
+        const currentComments = Array.isArray(r.comments) ? [...r.comments] : [];
+        return { ...r, comments: [...currentComments, newCommentObj] };
       }
       return r;
     }));
-    fetch(`/api/reports/${reportId}/comments`, { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ content, userDisplayName }) }).catch(() => {});
+    fetch(`/api/reports/${reportId}/comments`, { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ content: content.trim(), userDisplayName }) }).catch(() => {});
   };
 
   const handleUpdateStatus = (reportId, newStatus, beforeAfterImageUrl) => {
     const targetReport = reports.find(r => r.id === reportId);
     setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: newStatus, beforeAfterImageUrl: beforeAfterImageUrl || r.beforeAfterImageUrl } : r));
     if (newStatus === 'IN_PROGRESS') {
-      setNotifications(prev => [{ id: Date.now(), title: "👷 [DBB Saha Ekibi] Ekip Müdahaleye Başladı", message: `'${targetReport?.title || 'Şikayetiniz'}' için belediye ekibimiz adrese sevk edildi.`, channel: "PUSH", notificationType: "STATUS_CHANGE", isRead: false, createdAt: new Date().toISOString() }, ...prev]);
+      setNotifications(prev => [{ id: Date.now(), title: "👷 [DBB Saha Ekibi] Ekip Müdahaleye Başladı", message: `'${targetReport?.title || 'Sorun/Talebiniz'}' için belediye ekibimiz adrese sevk edildi.`, channel: "PUSH", notificationType: "STATUS_CHANGE", isRead: false, createdAt: new Date().toISOString() }, ...prev]);
     } else if (newStatus === 'RESOLVED') {
-      setNotifications(prev => [{ id: Date.now(), title: "✅ [DBB Şikayet Çözüldü]", message: `'${targetReport?.title || 'Şikayetiniz'}' çözüldü!`, channel: "PUSH", notificationType: "RESOLVED_PROOF", isRead: false, createdAt: new Date().toISOString() }, ...prev]);
+      setNotifications(prev => [{ id: Date.now(), title: "✅ [DBB Sorun/Talep Çözüldü]", message: `'${targetReport?.title || 'Sorun/Talebiniz'}' çözüldü!`, channel: "PUSH", notificationType: "RESOLVED_PROOF", isRead: false, createdAt: new Date().toISOString() }, ...prev]);
     }
     fetch(`/api/reports/${reportId}/status`, { method: 'PUT', headers: getAuthHeaders(), body: JSON.stringify({ status: newStatus, beforeAfterImageUrl }) }).catch(() => {});
+  };
+
+  const handleAssignDepartment = (reportId, departmentName, newStatus = 'IN_PROGRESS') => {
+    const targetReport = reports.find(r => r.id === reportId);
+    setReports(prev => prev.map(r => r.id === reportId ? {
+      ...r,
+      departmentName: departmentName,
+      status: newStatus
+    } : r));
+    setNotifications(prev => [{
+      id: Date.now(),
+      title: `🤖 [Yapay Zekâ Otonom Sevk] ${departmentName} Birimine Atandı`,
+      message: `'${targetReport?.title || 'Sorun Talebi'}' Yapay Zekâ Otonom Sınıflandırması ile ${departmentName} birimine otomatik yönlendirildi ve saha ekibi görevlendirildi.`,
+      channel: "PUSH",
+      notificationType: "STATUS_CHANGE",
+      isRead: false,
+      createdAt: new Date().toISOString()
+    }, ...prev]);
+    fetch(`/api/reports/${reportId}/status`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ departmentName, status: newStatus })
+    }).catch(() => {});
   };
 
   const handleReopenReport = (reportId, reason, reopenImageUrl) => {
@@ -278,6 +421,7 @@ export default function App() {
             serviceRequests={serviceRequests}
             archivedReports={archivedReports}
             onUpdateStatus={handleUpdateStatus}
+            onAssignDepartment={handleAssignDepartment}
             onAddNotice={handleAddNotice}
             onUpdateServiceRequestStatus={handleUpdateServiceRequestStatus}
             onRestoreReport={handleRestoreReport}

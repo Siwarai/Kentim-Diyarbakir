@@ -90,7 +90,7 @@ export default function MapScreen() {
         >
           <Flame color={isHeatmapMode ? '#fef08a' : '#ef4444'} size={18} />
           <Text style={styles.controlBtnText}>
-            {isHeatmapMode ? '🔥 Isı Haritası' : '📍 Pim Görünümü'}
+            {isHeatmapMode ? '🎭 Etkinlik Haritası' : '📌 Sorun/Talep Haritası'}
           </Text>
         </TouchableOpacity>
 

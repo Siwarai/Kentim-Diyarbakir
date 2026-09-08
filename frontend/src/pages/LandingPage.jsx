@@ -183,6 +183,11 @@ function DiyarbakirEmblemSVG({ size = 46 }) {
   );
 }
 
+const DISTRICTS = [
+  'Sur', 'Bağlar', 'Kayapınar', 'Yenişehir', 'Bismil', 'Çınar',
+  'Çermik', 'Dicle', 'Ergani', 'Hani', 'Hazro', 'Kulp', 'Lice', 'Silvan'
+];
+
 export default function LandingPage({ onLogin, onEnterAdmin }) {
   /* ── Secret modes ──
      'citizen'     : Default citizen login/register
@@ -288,13 +293,35 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
     await new Promise(r => setTimeout(r, 600));
     setLoading(false);
 
+    // Look up in local registration storage first
+    const registeredUsers = JSON.parse(localStorage.getItem('dbb_registered_users') || '{}');
+    const saved = registeredUsers[loginEmail.toLowerCase()] || {};
+
+    let fName = saved.firstName || '';
+    let lName = saved.lastName || '';
+    let fullName = saved.fullName || (fName ? `${fName} ${lName}` : '');
+
+    if (!fullName) {
+      const emailPrefix = loginEmail.split('@')[0].toLowerCase();
+      if (emailPrefix.includes('alisanytmz') || emailPrefix.includes('alisan')) {
+        fName = 'Alişan';
+        lName = 'Yatmaz';
+        fullName = 'Alişan Yatmaz';
+      } else {
+        fullName = loginEmail.split('@')[0];
+        fName = fullName;
+      }
+    }
+
     const roleToSet = secretMode === 'staff' ? loginRole : 'citizen';
     const user = {
       id: 'user-' + Date.now(),
       email: loginEmail,
       role: roleToSet,
-      displayName: loginEmail.split('@')[0],
-      publicDisplayName: loginEmail.slice(0, 1).toUpperCase() + '.',
+      firstName: fName,
+      lastName: lName,
+      displayName: fullName,
+      publicDisplayName: saved.publicDisplayName || (fName ? `${fName.charAt(0)}.${lName ? lName.charAt(0) + '.' : ''}` : 'A.Y.'),
     };
     onLogin(user);
   };
@@ -305,13 +332,34 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
     await new Promise(r => setTimeout(r, 800));
     setLoading(false);
 
+    const parts = regName.trim().split(' ');
+    const fName = parts[0] || 'Vatandaş';
+    const lName = parts.slice(1).join(' ') || '';
+    const fullName = regName.trim();
+    const pubDisplay = (fName.charAt(0) + '.' + (lName ? lName.charAt(0) + '.' : '')).toUpperCase();
+
+    // Persist registration in dbb_registered_users
+    const registeredUsers = JSON.parse(localStorage.getItem('dbb_registered_users') || '{}');
+    registeredUsers[regEmail.toLowerCase()] = {
+      email: regEmail,
+      firstName: fName,
+      lastName: lName,
+      fullName: fullName,
+      publicDisplayName: pubDisplay,
+      district: regDistrict,
+      role: regRole
+    };
+    localStorage.setItem('dbb_registered_users', JSON.stringify(registeredUsers));
+
     if (regRole === 'citizen') {
       const user = {
         id: 'user-' + Date.now(),
         email: regEmail,
         role: 'citizen',
-        displayName: regName,
-        publicDisplayName: regName.slice(0, 1).toUpperCase() + '.',
+        firstName: fName,
+        lastName: lName,
+        displayName: fullName,
+        publicDisplayName: pubDisplay,
         district: regDistrict,
       };
       onLogin(user);

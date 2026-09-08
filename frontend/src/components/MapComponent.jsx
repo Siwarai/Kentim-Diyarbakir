@@ -1,16 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import L from 'leaflet';
-import { Flame, MapPin, Truck, QrCode } from 'lucide-react';
+import { MapPin, Truck, QrCode, Navigation, Sparkles, Pin } from 'lucide-react';
 import QrVerificationModal from './QrVerificationModal';
 
 // Custom Map Marker Colors based on categories
 const createCustomIcon = (color) => {
   return L.divIcon({
     className: 'custom-map-icon',
-    html: `<div style="background-color: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 12px ${color};"></div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11]
+    html: `<div style="background-color: ${color}; width: 22px; height: 22px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 14px ${color};"></div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12]
+  });
+};
+
+const createEventIcon = (symbol, color) => {
+  return L.divIcon({
+    className: 'custom-event-icon',
+    html: `<div style="background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); color: white; width: 34px; height: 34px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 18px rgba(168, 85, 247, 0.7); display: flex; align-items: center; justify-content: center; font-size: 17px;">${symbol}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18]
   });
 };
 
@@ -24,16 +33,17 @@ const createTeamIcon = (emoji, color) => {
 };
 
 const categoryColors = {
-  ROAD_DAMAGE: '#ef4444', // Kırmızı (Yol/Trafik Hasarı - Yüksek Yoğunluk)
-  WASTE: '#10b981',      // Yeşil (Çevre/Çöp)
-  WATER: '#06b6d4',      // Açık Mavi (DİSKİ Su)
-  ZABITA: '#f59e0b',     // Turuncu (Zabıta)
-  EMERGENCY: '#dc2626',  // Koyu Kırmızı (Acil Durum)
-  NOTICE: '#a855f7'      // Mor (Resmî Duyuru)
+  ROAD_DAMAGE: '#ef4444',
+  WASTE: '#10b981',
+  WATER: '#06b6d4',
+  ZABITA: '#f59e0b',
+  EMERGENCY: '#dc2626',
+  NOTICE: '#a855f7'
 };
 
 export default function MapComponent({ reports = [], officialNotices = [], onSelectReport, selectedReportId }) {
-  const [isHeatmapMode, setIsHeatmapMode] = useState(false);
+  const [mapViewMode, setMapViewMode] = useState('reports'); // 'reports' (Sorun/Talep Haritası) | 'events' (Etkinlik Haritası) | 'traffic' (Canlı Trafik)
+  const [trafficProvider, setTrafficProvider] = useState('yandex'); // 'yandex' | 'google'
   const [fieldTeams, setFieldTeams] = useState([]);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [selectedTeamForQr, setSelectedTeamForQr] = useState(null);
@@ -66,14 +76,29 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
 
   // Diyarbakır Merkez Koordinatı
   const diyarbakirCenter = [37.9150, 40.2100];
+  const isReportsMode = mapViewMode === 'reports';
+  const isEventsMode = mapViewMode === 'events';
+  const isTrafficMode = mapViewMode === 'traffic';
+
+  // Yandex & Google Canlı Trafik Embed URL'leri
+  const yandexTrafficUrl = "https://yandex.com.tr/map-widget/v1/?ll=40.214081%2C37.917118&z=12.5&l=map%2Ctrf";
+  const googleTrafficUrl = "https://maps.google.com/maps?q=Diyarbak%C4%B1r&t=m&z=13&layer=t&output=embed";
+
+  // Resmî Belediye Etkinlikleri Listesi (Etkinlik Haritasında Görüntülenecek)
+  const municipalEvents = (officialNotices && officialNotices.length > 0) ? officialNotices : [
+    { id: 'evt-1', departmentName: 'DBB Kültür ve Sosyal İşler Dairesi', noticeType: 'CULTURE', title: 'Güneydoğu Anadolu Gastronomi ve Mutfak Sanatları Festivali', content: 'Fiskaya Seyir Terası ve Hevsel Bahçeleri alanında yöresel lezzet sunumları, meftune ve kaburga dolması atölyeleri, el emeği kadın kermesi ve akşam dengbêj dinletileri.', districtName: 'Sur / Fiskaya', latitude: 37.9190, longitude: 40.2320 },
+    { id: 'evt-2', departmentName: 'DBB Gençlik ve Spor Hizmetleri Dairesi', noticeType: 'CULTURE', title: 'Sur Kültür Yolu & Dağkapı Meydanı Açık Hava Konser Programı', content: 'Dağkapı Meydanı açık hava sahnesinde yerel sanatçılarımızın katılımıyla kültür sanat konserleri, erbane gösterileri ve kermes alanı.', districtName: 'Sur / Dağkapı', latitude: 37.9175, longitude: 40.2185 },
+    { id: 'evt-3', departmentName: 'DBB Tarımsal Hizmetler Dairesi', noticeType: 'CULTURE', title: '75 Parkı Geleneksel Diyarbakır Karpuz Festivali & Yarışması', content: 'Kayapınar 75 Parkı amfisinde en ağır karpuz yarışması, halk oyunları şöleni, çocuk oyun parkuru ve yöresel çiftçi kermesi stantları.', districtName: 'Kayapınar', latitude: 37.9370, longitude: 40.1760 },
+    { id: 'evt-4', departmentName: 'DBB Kadın ve Aile Hizmetleri Dairesi', noticeType: 'CULTURE', title: 'Ofis Sanat Sokağı Gençlik El Emeği Kermesi ve Kitap İmzalamaları', content: 'Ofis Sanat Sokağı ve Anıtpark meydanında kadın kooperatiflerimizin ürettiği el sanatı ürünler kermesi ve yazar buluşmaları.', districtName: 'Yenişehir / Ofis', latitude: 37.9220, longitude: 40.2110 },
+  ];
 
   return (
     <div style={{ width: '100%', height: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', position: 'relative' }}>
       
-      {/* HEATMAP / MARKER TOGGLE OVERLAY BUTTON */}
-      <div style={{ position: 'absolute', top: '14px', right: '14px', zIndex: 1000, display: 'flex', gap: '8px' }}>
+      {/* MAP VIEW TOGGLE OVERLAY BUTTONS */}
+      <div style={{ position: 'absolute', top: '14px', right: '14px', zIndex: 1000, display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button
-          onClick={() => setIsHeatmapMode(false)}
+          onClick={() => setMapViewMode('reports')}
           style={{
             padding: '8px 14px',
             borderRadius: '10px',
@@ -84,19 +109,19 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            background: !isHeatmapMode ? '#3b82f6' : 'rgba(15, 23, 42, 0.85)',
+            background: isReportsMode ? '#3b82f6' : 'rgba(15, 23, 42, 0.9)',
             color: 'white',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+            boxShadow: isReportsMode ? '0 0 14px rgba(59, 130, 246, 0.5)' : '0 4px 12px rgba(0,0,0,0.3)',
             backdropFilter: 'blur(8px)',
             transition: 'all 0.2s'
           }}
         >
-          <MapPin size={16} />
-          📍 Pim Görünümü
+          <Pin size={16} />
+          📌 Sorun/Talep Haritası
         </button>
 
         <button
-          onClick={() => setIsHeatmapMode(true)}
+          onClick={() => setMapViewMode('events')}
           style={{
             padding: '8px 14px',
             borderRadius: '10px',
@@ -107,65 +132,178 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            background: isHeatmapMode ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' : 'rgba(15, 23, 42, 0.85)',
+            background: isEventsMode ? 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)' : 'rgba(15, 23, 42, 0.9)',
             color: 'white',
-            boxShadow: isHeatmapMode ? '0 0 16px rgba(239, 68, 68, 0.5)' : '0 4px 12px rgba(0,0,0,0.3)',
+            boxShadow: isEventsMode ? '0 0 16px rgba(168, 85, 247, 0.6)' : '0 4px 12px rgba(0,0,0,0.3)',
             backdropFilter: 'blur(8px)',
             transition: 'all 0.2s'
           }}
         >
-          <Flame size={16} color={isHeatmapMode ? '#fef08a' : '#ef4444'} />
-          🔥 Isı Haritası (Heatmap Modu)
+          <Sparkles size={16} color={isEventsMode ? '#fef08a' : '#c084fc'} />
+          🎭 Etkinlik Haritası (Kermes, Konser, Festival)
+        </button>
+
+        <button
+          onClick={() => setMapViewMode('traffic')}
+          style={{
+            padding: '8px 14px',
+            borderRadius: '10px',
+            fontSize: '0.8rem',
+            fontWeight: '700',
+            border: 'none',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            background: isTrafficMode ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(15, 23, 42, 0.9)',
+            color: 'white',
+            boxShadow: isTrafficMode ? '0 0 16px rgba(16, 185, 129, 0.5)' : '0 4px 12px rgba(0,0,0,0.3)',
+            backdropFilter: 'blur(8px)',
+            transition: 'all 0.2s'
+          }}
+        >
+          <Truck size={16} color={isTrafficMode ? '#a7f3d0' : '#34d399'} />
+          🚦 Diyarbakır Canlı Trafik Haritası
         </button>
       </div>
 
-      <MapContainer center={diyarbakirCenter} zoom={13} style={{ width: '100%', height: '100%' }}>
-        {/* OpenStreetMap Standard Tile Layer */}
+      {/* CANLI TRAFİK SEÇENEĞİ SOL ÜST SEÇİM BUTONLARI (Sadece Trafik Modunda) */}
+      {isTrafficMode && (
+        <div style={{
+          position: 'absolute',
+          top: '14px',
+          left: '14px',
+          zIndex: 1000,
+          display: 'flex',
+          gap: '6px',
+          background: 'rgba(15, 23, 42, 0.92)',
+          backdropFilter: 'blur(8px)',
+          padding: '6px',
+          borderRadius: '12px',
+          border: '1px solid rgba(16, 185, 129, 0.3)'
+        }}>
+          <button
+            onClick={() => setTrafficProvider('yandex')}
+            style={{
+              padding: '6px 12px',
+              fontSize: '0.75rem',
+              fontWeight: '700',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: 'pointer',
+              background: trafficProvider === 'yandex' ? '#10b981' : 'transparent',
+              color: trafficProvider === 'yandex' ? '#0f172a' : '#cbd5e1',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            <Navigation size={13} />
+            🔴 Yandex Canlı Trafik Haritası
+          </button>
+          <button
+            onClick={() => setTrafficProvider('google')}
+            style={{
+              padding: '6px 12px',
+              fontSize: '0.75rem',
+              fontWeight: '700',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: 'pointer',
+              background: trafficProvider === 'google' ? '#3b82f6' : 'transparent',
+              color: trafficProvider === 'google' ? 'white' : '#cbd5e1',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            <Navigation size={13} />
+            🌐 Google Traffic Haritası
+          </button>
+        </div>
+      )}
+
+      {/* DİYARBAKIR GERÇEK ZAMANLI TRAFİK YOĞUNLUK HARİTASI (Yandex / Google Embed) */}
+      {isTrafficMode ? (
+        <iframe
+          title="Diyarbakır Canlı Trafik Yoğunluk Haritası"
+          src={trafficProvider === 'yandex' ? yandexTrafficUrl : googleTrafficUrl}
+          width="100%"
+          height="100%"
+          style={{ border: 0, borderRadius: '16px', background: '#0f172a' }}
+          allowFullScreen
+        />
+      ) : (
+        <MapContainer center={diyarbakirCenter} zoom={13} style={{ width: '100%', height: '100%' }}>
+        {/* OpenStreetMap Tile Layer */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* HEATMAP CIRCLES (Yoğunluk Haritası Katmanı) */}
-        {isHeatmapMode && reports.map((report) => {
-          if (!report.latitude || !report.longitude) return null;
-          const color = categoryColors[report.categoryCode] || '#ef4444';
-          const radius = 300 + (report.supportCount || 1) * 80;
+        {/* 🎭 ETKİNLİK HARİTASI (BELEDİYE KERMES, KONSER, FESTİVAL VE YARIŞMALARI) */}
+        {isEventsMode && municipalEvents.map((evt) => {
+          if (!evt.latitude || !evt.longitude) return null;
+
+          let symbol = '🎭';
+          const titleUpper = (evt.title || '').toUpperCase();
+          if (titleUpper.includes('GASTRONOMİ') || titleUpper.includes('MUTFAK') || titleUpper.includes('LEZZET')) {
+            symbol = '🥩';
+          } else if (titleUpper.includes('KERMES') || titleUpper.includes('EL EMEĞİ') || titleUpper.includes('PAZAR')) {
+            symbol = '🎪';
+          } else if (titleUpper.includes('KONSER') || titleUpper.includes('MÜZİK') || titleUpper.includes('DENGBÊJ')) {
+            symbol = '🎵';
+          } else if (titleUpper.includes('KARPUZ') || titleUpper.includes('YARIŞMA') || titleUpper.includes('FESTİVAL')) {
+            symbol = '🏆';
+          }
+
+          const icon = createEventIcon(symbol, '#a855f7');
 
           return (
-            <Circle
-              key={`heat-${report.id}`}
-              center={[report.latitude, report.longitude]}
-              pathOptions={{
-                color: color,
-                fillColor: color,
-                fillOpacity: 0.38,
-                weight: 2
-              }}
-              radius={radius}
-            >
-              <Popup>
-                <div style={{ padding: '6px', maxWidth: '220px' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: '800', color: color, textTransform: 'uppercase' }}>
-                    🔥 YOĞUNLUK BÖLGESİ ({report.categoryName || report.categoryCode})
+            <React.Fragment key={`evt-${evt.id}`}>
+              {/* Etkinlik Çevresi Halka Vurgusu */}
+              <Circle
+                center={[evt.latitude, evt.longitude]}
+                pathOptions={{
+                  color: '#a855f7',
+                  fillColor: '#ec4899',
+                  fillOpacity: 0.2,
+                  weight: 2
+                }}
+                radius={400}
+              />
+              <Marker
+                position={[evt.latitude, evt.longitude]}
+                icon={icon}
+              >
+                <Popup>
+                  <div style={{ padding: '8px', maxWidth: '270px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '1rem' }}>{symbol}</span>
+                      <span style={{ fontSize: '0.72rem', fontWeight: '800', color: '#c084fc', textTransform: 'uppercase' }}>
+                        BELEDİYE ETKİNLİĞİ & İLAN
+                      </span>
+                    </div>
+                    <h4 style={{ fontSize: '0.92rem', fontWeight: '700', margin: '0 0 6px 0', color: '#f8fafc', lineHeight: '1.3' }}>
+                      {evt.title}
+                    </h4>
+                    <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: '1.35', marginBottom: '8px' }}>
+                      {evt.content}
+                    </p>
+                    <div style={{ background: 'rgba(168, 85, 247, 0.12)', padding: '6px 8px', borderRadius: '6px', fontSize: '0.72rem', color: '#e9d5ff', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <div>📍 <strong>Konum:</strong> {evt.districtName || 'Sur / Fiskaya'}</div>
+                      <div>🏛️ <strong>Birim:</strong> {evt.departmentName || 'DBB Kültür Dairesi'}</div>
+                      <div>🎟️ <strong>Katılım:</strong> <span style={{ color: '#34d399', fontWeight: '700' }}>Ücretsiz (Tüm Halkımız Davetlidir)</span></div>
+                    </div>
                   </div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '700', marginTop: '4px', color: '#f8fafc' }}>
-                    {report.title}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#cbd5e1', marginTop: '4px' }}>
-                    📍 {report.addressText || 'Diyarbakır'}
-                  </div>
-                  <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '6px' }}>
-                    👍 {report.supportCount || 0} Vatandaş Desteği
-                  </div>
-                </div>
-              </Popup>
-            </Circle>
+                </Popup>
+              </Marker>
+            </React.Fragment>
           );
         })}
 
-        {/* STANDARD MARKERS (Pim Görünümü) */}
-        {!isHeatmapMode && reports.map((report) => {
+        {/* 📌 SORUN/TALEP HARİTASI (VATANDAŞ BİLDİRİM PİMLERİ) */}
+        {isReportsMode && reports.map((report) => {
           if (!report.latitude || !report.longitude) return null;
           const color = categoryColors[report.categoryCode] || '#3b82f6';
           const icon = createCustomIcon(color);
@@ -212,65 +350,8 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
           );
         })}
 
-        {/* RESMÎ BELEDİYE DUYURULARI MARKER'LARI */}
-        {officialNotices.map((notice) => {
-          if (!notice.latitude || !notice.longitude) return null;
-          
-          let noticeColor = '#a855f7';
-          let noticeIconSymbol = '📢';
-          const typeUpper = (notice.noticeType || '').toUpperCase();
-
-          if (typeUpper === 'WATER') {
-            noticeColor = '#0284c7';
-            noticeIconSymbol = '💧';
-          } else if (typeUpper === 'ROAD') {
-            noticeColor = '#f59e0b';
-            noticeIconSymbol = '🚧';
-          } else if (typeUpper === 'EMERGENCY') {
-            noticeColor = '#ef4444';
-            noticeIconSymbol = '🚨';
-          } else if (typeUpper === 'PEST') {
-            noticeColor = '#10b981';
-            noticeIconSymbol = '🧼';
-          } else if (typeUpper === 'CULTURE') {
-            noticeColor = '#a855f7';
-            noticeIconSymbol = '🎭';
-          }
-
-          const icon = createCustomIcon(noticeColor);
-
-          return (
-            <Marker
-              key={`notice-${notice.id}`}
-              position={[notice.latitude, notice.longitude]}
-              icon={icon}
-            >
-              <Popup>
-                <div style={{ padding: '6px', maxWidth: '250px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '0.75rem' }}>{noticeIconSymbol}</span>
-                    <span style={{ fontSize: '0.7rem', fontWeight: '700', color: noticeColor, textTransform: 'uppercase' }}>
-                      {notice.departmentName || 'RESMÎ DUYURU'}
-                    </span>
-                  </div>
-                  <h4 style={{ fontSize: '0.9rem', fontWeight: '600', margin: '4px 0', color: '#f8fafc' }}>
-                    {notice.title}
-                  </h4>
-                  <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: '1.3' }}>
-                    {notice.content}
-                  </p>
-                  <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '6px', display: 'flex', justifyContent: 'space-between' }}>
-                    <span>📍 {notice.districtName || 'Diyarbakır'}</span>
-                    <span>⏳ Active Notice</span>
-                  </div>
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
-
-        {/* SAHA EKİPLERİ CANLI GPS KORUMASI & ARAÇ MARKER'LARI */}
-        {!isHeatmapMode && fieldTeams.map((team) => {
+        {/* SAHA EKİPLERİ CANLI GPS ARAÇ MARKER'LARI */}
+        {isReportsMode && fieldTeams.map((team) => {
           if (!team.currentLatitude || !team.currentLongitude) return null;
           
           let emoji = '🚜';
@@ -325,6 +406,7 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
           );
         })}
       </MapContainer>
+      )}
 
       {/* QR VERIFICATION MODAL */}
       <QrVerificationModal
@@ -337,32 +419,45 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
       />
 
       {/* Map Legend */}
-      <div style={{ position: 'absolute', bottom: '16px', right: '16px', zIndex: 1000, background: 'rgba(15, 23, 42, 0.9)', backdropFilter: 'blur(8px)', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.75rem' }}>
-        <div style={{ fontWeight: '600', marginBottom: '6px', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {isHeatmapMode ? <Flame size={14} color="#ef4444" /> : <MapPin size={14} color="#3b82f6" />}
-          {isHeatmapMode ? 'Yoğunluk Sıcaklık Lejantı' : 'Harita Katmanları & Kesintiler'}
+      {!isTrafficMode && (
+        <div style={{ position: 'absolute', bottom: '16px', right: '16px', zIndex: 1000, background: 'rgba(15, 23, 42, 0.92)', backdropFilter: 'blur(8px)', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.75rem' }}>
+          <div style={{ fontWeight: '600', marginBottom: '6px', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {isEventsMode ? <Sparkles size={14} color="#c084fc" /> : <MapPin size={14} color="#3b82f6" />}
+            {isEventsMode ? '🎭 Belediye Etkinlik Lejantı' : '📌 Sorun/Talep Haritası Lejantı'}
+          </div>
+          {isEventsMode ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🥩</span> Gastronomi & Mutfak
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🎪</span> Kermes & El Emeği
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🎵</span> Açık Hava Konseri
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🏆</span> Yarışma & Festival
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }}></span> 🚗 Yol Hasarı
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#0284c7' }}></span> 💧 DİSKİ Su Arızası
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b' }}></span> 🚧 Zabıta / Esnaf
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#dc2626' }}></span> 🚨 Acil / Afet İhbarı
+              </div>
+            </div>
+          )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }}></span> 🚗 Trafik & Yol Hasarı
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#0284c7' }}></span> 💧 DİSKİ Su Kesintisi
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b' }}></span> 🚧 Yol Çalışması
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#dc2626' }}></span> 🚨 Acil Uharı / Afet
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981' }}></span> 🧼 İlaçlama Programı
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#a855f7' }}></span> 🎭 Sosyal / Etkinlik
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

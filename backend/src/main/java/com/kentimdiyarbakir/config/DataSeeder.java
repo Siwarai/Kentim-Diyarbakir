@@ -35,95 +35,7 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) throws Exception {
         if (reportRepository.count() > 0) return;
 
-        System.out.println(">>> KENTİM DİYARBAKIR: PostgreSQL Sentetik Verileri Yükleniyor...");
-
-        Optional<ReportCategory> roadCat = categoryRepository.findByCode("ROAD_DAMAGE");
-        Optional<ReportCategory> wasteCat = categoryRepository.findByCode("WASTE");
-        Optional<ReportCategory> waterCat = categoryRepository.findByCode("WATER");
-        Optional<ReportCategory> emergencyCat = categoryRepository.findByCode("EMERGENCY");
-
-        // 1. Bildirim: Bağlar Yol Asfalt Çökmesi
-        Report r1 = new Report();
-        r1.setUserId("u1111111-1111-1111-1111-111111111111");
-        r1.setPublicDisplayName("A.Y.");
-        r1.setCategoryCode("ROAD_DAMAGE");
-        r1.setCategoryName("Yol / Kaldırım");
-        roadCat.ifPresent(c -> r1.setCategoryId(c.getId()));
-        r1.setDepartmentName("Fen İşleri");
-        r1.setTitle("Bağlar Şeyh Şamil Mah. Derin Asfalt Çökmesi");
-        r1.setDescription("Caddeden geçen ağır araçlar nedeniyle yolda tehlikeli boyutta bir çökme oluştu. Araç altları çarpıyor.");
-        r1.setLatitude(37.9152);
-        r1.setLongitude(40.2014);
-        r1.setAddressText("Şeyh Şamil Mah. Cengiz Topel Cad. No:42, Bağlar / Diyarbakır");
-        r1.setPriority("HIGH");
-        r1.setStatus("IN_PROGRESS");
-        r1.setSupportCount(18);
-        r1.setImageUrl("https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80");
-        reportRepository.save(r1);
-
-        ReportComment c1 = new ReportComment();
-        c1.setReportId(r1.getId());
-        c1.setUserId("u2222222-2222-2222-2222-222222222222");
-        c1.setUserDisplayName("M.K.");
-        c1.setContent("Dün akşam az kalsın burada kaza yapıyorduk, acilen kapatılması lazım!");
-        commentRepository.save(c1);
-
-        // 2. Bildirim: Sur İçi Çöp Birikmesi
-        Report r2 = new Report();
-        r2.setUserId("u2222222-2222-2222-2222-222222222222");
-        r2.setPublicDisplayName("H.Ş.");
-        r2.setCategoryCode("WASTE");
-        r2.setCategoryName("Çevre / Çöp");
-        wasteCat.ifPresent(c -> r2.setCategoryId(c.getId()));
-        r2.setDepartmentName("Çevre Koruma");
-        r2.setTitle("Sur İçi Dabanoğlu Sokak Çöp Birikintisi");
-        r2.setDescription("Tarihi sokağın köşesindeki konteynerler 2 gündür boşaltılmadı. Koku yayılıyor.");
-        r2.setLatitude(37.9135);
-        r2.setLongitude(40.2378);
-        r2.setAddressText("Dabanoğlu Sokağı, Sur / Diyarbakır");
-        r2.setPriority("NORMAL");
-        r2.setStatus("ASSIGNED");
-        r2.setSupportCount(7);
-        r2.setImageUrl("https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80");
-        reportRepository.save(r2);
-
-        // 3. Bildirim: Kayapınar Su Borusu Patlağı (DİSKİ)
-        Report r3 = new Report();
-        r3.setUserId("u3333333-3333-3333-3333-333333333333");
-        r3.setPublicDisplayName("E.B.");
-        r3.setCategoryCode("WATER");
-        r3.setCategoryName("Su / Altyapı");
-        waterCat.ifPresent(c -> r3.setCategoryId(c.getId()));
-        r3.setDepartmentName("DİSKİ");
-        r3.setTitle("Kayapınar Diclekent Şebeke Borusu Sızıntısı");
-        r3.setDescription("Kaldırım kenarındaki ana vanadan yola tazyikli temiz su akıyor.");
-        r3.setLatitude(37.9360);
-        r3.setLongitude(40.1780);
-        r3.setAddressText("Diclekent Bulvarı Medya Park Karşısı, Kayapınar / Diyarbakır");
-        r3.setPriority("HIGH");
-        r3.setStatus("REVIEWING");
-        r3.setSupportCount(12);
-        r3.setImageUrl("https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80");
-        reportRepository.save(r3);
-
-        // 4. Bildirim: Yenişehir Acil Su Baskını Uyarısı
-        Report r4 = new Report();
-        r4.setUserId("u1111111-1111-1111-1111-111111111111");
-        r4.setPublicDisplayName("Ö.F.");
-        r4.setCategoryCode("EMERGENCY");
-        r4.setCategoryName("Acil / Afet");
-        emergencyCat.ifPresent(c -> r4.setCategoryId(c.getId()));
-        r4.setDepartmentName("İtfaiye / Afet Coordination");
-        r4.setTitle("Ofis Alt Geçidi Yağmur Suyu Birikmesi");
-        r4.setDescription("Şiddetli yağış sonrası alt geçitte su seviyesi yükseldi. Araçlar mahsur kalabilir!");
-        r4.setLatitude(37.9189);
-        r4.setLongitude(40.2185);
-        r4.setAddressText("Ofis Sanat Sokağı Girişi Alt Geçit, Yenişehir / Diyarbakır");
-        r4.setPriority("CRITICAL");
-        r4.setStatus("NEW");
-        r4.setSupportCount(31);
-        r4.setImageUrl("https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=800&q=80");
-        reportRepository.save(r4);
+        System.out.println(">>> KENTİM DİYARBAKIR: Resmî Duyurular ve Etkinlikler Yükleniyor...");
 
         // 5. Resmî Duyuru: DİSKİ Planlı Su Kesintisi
         OfficialNotice n1 = new OfficialNotice();
@@ -177,18 +89,57 @@ public class DataSeeder implements CommandLineRunner {
         n4.setLongitude(40.2050);
         noticeRepository.save(n4);
 
-        // 9. Resmî Duyuru: Kültür & Sanat Etkinliği
+        // 9. Resmî Beledi̇ye Etki̇nli̇ği̇: Güneydoğu Anadolu Gastronomi ve Mutfak Festivali (Fiskaya)
         OfficialNotice n5 = new OfficialNotice();
         n5.setDepartmentName("DBB Kültür ve Sosyal İşler Dairesi");
         n5.setNoticeType("CULTURE");
-        n5.setTitle("Diclekent Parkı Açık Hava Şehir Tiyatrosu Etkinliği");
-        n5.setContent("Büyükşehir Belediyesi Şehir Tiyatroları oyuncularımız tarafından bu cumartesi saat 20:00'de Diclekent Parkı Amfi Tiyatro alanında ücretsiz halk tiyatrosu gösterimi yapılacaktır.");
-        n5.setPriority("NORMAL");
-        n5.setDistrictName("Kayapınar");
-        n5.setAffectedRadiusMeters(400);
-        n5.setLatitude(37.9350);
-        n5.setLongitude(40.1750);
+        n5.setTitle("Güneydoğu Anadolu Gastronomi ve Mutfak Sanatları Festivali");
+        n5.setContent("Fiskaya Seyir Terası ve Hevsel Bahçeleri alanında yöresel lezzet sunumları, meftune ve kaburga dolması atölyeleri, el emeği kadın kermesi ve akşam dengbêj dinletileri. Tüm halkımız davetlidir!");
+        n5.setPriority("HIGH");
+        n5.setDistrictName("Sur / Fiskaya");
+        n5.setAffectedRadiusMeters(500);
+        n5.setLatitude(37.9190);
+        n5.setLongitude(40.2320);
         noticeRepository.save(n5);
+
+        // 10. Resmî Belediye Etkinliği: Sur Kültür Yolu Açık Hava Konserleri
+        OfficialNotice n6 = new OfficialNotice();
+        n6.setDepartmentName("DBB Gençlik ve Spor Hizmetleri Dairesi");
+        n6.setNoticeType("CULTURE");
+        n6.setTitle("Sur Kültür Yolu & Dağkapı Meydanı Açık Hava Konser Programı");
+        n6.setContent("Dağkapı Meydanı açık hava sahnesinde yerel sanatçılarımızın katılımıyla kültür sanat konserleri, erbane gösterileri ve kermes alanı kurulacaktır.");
+        n6.setPriority("NORMAL");
+        n6.setDistrictName("Sur");
+        n6.setAffectedRadiusMeters(600);
+        n6.setLatitude(37.9175);
+        n6.setLongitude(40.2185);
+        noticeRepository.save(n6);
+
+        // 11. Resmî Belediye Etkinliği: Diyarbakır Geleneksel Karpuz Festivali
+        OfficialNotice n7 = new OfficialNotice();
+        n7.setDepartmentName("DBB Tarımsal Hizmetler Dairesi");
+        n7.setNoticeType("CULTURE");
+        n7.setTitle("75 Parkı Geleneksel Diyarbakır Karpuz Festivali & Yarışması");
+        n7.setContent("Kayapınar 75 Parkı etkinlik amfisinde en ağır karpuz yarışması, halk oyunları şöleni, çocuk oyun parkuru ve yöresel çiftçi kermesi stantları.");
+        n7.setPriority("NORMAL");
+        n7.setDistrictName("Kayapınar");
+        n7.setAffectedRadiusMeters(700);
+        n7.setLatitude(37.9370);
+        n7.setLongitude(40.1760);
+        noticeRepository.save(n7);
+
+        // 12. Resmî Belediye Etkinliği: Gençlik El Emeği Kermesi & Kitap Günleri
+        OfficialNotice n8 = new OfficialNotice();
+        n8.setDepartmentName("DBB Kadın ve Aile Hizmetleri Dairesi");
+        n8.setNoticeType("CULTURE");
+        n8.setTitle("Ofis Sanat Sokağı Gençlik El Emeği Kermesi ve Kitap İmzalamaları");
+        n8.setContent("Ofis Sanat Sokağı ve Anıtpark meydanında kadın kooperatiflerimizin ürettiği el sanatı ürünler kermesi ve yazar buluşmaları gerçekleştirilmektedir.");
+        n8.setPriority("NORMAL");
+        n8.setDistrictName("Yenişehir / Ofis");
+        n8.setAffectedRadiusMeters(400);
+        n8.setLatitude(37.9220);
+        n8.setLongitude(40.2110);
+        noticeRepository.save(n8);
 
         System.out.println(">>> KENTİM DİYARBAKIR: PostgreSQL Sentetik Verileri Başarıyla Yüklendi!");
     }

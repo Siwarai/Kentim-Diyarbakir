@@ -75,9 +75,74 @@ export default function MyReportsScreen() {
         )}
       />
 
-    </View>
-  );
-}
+      {/* TIMELINE & BEFORE-AFTER MODAL */}
+      <Modal
+        visible={!!selectedReport}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setSelectedReport(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            {selectedReport && (
+              <ScrollView contentContainerStyle={{ gap: 12 }}>
+                <Text style={styles.modalHeaderTitle}>🔍 Şikayet Süreç Detayı & Kanıt</Text>
+                
+                <Text style={styles.reportDetailTitle}>{selectedReport.title}</Text>
+                <Text style={styles.reportDetailSub}>Birim: {selectedReport.departmentName}</Text>
+
+                {/* TIMELINE STEPS */}
+                <View style={styles.timelineBox}>
+                  <View style={styles.timelineItem}>
+                    <Text style={styles.timelineIcon}>🟡</Text>
+                    <View>
+                      <Text style={styles.timelineStepTitle}>1. Alındı & İncelemede</Text>
+                      <Text style={styles.timelineStepSub}>Vatandaş bildirimi sisteme düştü (07.09.2026 14:20)</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.timelineItem}>
+                    <Text style={styles.timelineIcon}>🔵</Text>
+                    <View>
+                      <Text style={styles.timelineStepTitle}>2. Saha Ekibine Atandı</Text>
+                      <Text style={styles.timelineStepSub}>Fen İşleri 01 nolu ekip sahaya yönlendirildi</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.timelineItem}>
+                    <Text style={styles.timelineIcon}>🟢</Text>
+                    <View>
+                      <Text style={styles.timelineStepTitle}>3. Müdahale Edildi & Çözüldü</Text>
+                      <Text style={styles.timelineStepSub}>Asfalt yanal dökümü yapıldı ve yol trafiğe açıldı</Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* BEFORE & AFTER PROOF PHOTOS */}
+                <Text style={styles.sectionLabel}>📸 Müdahale Öncesi & Çözüm KanıtFotoğrafı:</Text>
+                <View style={styles.photoComparisonRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.photoLabel}>Müdahale Öncesi</Text>
+                    <Image source={{ uri: selectedReport.imageUrl }} style={styles.comparisonImage} />
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.photoLabel, { color: '#34d399' }]}>Çözüm Kanıt Fotoğrafı</Text>
+                    <Image
+                      source={{ uri: selectedReport.proofImageUrl || "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80" }}
+                      style={styles.comparisonImage}
+                    />
+                  </View>
+                </View>
+
+                <TouchableOpacity style={styles.closeBtn} onPress={() => setSelectedReport(null)}>
+                  <Text style={styles.closeBtnText}>Kapat</Text>
+                </TouchableOpacity>
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
 
 const styles = StyleSheet.create({
   container: {
@@ -171,4 +236,91 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#34d399',
   },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 13, 22, 0.85)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#0f172a',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    maxHeight: '85%',
+    borderTopWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  modalHeaderTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#60a5fa',
+  },
+  reportDetailTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  reportDetailSub: {
+    fontSize: 12,
+    color: '#94a3b8',
+  },
+  timelineBox: {
+    backgroundColor: 'rgba(30, 41, 59, 0.5)',
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+    marginVertical: 4,
+  },
+  timelineItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  timelineIcon: {
+    fontSize: 14,
+  },
+  timelineStepTitle: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  timelineStepSub: {
+    fontSize: 10,
+    color: '#cbd5e1',
+    marginTop: 1,
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#cbd5e1',
+    marginTop: 6,
+  },
+  photoComparisonRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  photoLabel: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#f8fafc',
+    marginBottom: 4,
+  },
+  comparisonImage: {
+    width: '100%',
+    height: 110,
+    borderRadius: 10,
+  },
+  closeBtn: {
+    backgroundColor: '#3b82f6',
+    padding: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  closeBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
 });
+

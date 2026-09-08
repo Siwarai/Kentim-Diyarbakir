@@ -85,9 +85,74 @@ export default function PollsScreen() {
         )}
       />
 
-    </View>
-  );
-}
+      {/* VOTE CONFIRMATION MODAL */}
+      <Modal
+        visible={!!selectedPoll}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setSelectedPoll(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Vote color="#3b82f6" size={36} />
+            
+            {selectedPoll && (
+              <View style={{ alignItems: 'center', width: '100%' }}>
+                <Text style={styles.modalCardTitle}>🗳️ Oyunuzu Onaylıyor musunuz?</Text>
+                <Text style={styles.modalCardSub}>{selectedPoll.poll.title}</Text>
+
+                <View style={styles.voteSelectedBox}>
+                  <Text style={styles.voteSelectedText}>{selectedPoll.option.title}</Text>
+                </View>
+
+                <Text style={styles.voteNote}>
+                  * Her vatandaş T.C. kimlik / vatandaşlık hesabı ile her ankete 1 oy kullanabilir.
+                </Text>
+
+                <View style={styles.modalBtnRow}>
+                  <TouchableOpacity
+                    style={[styles.modalBtn, { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]}
+                    onPress={() => setSelectedPoll(null)}
+                  >
+                    <Text style={{ color: '#cbd5e1', fontWeight: 'bold' }}>İptal</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.modalBtn, { backgroundColor: '#3b82f6' }]}
+                    onPress={() => {
+                      // Mark voted
+                      setPolls(polls.map(p => p.id === selectedPoll.poll.id ? { ...p, userVotedOption: selectedPoll.option.id, totalVotes: p.totalVotes + 1 } : p));
+                      setSelectedPoll(null);
+                      setVotedSuccessModal(true);
+                    }}
+                  >
+                    <Text style={{ color: '#ffffff', fontWeight: 'bold' }}>Oyu Kullan (Kaydet)</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* VOTE SUCCESS MODAL */}
+      <Modal visible={votedSuccessModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { borderColor: '#10b981' }]}>
+            <CheckCircle color="#10b981" size={40} />
+            <Text style={[styles.modalCardTitle, { color: '#10b981' }]}>✅ OYUNUZ KAYDEDİLDİ</Text>
+            <Text style={styles.modalCardSub}>
+              Yatırım tercihiniz belediye bütçe kuruluna iletildi. Katılımınız için teşekkür ederiz!
+            </Text>
+            <TouchableOpacity
+              style={[styles.modalBtn, { backgroundColor: '#10b981', width: '100%', marginTop: 14 }]}
+              onPress={() => setVotedSuccessModal(false)}
+            >
+              <Text style={{ color: '#ffffff', fontWeight: 'bold' }}>Tamam</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
 const styles = StyleSheet.create({
   container: {

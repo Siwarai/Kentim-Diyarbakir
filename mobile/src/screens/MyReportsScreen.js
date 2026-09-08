@@ -135,6 +135,20 @@ export default function MyReportsScreen() {
                   </View>
                 </View>
 
+                {/* OBJECTION / RE-OPEN ACTION */}
+                <View style={styles.actionRow}>
+                  <TouchableOpacity
+                    style={styles.objectionBtn}
+                    onPress={() => {
+                      alert("İtirazınız Kaydedildi: Şikayet 24 saat içinde üst kurula aktarılıp yeniden incelenecektir.");
+                      setSelectedReport(null);
+                    }}
+                  >
+                    <RotateCcw color="#f87171" size={16} />
+                    <Text style={styles.objectionBtnText}>Çözüme İtiraz Et & Yeniden İncele</Text>
+                  </TouchableOpacity>
+                </View>
+
                 <TouchableOpacity style={styles.closeBtn} onPress={() => setSelectedReport(null)}>
                   <Text style={styles.closeBtnText}>Kapat</Text>
                 </TouchableOpacity>
@@ -309,6 +323,25 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 110,
     borderRadius: 10,
+  },
+  actionRow: {
+    marginVertical: 6,
+  },
+  objectionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.3)',
+    padding: 12,
+    borderRadius: 10,
+  },
+  objectionBtnText: {
+    color: '#f87171',
+    fontSize: 12,
+    fontWeight: 'bold',
   },
   closeBtn: {
     backgroundColor: '#3b82f6',

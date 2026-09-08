@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
-/* ── Diyarbakır center ── */
+/* ── Diyarbakır map center & points ── */
 const DIYARBAKIR = [37.9150, 40.2100];
 
 const DEMO_CIRCLES = [
@@ -18,138 +18,155 @@ const FEATURES = [
   {
     icon: '🗺️',
     title: 'Canlı Şehir Haritası',
-    desc: 'Diyarbakır\'ın tüm ilçelerinde aktif şikayetleri, saha ekiplerini ve resmi bildirimleri gerçek zamanlı takip edin.',
+    desc: "Diyarbakır'ın tüm ilçelerinde aktif şikayetleri, saha ekiplerini ve resmi bildirimleri gerçek zamanlı harita üzerinden takip edin.",
     color: '#3b82f6',
-    grad: 'linear-gradient(135deg, #1e3a5f 0%, #0f2240 100%)',
+    grad: 'linear-gradient(135deg, rgba(30,58,138,0.4) 0%, rgba(15,23,42,0.8) 100%)',
+    border: 'rgba(59,130,246,0.3)',
     stat: '847 Aktif Nokta',
-    img: '🏙️',
+    badge: 'HARİTA',
   },
   {
     icon: '📸',
     title: 'Fotoğraflı Şikayet Bildir',
-    desc: 'Yol hasarı, çöp birikintisi, su sızıntısı gibi sorunları fotoğraf ve konum ile bildirin. Yapay zeka otomatik kategorilendirir.',
+    desc: 'Yol çökmesi, çöp birikintisi, su sızıntısı gibi sorunları anında fotoğraflayıp iletin. Yapay zeka ilgili birime otomatik iletir.',
     color: '#10b981',
-    grad: 'linear-gradient(135deg, #064e3b 0%, #022c22 100%)',
-    stat: 'Ortalama 2.3 gün çözüm',
-    img: '📷',
+    grad: 'linear-gradient(135deg, rgba(6,78,59,0.4) 0%, rgba(15,23,42,0.8) 100%)',
+    border: 'rgba(16,185,129,0.3)',
+    stat: 'Ortalama 2.3 Gün Çözüm',
+    badge: 'YAPAY ZEKA',
   },
   {
     icon: '⏳',
-    title: 'Süreç & Durum Takibi',
-    desc: 'Şikayetinizin adım adım ilerleyişini takip edin. Ekip müdahale ettiğinde anında SMS & push bildirimi alın.',
+    title: 'Anlık Süreç Takibi',
+    desc: 'Şikayetinizin inceleme, ekibe sevk ve çözüm aşamalarını adım adım izleyin. Ekip müdahale edince anında SMS/Push bildirimi alın.',
     color: '#f59e0b',
-    grad: 'linear-gradient(135deg, #451a03 0%, #2c1000 100%)',
-    stat: '%94 Memnuniyet Oranı',
-    img: '✅',
+    grad: 'linear-gradient(135deg, rgba(120,53,15,0.4) 0%, rgba(15,23,42,0.8) 100%)',
+    border: 'rgba(245,158,11,0.3)',
+    stat: '%94 Memnuniyet',
+    badge: 'CANLI BİLDİRİM',
   },
   {
     icon: '🗳️',
     title: 'Katılımcı Bütçe & Anketler',
-    desc: 'Şehrinizin geleceğine oy verin. Hangi projenin hayata geçeceğini siz belirleyin.',
+    desc: "Şehrinizin geleceğinde söz sahibi olun. Mahallenize yapılacak park, kütüphane ve yol projelerine oylama ile yön verin.",
     color: '#a855f7',
-    grad: 'linear-gradient(135deg, #3b0764 0%, #200040 100%)',
-    stat: '94.000 Kayıtlı Vatandaş',
-    img: '🏛️',
+    grad: 'linear-gradient(135deg, rgba(88,28,135,0.4) 0%, rgba(15,23,42,0.8) 100%)',
+    border: 'rgba(168,85,247,0.3)',
+    stat: '94.000+ Seçmen Vatandaş',
+    badge: 'DEMOKRASİ',
   },
   {
     icon: '🤍',
-    title: 'Sosyal Yardım Başvurusu',
-    desc: 'Gıda, yaşlı bakımı, engelli desteği gibi hassas başvuruları gizlilik içinde yapın. Bilgileriniz korunur.',
-    color: '#f43f5e',
-    grad: 'linear-gradient(135deg, #4c0519 0%, #2d000e 100%)',
-    stat: '1.200+ Aktif Başvuru',
-    img: '🫶',
+    title: 'Sosyal Yardım Hizmetleri',
+    desc: 'Gıda yardımı, evde yaşlı bakımı ve medikal destek taleplerinizi kişisel verileriniz tam koruma altındayken kolayca iletin.',
+    color: '#ec4899',
+    grad: 'linear-gradient(135deg, rgba(131,24,67,0.4) 0%, rgba(15,23,42,0.8) 100%)',
+    border: 'rgba(236,72,153,0.3)',
+    stat: '1.200+ Aktif Bakım',
+    badge: 'SOSYAL DESTEK',
   },
   {
-    icon: '🔔',
-    title: 'Resmi Duyurular',
-    desc: 'DİSKİ su kesintileri, AKOM afet uyarıları ve belediye duyurularını SMS & push ile anında alın.',
-    color: '#0ea5e9',
-    grad: 'linear-gradient(135deg, #0c4a6e 0%, #052942 100%)',
-    stat: '7/24 Anlık Bildirim',
-    img: '📢',
+    icon: '📢',
+    title: 'Resmi Duyuru & Afet Uyarıları',
+    desc: 'DİSKİ planlı su kesintileri, ulaşım güncellemeleri ve AKOM anlık afet uyarılarını doğrudan telefonunuza alın.',
+    color: '#06b6d4',
+    grad: 'linear-gradient(135deg, rgba(22,78,99,0.4) 0%, rgba(15,23,42,0.8) 100%)',
+    border: 'rgba(6,182,212,0.3)',
+    stat: '7/24 Kesintisiz',
+    badge: 'RESMİ BİLDİRİM',
   },
 ];
 
-/* ─────────────────────────────────────────────────────────── */
+const DISTRICTS = [
+  'Sur', 'Bağlar', 'Kayapınar', 'Yenişehir', 'Bismil', 'Çınar',
+  'Çermik', 'Dicle', 'Ergani', 'Hani', 'Hazro', 'Kulp', 'Lice', 'Silvan'
+];
 
 export default function LandingPage({ onLogin, onEnterAdmin }) {
-  /* ── Secret tap ── */
-  const [tapCount, setTapCount]       = useState(0);
-  const [secretMode, setSecretMode]   = useState('citizen'); // 'citizen' | 'staff' | 'adminPrompt'
-  const tapTimer                       = useRef(null);
-  const [ripple, setRipple]           = useState(false);
+  /* ── Secret modes ──
+     'citizen'     : Default citizen login/register
+     'staff'       : Personnel / Manager mode (unlocked via Logo tap)
+     'adminPrompt' : Admin hidden login form (unlocked via Footer Secret tap)
+  */
+  const [secretMode, setSecretMode] = useState('citizen');
 
-  /* ── Admin hidden login ── */
-  const [adminEmail, setAdminEmail]       = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [adminError, setAdminError]       = useState('');
-  const [adminLoading, setAdminLoading]   = useState(false);
+  /* ── Secret Tap Zone 1: Logo/Title (5 taps in 5s -> Staff mode) ── */
+  const logoTapCount = useRef(0);
+  const logoTapTimer = useRef(null);
 
-  /* ── Panel ── */
-  const [panelMode, setPanelMode]     = useState('login'); // 'login' | 'register'
-  const [loginEmail, setLoginEmail]   = useState('');
-  const [loginPass, setLoginPass]     = useState('');
-  const [loginRole, setLoginRole]     = useState('citizen');
+  /* ── Secret Tap Zone 2: Footer Secret (5 taps in 5s -> Admin mode) ── */
+  const adminTapCount = useRef(0);
+  const adminTapTimer = useRef(null);
 
-  /* ── Register ── */
-  const [regName, setRegName]         = useState('');
-  const [regEmail, setRegEmail]       = useState('');
-  const [regPass, setRegPass]         = useState('');
-  const [regPhone, setRegPhone]       = useState('');
-  const [regRole, setRegRole]         = useState('citizen');
-  const [regDistrict, setRegDistrict] = useState('Bağlar');
+  /* ── Silent Logo Tap Handler (Zero visual feedback) ── */
+  const handleLogoTap = useCallback(() => {
+    logoTapCount.current += 1;
+    if (logoTapTimer.current) clearTimeout(logoTapTimer.current);
 
-  /* ── UI ── */
-  const [loading, setLoading]         = useState(false);
-  const [tapMsg, setTapMsg]           = useState(null);
-  const [regSuccess, setRegSuccess]   = useState(null);
-
-  /* ── Parallax hover on feature cards ── */
-  const [hoveredCard, setHoveredCard] = useState(null);
-
-  const DISTRICTS = ['Sur','Bağlar','Kayapınar','Yenişehir','Bismil','Çınar','Çermik','Dicle','Ergani','Hani','Hazro','Kulp','Lice','Silvan'];
-  const STAFF_ROLES = [
-    { key: 'personnel', icon: '👷', label: 'Personel', desc: 'Yönetici onayı gerekli', color: '#10b981' },
-    { key: 'manager',   icon: '🏛️', label: 'Yönetici', desc: 'Admin onayı gerekli',   color: '#f59e0b' },
-  ];
-
-  /* ────────── Secret tap ────────── */
-  const handleTitleTap = useCallback(() => {
-    setRipple(true);
-    setTimeout(() => setRipple(false), 600);
-
-    const next = tapCount + 1;
-    setTapCount(next);
-    if (tapTimer.current) clearTimeout(tapTimer.current);
-
-    if (next >= 5) {
-      setTapCount(0);
-      setSecretMode('adminPrompt');
-      setTapMsg({ ok: true, text: '🔐 Sistem yöneticisi girişi aktif edildi.' });
+    if (logoTapCount.current >= 5) {
+      logoTapCount.current = 0;
+      setSecretMode('staff');
       return;
     }
-    if (next >= 3) {
-      setSecretMode('staff');
-      setTapMsg({ ok: true, text: `🔓 Yetkili giriş modu aktif (${next}/5 tıklama)` });
-    } else {
-      setTapMsg({ ok: true, text: `KENTİM DİYARBAKIR (${next}/5)` });
-    }
-    tapTimer.current = setTimeout(() => {
-      setTapCount(0);
-      setTapMsg(null);
-    }, 5000);
-  }, [tapCount]);
 
-  /* ────────── Admin hidden login ────────── */
-  const handleAdminLogin = async (e) => {
+    logoTapTimer.current = setTimeout(() => {
+      logoTapCount.current = 0;
+    }, 5000);
+  }, []);
+
+  /* ── Silent Footer Secret Tap Handler (Zero visual feedback) ── */
+  const handleFooterSecretTap = useCallback(() => {
+    adminTapCount.current += 1;
+    if (adminTapTimer.current) clearTimeout(adminTapTimer.current);
+
+    if (adminTapCount.current >= 5) {
+      adminTapCount.current = 0;
+      setSecretMode('adminPrompt');
+      return;
+    }
+
+    adminTapTimer.current = setTimeout(() => {
+      adminTapCount.current = 0;
+    }, 5000);
+  }, []);
+
+  /* ── Form States ── */
+  const [panelMode, setPanelMode] = useState('login'); // 'login' | 'register'
+  
+  // Login
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPass, setLoginPass] = useState('');
+  const [loginRole, setLoginRole] = useState('citizen');
+
+  // Register
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPass, setRegPass] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regRole, setRegRole] = useState('citizen');
+  const [regDistrict, setRegDistrict] = useState('Bağlar');
+
+  // Admin Hidden Login
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [adminLoading, setAdminLoading] = useState(false);
+
+  // UI state
+  const [loading, setLoading] = useState(false);
+  const [regSuccess, setRegSuccess] = useState(null);
+  const [hoveredCard, setHoveredCard] = useState(null);
+
+  /* ────────── Handlers ────────── */
+
+  const handleAdminSubmit = async (e) => {
     e.preventDefault();
     setAdminError('');
     setAdminLoading(true);
-    await new Promise(r => setTimeout(r, 700));
+    await new Promise(r => setTimeout(r, 600));
     setAdminLoading(false);
 
-    if (adminEmail === 'admin@gmail.com' && adminPassword === '123456') {
+    if (adminEmail.trim() === 'admin@gmail.com' && adminPassword === '123456') {
       const adminUser = {
         id: 'admin-superuser-1',
         email: 'admin@gmail.com',
@@ -157,59 +174,61 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
         displayName: 'Sistem Yöneticisi',
         publicDisplayName: 'Admin',
       };
-      // Save to localStorage (simulates DB session)
       localStorage.setItem('userObj', JSON.stringify(adminUser));
       onEnterAdmin(adminUser);
     } else {
-      setAdminError('❌ E-posta veya şifre hatalı.');
+      setAdminError('❌ Yetkisiz giriş! E-posta veya şifre hatalı.');
     }
   };
 
-  /* ────────── Normal login ────────── */
-  const handleLogin = async (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    await new Promise(r => setTimeout(r, 700));
+    await new Promise(r => setTimeout(r, 600));
     setLoading(false);
+
+    const roleToSet = secretMode === 'staff' ? loginRole : 'citizen';
     const user = {
       id: 'user-' + Date.now(),
       email: loginEmail,
-      role: secretMode === 'staff' ? loginRole : 'citizen',
+      role: roleToSet,
       displayName: loginEmail.split('@')[0],
-      publicDisplayName: loginEmail.slice(0,1).toUpperCase() + '.',
+      publicDisplayName: loginEmail.slice(0, 1).toUpperCase() + '.',
     };
     onLogin(user);
   };
 
-  /* ────────── Register ────────── */
-  const handleRegister = async (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    await new Promise(r => setTimeout(r, 900));
+    await new Promise(r => setTimeout(r, 800));
     setLoading(false);
+
     if (regRole === 'citizen') {
       const user = {
         id: 'user-' + Date.now(),
         email: regEmail,
         role: 'citizen',
         displayName: regName,
-        publicDisplayName: regName.slice(0,1).toUpperCase() + '.',
+        publicDisplayName: regName.slice(0, 1).toUpperCase() + '.',
         district: regDistrict,
       };
       onLogin(user);
     } else if (regRole === 'personnel') {
-      setRegSuccess('⏳ Personel kaydınız alındı. Yönetici onayı sonrası e-posta ile bildirileceksiniz.');
+      setRegSuccess('⏳ Personel kaydınız oluşturuldu. Yönetici onayının ardından hesabınız aktifleştirilecektir.');
     } else {
-      setRegSuccess('🏛️ Yönetici kaydınız alındı. Admin onayı sonrası e-posta ile bildirileceksiniz.');
+      setRegSuccess('🏛️ Yönetici kaydınız oluşturuldu. Sistem yöneticisi onayının ardından erişim verilecektir.');
     }
   };
 
   return (
-    <div style={s.page}>
-      {/* ══════════════════ HERO SECTION ══════════════════ */}
-      <section style={s.hero}>
-        {/* Full-screen real map */}
-        <div style={s.mapWrap}>
+    <div style={styles.pageContainer}>
+
+      {/* ════════════════════ HERO SECTION ════════════════════ */}
+      <section style={styles.heroSection}>
+        
+        {/* Real Live Diyarbakır Map Background */}
+        <div style={styles.mapContainer}>
           <MapContainer
             center={DIYARBAKIR}
             zoom={13}
@@ -220,194 +239,333 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
             attributionControl={false}
             style={{ width: '100%', height: '100%' }}
           >
-            {/* OpenStreetMap — ücretsiz, API key yok */}
-            <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {DEMO_CIRCLES.map((c, i) => (
               <Circle
                 key={i}
                 center={c.pos}
                 radius={c.r}
-                pathOptions={{ color: c.color, fillColor: c.color, fillOpacity: 0.3, weight: 2 }}
+                pathOptions={{ color: c.color, fillColor: c.color, fillOpacity: 0.35, weight: 2.5 }}
               />
             ))}
           </MapContainer>
-          {/* Dark cinematic overlay */}
-          <div style={s.mapOverlay} />
+
+          {/* Dynamic dark gradient glass overlay */}
+          <div style={styles.mapGlassOverlay} />
         </div>
 
-        {/* ── Centered content ── */}
-        <div style={s.heroContent}>
-          {/* Logo + Title (secret tap) */}
-          <div style={s.logoRow} id="landing-title" onClick={handleTitleTap}>
-            <div style={{ ...s.logoRing, ...(ripple ? s.logoRingPulse : {}) }} />
-            <div style={s.logoCircle}>
-              <img
-                src="https://upload.wikimedia.org/wikipedia/tr/thumb/7/71/Diyarbak%C4%B1r_B%C3%BCy%C3%BCk%C5%9Fehir_Belediyesi_armas%C4%B1.svg/200px-Diyarbak%C4%B1r_B%C3%BCy%C3%BCk%C5%9Fehir_Belediyesi_armas%C4%B1.svg.png"
-                alt="DBB"
-                style={s.logoImg}
-                onError={e => { e.target.style.display='none'; }}
-              />
+        {/* Ambient lighting glows */}
+        <div style={styles.glowOrbTopLeft} />
+        <div style={styles.glowOrbBottomRight} />
+
+        {/* Hero Interactive Content */}
+        <div style={styles.heroContent}>
+          
+          {/* Logo & Title Zone (Zone 1: Silent 5 Taps for Staff mode) */}
+          <div
+            id="logo-title-zone"
+            style={styles.logoHeader}
+            onClick={handleLogoTap}
+            title=""
+          >
+            <div style={styles.logoBadgeContainer}>
+              <div style={styles.logoGlowRing} />
+              <div style={styles.logoCircle}>
+                <img
+                  src="https://upload.wikimedia.org/wikipedia/tr/thumb/7/71/Diyarbak%C4%B1r_B%C3%BCy%C3%BCk%C5%9Fehir_Belediyesi_armas%C4%B1.svg/200px-Diyarbak%C4%B1r_B%C3%BCy%C3%BCk%C5%9Fehir_Belediyesi_armas%C4%B1.svg.png"
+                  alt="DBB Logo"
+                  style={styles.logoImage}
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+              </div>
             </div>
-            <div>
-              <div style={s.titleMain}>KENTİM DİYARBAKIR</div>
-              <div style={s.titleSub}>Akıllı Kent Vatandaş Platformu</div>
+
+            <div style={styles.headerTextGroup}>
+              <div style={styles.mainTitle}>KENTİM DİYARBAKIR</div>
+              <div style={styles.subTitle}>Diyarbakır Büyükşehir Belediyesi • Akıllı Kent Platformu</div>
             </div>
           </div>
 
-          {/* Tap message */}
-          {tapMsg && (
-            <div style={s.tapMsg}>
-              {tapMsg.text}
-            </div>
-          )}
+          {/* Glass Login/Register Card */}
+          <div style={styles.authCard}>
 
-          {/* ── Glass Card ── */}
-          <div style={s.card}>
-
-            {/* ── ADMIN HIDDEN LOGIN ── */}
+            {/* ── ADMIN HIDDEN LOGIN FORM ── */}
             {secretMode === 'adminPrompt' ? (
-              <form onSubmit={handleAdminLogin} style={s.form}>
-                <div style={s.adminBadge}>🔐 Sistem Yöneticisi Girişi</div>
-                <p style={s.formDesc}>Bu alan yetkisiz kişilerce kullanılamaz.</p>
+              <form onSubmit={handleAdminSubmit} style={styles.formContainer}>
+                <div style={styles.adminHeaderBanner}>
+                  <span style={{ fontSize: '20px' }}>🔐</span>
+                  <div>
+                    <div style={styles.adminBannerTitle}>Sistem Yöneticisi Paneli</div>
+                    <div style={styles.adminBannerSub}>Yalnızca yetkili yönetici erişimi</div>
+                  </div>
+                </div>
 
-                <div style={s.fg}>
-                  <label style={s.label}>Admin E-posta</label>
+                <div style={styles.fieldGroup}>
+                  <label style={styles.inputLabel}>Admin E-posta</label>
                   <input
                     id="admin-email"
                     type="email"
                     value={adminEmail}
-                    onChange={e => setAdminEmail(e.target.value)}
+                    onChange={(e) => setAdminEmail(e.target.value)}
                     placeholder="admin@gmail.com"
                     required
-                    style={s.input}
+                    style={styles.inputField}
                   />
                 </div>
-                <div style={s.fg}>
-                  <label style={s.label}>Şifre</label>
+
+                <div style={styles.fieldGroup}>
+                  <label style={styles.inputLabel}>Şifre</label>
                   <input
                     id="admin-password"
                     type="password"
                     value={adminPassword}
-                    onChange={e => setAdminPassword(e.target.value)}
-                    placeholder="••••••"
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="••••••••"
                     required
-                    style={s.input}
+                    style={styles.inputField}
                   />
                 </div>
 
-                {adminError && <div style={s.errorBox}>{adminError}</div>}
+                {adminError && <div style={styles.errorAlert}>{adminError}</div>}
 
-                <button id="btn-admin-login" type="submit" disabled={adminLoading} style={{ ...s.btn, background: 'linear-gradient(135deg,#7c3aed,#4c1d95)' }}>
-                  {adminLoading ? <span style={s.spinner}/> : '🔐 Admin Girişi'}
+                <button
+                  id="btn-admin-login"
+                  type="submit"
+                  disabled={adminLoading}
+                  style={styles.adminSubmitBtn}
+                >
+                  {adminLoading ? <span style={styles.spinnerIcon} /> : '🔐 Yönetici Girişi Yap'}
                 </button>
-                <p style={s.back} onClick={() => { setSecretMode('citizen'); setTapMsg(null); setTapCount(0); }}>
-                  ← Vatandaş girişine dön
+
+                <p
+                  style={styles.backLink}
+                  onClick={() => { setSecretMode('citizen'); setAdminError(''); }}
+                >
+                  ← Vatandaş moduna geri dön
                 </p>
               </form>
             ) : (
               <>
-                {/* ── Tabs ── */}
-                <div style={s.tabs}>
-                  <button id="tab-login" style={{ ...s.tab, ...(panelMode==='login' ? s.tabA : {}) }} onClick={() => { setPanelMode('login'); setRegSuccess(null); }}>Giriş Yap</button>
-                  <button id="tab-register" style={{ ...s.tab, ...(panelMode==='register' ? s.tabA : {}) }} onClick={() => { setPanelMode('register'); setRegSuccess(null); }}>Üye Ol</button>
+                {/* ── Tabs (Giriş Yap / Üye Ol) ── */}
+                <div style={styles.tabHeader}>
+                  <button
+                    id="tab-login"
+                    style={{
+                      ...styles.tabButton,
+                      ...(panelMode === 'login' ? styles.tabButtonActive : {})
+                    }}
+                    onClick={() => { setPanelMode('login'); setRegSuccess(null); }}
+                  >
+                    Giriş Yap
+                  </button>
+                  <button
+                    id="tab-register"
+                    style={{
+                      ...styles.tabButton,
+                      ...(panelMode === 'register' ? styles.tabButtonActive : {})
+                    }}
+                    onClick={() => { setPanelMode('register'); setRegSuccess(null); }}
+                  >
+                    Üye Ol
+                  </button>
                 </div>
 
-                {/* ── Staff role selector (3-tap mode) ── */}
+                {/* ── Unlocked Staff Role Indicator (if secretMode === 'staff') ── */}
                 {secretMode === 'staff' && (
-                  <div style={s.staffBanner}>
-                    🔓 Yetkili personel girişi aktif. Rol seçin:
-                    <div style={{ display:'flex', gap:'8px', marginTop:'8px' }}>
-                      {STAFF_ROLES.map(r => (
-                        <button
-                          key={r.key}
-                          type="button"
-                          id={`staff-role-${r.key}`}
-                          style={{ ...s.roleBtn, ...(loginRole===r.key ? { borderColor: r.color, background:`${r.color}22` } : {}) }}
-                          onClick={() => { setLoginRole(r.key); setRegRole(r.key); }}
-                        >
-                          <span>{r.icon}</span>
-                          <span style={s.roleLbl}>{r.label}</span>
-                          <span style={s.roleDesc}>{r.desc}</span>
-                        </button>
-                      ))}
+                  <div style={styles.staffUnlockedNotice}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', marginBottom: '8px' }}>
+                      <span>🔓</span> Yetkili Kurumsal Giriş Modu
+                    </div>
+                    <div style={styles.roleSelectorGrid}>
+                      <button
+                        type="button"
+                        id="role-personnel"
+                        style={{
+                          ...styles.roleChip,
+                          ...(loginRole === 'personnel' ? styles.roleChipActive : {})
+                        }}
+                        onClick={() => { setLoginRole('personnel'); setRegRole('personnel'); }}
+                      >
+                        <span>👷</span>
+                        <div style={{ textAlign: 'left' }}>
+                          <div style={{ fontSize: '12px', fontWeight: '700' }}>Saha Personeli</div>
+                          <div style={{ fontSize: '10px', opacity: 0.7 }}>Yönetici Onaylı</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        id="role-manager"
+                        style={{
+                          ...styles.roleChip,
+                          ...(loginRole === 'manager' ? styles.roleChipActive : {})
+                        }}
+                        onClick={() => { setLoginRole('manager'); setRegRole('manager'); }}
+                      >
+                        <span>🏛️</span>
+                        <div style={{ textAlign: 'left' }}>
+                          <div style={{ fontSize: '12px', fontWeight: '700' }}>Birim Yöneticisi</div>
+                          <div style={{ fontSize: '10px', opacity: 0.7 }}>Admin Onaylı</div>
+                        </div>
+                      </button>
                     </div>
                   </div>
                 )}
 
-                {/* ── LOGIN ── */}
+                {/* ── LOGIN FORM ── */}
                 {panelMode === 'login' && (
-                  <form onSubmit={handleLogin} style={s.form}>
-                    <p style={s.formDesc}>Diyarbakır şehrine hoş geldiniz.</p>
-                    <div style={s.fg}>
-                      <label style={s.label}>E-posta Adresi</label>
-                      <input id="login-email" type="email" value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} placeholder="ornek@email.com" required style={s.input}/>
+                  <form onSubmit={handleLoginSubmit} style={styles.formContainer}>
+                    <div style={styles.formGreeting}>
+                      {"Diyarbakır'ın dijital hizmetlerine hızlıca erişin."}
                     </div>
-                    <div style={s.fg}>
-                      <label style={s.label}>Şifre</label>
-                      <input id="login-password" type="password" value={loginPass} onChange={e=>setLoginPass(e.target.value)} placeholder="••••••••" required style={s.input}/>
+
+                    <div style={styles.fieldGroup}>
+                      <label style={styles.inputLabel}>E-posta Adresi</label>
+                      <input
+                        id="login-email"
+                        type="email"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        placeholder="ornek@email.com"
+                        required
+                        style={styles.inputField}
+                      />
                     </div>
-                    <button id="btn-login" type="submit" disabled={loading} style={s.btn}>
-                      {loading ? <span style={s.spinner}/> : '🏙️ Giriş Yap'}
+
+                    <div style={styles.fieldGroup}>
+                      <label style={styles.inputLabel}>Şifre</label>
+                      <input
+                        id="login-password"
+                        type="password"
+                        value={loginPass}
+                        onChange={(e) => setLoginPass(e.target.value)}
+                        placeholder="••••••••"
+                        required
+                        style={styles.inputField}
+                      />
+                    </div>
+
+                    <button
+                      id="btn-login"
+                      type="submit"
+                      disabled={loading}
+                      style={styles.primarySubmitBtn}
+                    >
+                      {loading ? <span style={styles.spinnerIcon} /> : '🏙️ Uygulamaya Giriş Yap'}
                     </button>
-                    <p style={s.switchHint}>Hesabın yok mu? <span style={s.link} onClick={()=>setPanelMode('register')}>Üye Ol</span></p>
+
+                    <p style={styles.switchPrompt}>
+                      Hesabınız yok mu?{' '}
+                      <span
+                        style={styles.switchLink}
+                        onClick={() => setPanelMode('register')}
+                      >
+                        Hemen Üye Olun
+                      </span>
+                    </p>
                   </form>
                 )}
 
-                {/* ── REGISTER ── */}
+                {/* ── REGISTER FORM ── */}
                 {panelMode === 'register' && (
-                  <form onSubmit={handleRegister} style={s.form}>
+                  <form onSubmit={handleRegisterSubmit} style={styles.formContainer}>
                     {regSuccess ? (
-                      <div style={s.successBox}>{regSuccess}</div>
+                      <div style={styles.successAlert}>{regSuccess}</div>
                     ) : (
                       <>
-                        <div style={s.regRoleGrid}>
-                          <button type="button" id="reg-role-citizen" style={{ ...s.regRoleBtn, ...(regRole==='citizen' ? { borderColor:'#3b82f6', background:'#3b82f622' } : {}) }} onClick={()=>setRegRole('citizen')}>
-                            <span>👤</span><span style={s.roleLbl}>Vatandaş</span><span style={s.roleDesc}>Anlık kayıt</span>
-                          </button>
-                          {secretMode === 'staff' && STAFF_ROLES.map(r => (
-                            <button key={r.key} type="button" id={`reg-role-${r.key}`} style={{ ...s.regRoleBtn, ...(regRole===r.key ? { borderColor:r.color, background:`${r.color}22` } : {}) }} onClick={()=>setRegRole(r.key)}>
-                              <span>{r.icon}</span><span style={s.roleLbl}>{r.label}</span><span style={s.roleDesc}>{r.desc}</span>
-                            </button>
-                          ))}
+                        <div style={styles.fieldGroup}>
+                          <label style={styles.inputLabel}>Ad Soyad</label>
+                          <input
+                            id="reg-name"
+                            type="text"
+                            value={regName}
+                            onChange={(e) => setRegName(e.target.value)}
+                            placeholder="Ahmet Yılmaz"
+                            required
+                            style={styles.inputField}
+                          />
                         </div>
 
-                        <div style={s.fg}>
-                          <label style={s.label}>Ad Soyad</label>
-                          <input id="reg-name" type="text" value={regName} onChange={e=>setRegName(e.target.value)} placeholder="Ahmet Yılmaz" required style={s.input}/>
+                        <div style={styles.fieldGroup}>
+                          <label style={styles.inputLabel}>E-posta</label>
+                          <input
+                            id="reg-email"
+                            type="email"
+                            value={regEmail}
+                            onChange={(e) => setRegEmail(e.target.value)}
+                            placeholder="ahmet@gmail.com"
+                            required
+                            style={styles.inputField}
+                          />
                         </div>
-                        <div style={s.fg}>
-                          <label style={s.label}>E-posta</label>
-                          <input id="reg-email" type="email" value={regEmail} onChange={e=>setRegEmail(e.target.value)} placeholder="ornek@email.com" required style={s.input}/>
-                        </div>
-                        <div style={s.row}>
-                          <div style={{ ...s.fg, flex:1 }}>
-                            <label style={s.label}>Telefon</label>
-                            <input id="reg-phone" type="tel" value={regPhone} onChange={e=>setRegPhone(e.target.value)} placeholder="05xx xxx xx xx" style={s.input}/>
+
+                        <div style={styles.multiRow}>
+                          <div style={{ ...styles.fieldGroup, flex: 1 }}>
+                            <label style={styles.inputLabel}>Telefon</label>
+                            <input
+                              id="reg-phone"
+                              type="tel"
+                              value={regPhone}
+                              onChange={(e) => setRegPhone(e.target.value)}
+                              placeholder="05xx xxx xx xx"
+                              style={styles.inputField}
+                            />
                           </div>
-                          <div style={{ ...s.fg, flex:1 }}>
-                            <label style={s.label}>İlçe</label>
-                            <select id="reg-district" value={regDistrict} onChange={e=>setRegDistrict(e.target.value)} style={s.select}>
-                              {DISTRICTS.map(d=><option key={d}>{d}</option>)}
+                          <div style={{ ...styles.fieldGroup, flex: 1 }}>
+                            <label style={styles.inputLabel}>İlçe</label>
+                            <select
+                              id="reg-district"
+                              value={regDistrict}
+                              onChange={(e) => setRegDistrict(e.target.value)}
+                              style={styles.selectField}
+                            >
+                              {DISTRICTS.map((d) => (
+                                <option key={d} value={d}>{d}</option>
+                              ))}
                             </select>
                           </div>
                         </div>
-                        <div style={s.fg}>
-                          <label style={s.label}>Şifre</label>
-                          <input id="reg-pass" type="password" value={regPass} onChange={e=>setRegPass(e.target.value)} placeholder="En az 8 karakter" required minLength={8} style={s.input}/>
+
+                        <div style={styles.fieldGroup}>
+                          <label style={styles.inputLabel}>Şifre</label>
+                          <input
+                            id="reg-pass"
+                            type="password"
+                            value={regPass}
+                            onChange={(e) => setRegPass(e.target.value)}
+                            placeholder="En az 8 karakter"
+                            required
+                            minLength={8}
+                            style={styles.inputField}
+                          />
                         </div>
 
                         {regRole !== 'citizen' && (
-                          <div style={s.approvalNote}>
-                            {regRole==='personnel' ? '⏳ Personel kaydınız yönetici onayına gönderilecektir.' : '🏛️ Yönetici kaydınız admin onayına gönderilecektir.'}
+                          <div style={styles.approvalInfoBadge}>
+                            {regRole === 'personnel'
+                              ? '⏳ Kaydınız kurum yöneticisinin onayına sunulacaktır.'
+                              : '🏛️ Kaydınız sistem yöneticisinin onayına sunulacaktır.'}
                           </div>
                         )}
 
-                        <button id="btn-register" type="submit" disabled={loading} style={{ ...s.btn, background:'linear-gradient(135deg,#059669,#065f46)' }}>
-                          {loading ? <span style={s.spinner}/> : '✨ Üye Ol'}
+                        <button
+                          id="btn-register"
+                          type="submit"
+                          disabled={loading}
+                          style={styles.secondarySubmitBtn}
+                        >
+                          {loading ? <span style={styles.spinnerIcon} /> : '✨ Kaydımı Tamamla'}
                         </button>
-                        <p style={s.switchHint}>Zaten üyesin? <span style={s.link} onClick={()=>setPanelMode('login')}>Giriş Yap</span></p>
+
+                        <p style={styles.switchPrompt}>
+                          Zaten hesabınız var mı?{' '}
+                          <span
+                            style={styles.switchLink}
+                            onClick={() => setPanelMode('login')}
+                          >
+                            Giriş Yapın
+                          </span>
+                        </p>
                       </>
                     )}
                   </form>
@@ -416,409 +574,829 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
             )}
           </div>
 
-          {/* Stats strip */}
-          <div style={s.stats}>
-            {[['📍','847','Aktif Şikayet'],['✅','12.4K','Çözülen'],['👥','94K','Vatandaş'],['⚡','2.3 gün','Ort. Çözüm']].map(([ic,v,l],i)=>(
-              <div key={i} style={s.statItem}>
-                <span style={{fontSize:'18px'}}>{ic}</span>
-                <span style={s.statVal}>{v}</span>
-                <span style={s.statLbl}>{l}</span>
+          {/* Quick Metrics Bar */}
+          <div style={styles.metricsBar}>
+            {[
+              { icon: '📍', val: '847', label: 'Aktif Bildirim' },
+              { icon: '✅', val: '12.4K', label: 'Çözülen Şikayet' },
+              { icon: '👥', val: '94K+', label: 'Kayıtlı Hemşehri' },
+              { icon: '⚡', val: '2.3 gün', label: 'Ort. Çözüm Süresi' }
+            ].map((m, idx) => (
+              <div key={idx} style={styles.metricCard}>
+                <span style={{ fontSize: '20px' }}>{m.icon}</span>
+                <span style={styles.metricValue}>{m.val}</span>
+                <span style={styles.metricLabel}>{m.label}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Scroll indicator */}
-        <div style={s.scrollHint}>
-          <span>Daha fazlası için kaydırın</span>
-          <div style={s.scrollArrow}>↓</div>
+        {/* Floating Scroll Down Indicator */}
+        <div
+          style={styles.scrollDownIndicator}
+          onClick={() => {
+            const el = document.getElementById('features-section');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }}
+        >
+          <span>Keşfetmek İçin Kaydırın</span>
+          <div style={styles.bounceArrow}>↓</div>
         </div>
       </section>
 
-      {/* ══════════════════ FEATURES SECTION ══════════════════ */}
-      <section style={s.features}>
-        <div style={s.featureHeader}>
-          <span style={s.featurePill}>🏙️ Özellikler</span>
-          <h2 style={s.featureTitle}>Diyarbakır'ı Birlikte Yönetelim</h2>
-          <p style={s.featureSubtitle}>Kentim Diyarbakır ile şehrin her köşesinde sesini duyur, problemleri çözdür, geleceği birlikte şekillendir.</p>
+      {/* ════════════════════ FEATURES SECTION ════════════════════ */}
+      <section id="features-section" style={styles.featuresSection}>
+        <div style={styles.sectionHeader}>
+          <span style={styles.sectionBadge}>🏛️ ŞEHİR HİZMETLERİ</span>
+          <h2 style={styles.sectionTitle}>
+            {"Diyarbakır'ı Birlikte Geleceğe Taşıyoruz"}
+          </h2>
+          <p style={styles.sectionSub}>
+            {"Kentim Diyarbakır platformu ile şikayetlerinizi iletin, mahallenizin kararlarına katılın ve belediye hizmetlerinden anında faydalanın."}
+          </p>
         </div>
 
-        <div style={s.featureGrid}>
-          {FEATURES.map((f, i) => (
+        <div style={styles.featureGridContainer}>
+          {FEATURES.map((item, idx) => (
             <div
-              key={i}
-              id={`feature-card-${i}`}
+              key={idx}
+              id={`feature-card-${idx}`}
               style={{
-                ...s.featureCard,
-                background: f.grad,
-                transform: hoveredCard === i ? 'translateY(-8px) scale(1.02)' : 'translateY(0) scale(1)',
-                boxShadow: hoveredCard === i
-                  ? `0 24px 48px rgba(0,0,0,0.5), 0 0 0 1px ${f.color}40`
+                ...styles.featureCard,
+                background: item.grad,
+                borderColor: item.border,
+                transform: hoveredCard === idx ? 'translateY(-10px) scale(1.02)' : 'translateY(0) scale(1)',
+                boxShadow: hoveredCard === idx
+                  ? `0 20px 40px rgba(0,0,0,0.6), 0 0 25px ${item.border}`
                   : '0 8px 24px rgba(0,0,0,0.4)',
               }}
-              onMouseEnter={() => setHoveredCard(i)}
+              onMouseEnter={() => setHoveredCard(idx)}
               onMouseLeave={() => setHoveredCard(null)}
             >
-              <div style={s.fcTop}>
-                <div style={{ ...s.fcIconWrap, background: `${f.color}22`, border: `1px solid ${f.color}40` }}>
-                  <span style={s.fcIcon}>{f.icon}</span>
+              <div style={styles.cardHeaderRow}>
+                <div style={{ ...styles.cardIconBox, background: `${item.color}22`, border: `1px solid ${item.color}40` }}>
+                  <span style={{ fontSize: '24px' }}>{item.icon}</span>
                 </div>
-                <div style={{ ...s.fcStat, color: f.color }}>{f.stat}</div>
+                <span style={{ ...styles.cardTag, color: item.color, borderColor: `${item.color}40` }}>
+                  {item.badge}
+                </span>
               </div>
-              <div style={s.fcEmoji}>{f.img}</div>
-              <h3 style={s.fcTitle}>{f.title}</h3>
-              <p style={s.fcDesc}>{f.desc}</p>
-              <div style={{ ...s.fcDot, background: f.color }} />
+
+              <h3 style={styles.cardTitleText}>{item.title}</h3>
+              <p style={styles.cardDescText}>{item.desc}</p>
+
+              <div style={styles.cardFooterRow}>
+                <span style={{ ...styles.cardStatText, color: item.color }}>{item.stat}</span>
+                <span style={styles.cardArrowBtn}>→</span>
+              </div>
             </div>
           ))}
         </div>
 
-        {/* CTA */}
-        <div style={s.cta}>
-          <div style={s.ctaCard}>
-            <h3 style={s.ctaTitle}>Hemen Başla</h3>
-            <p style={s.ctaDesc}>Kayıt ol, şikayetini bildir ve Diyarbakır'ın geleceğine ortak ol.</p>
+        {/* Dynamic CTA Banner */}
+        <div style={styles.ctaBannerContainer}>
+          <div style={styles.ctaBannerContent}>
+            <h3 style={styles.ctaTitleText}>{"Şehriniz İçin Bir Adım Atın"}</h3>
+            <p style={styles.ctaSubText}>
+              {"Birkaç saniye içinde üye olun, çevrenizdeki aksaklıkları fotoğraflayıp iletin."}
+            </p>
             <button
-              id="cta-btn"
-              style={s.ctaBtn}
-              onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              id="cta-join-btn"
+              style={styles.ctaActionButton}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             >
-              🚀 Üye Ol & Başla
+              🚀 Hemen Kaydolun & Katılın
             </button>
           </div>
         </div>
       </section>
 
-      {/* ══════════════════ FOOTER ══════════════════ */}
-      <footer style={s.footer}>
-        <div style={s.footerInner}>
-          <div style={s.footerBrand}>
-            <span style={s.footerLogo}>KENTİM DİYARBAKIR</span>
-            <span style={s.footerSub}>Diyarbakır Büyükşehir Belediyesi — Akıllı Kent Platformu</span>
+      {/* ════════════════════ FOOTER ════════════════════ */}
+      <footer style={styles.footerContainer}>
+        <div style={styles.footerInner}>
+          <div style={styles.footerBrandGroup}>
+            <span style={styles.footerBrandName}>KENTİM DİYARBAKIR</span>
+            <span style={styles.footerBrandDesc}>
+              Diyarbakır Büyükşehir Belediyesi Dijital Dönüşüm Portal
+            </span>
           </div>
-          <div style={s.footerLinks}>
-            {['Gizlilik Politikası','Kullanım Şartları','İletişim','KVKK'].map(l => (
-              <span key={l} style={s.footerLink}>{l}</span>
-            ))}
+
+          <div style={styles.footerLinksGroup}>
+            <span style={styles.footerLinkItem}>Gizlilik ve Güvenlik</span>
+            <span style={styles.footerLinkItem}>Kullanım Koşulları</span>
+            <span style={styles.footerLinkItem}>KVKK Aydınlatma Metni</span>
+            <span style={styles.footerLinkItem}>İletişim & Destek</span>
           </div>
-          <div style={s.footerCopy}>© 2026 Diyarbakır Büyükşehir Belediyesi. Tüm hakları saklıdır.</div>
+
+          {/* Zone 2: Silent Footer Secret Tap (5 taps in 5s -> Admin mode) */}
+          <div
+            id="footer-secret-zone"
+            style={styles.footerCopyrightZone}
+            onClick={handleFooterSecretTap}
+            title=""
+          >
+            © 2026 Diyarbakır Büyükşehir Belediyesi. Tüm hakları saklıdır.
+          </div>
         </div>
       </footer>
 
+      {/* Embedded CSS Animations */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', sans-serif; }
-        @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes pulse { 0% { transform:scale(1); opacity:0.8; } 100% { transform:scale(1.7); opacity:0; } }
-        @keyframes spin { to { transform:rotate(360deg); } }
-        @keyframes bounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(8px); } }
-        @keyframes shimmer { 0% { background-position:-200% 0; } 100% { background-position:200% 0; } }
-        input::placeholder { color: rgba(148,163,184,0.5); }
-        input:focus, select:focus { outline:none; border-color:#3b82f6 !important; box-shadow:0 0 0 3px rgba(59,130,246,0.18) !important; }
-        button { cursor:pointer; font-family:inherit; }
-        ::-webkit-scrollbar { width:5px; }
-        ::-webkit-scrollbar-track { background:#090d16; }
-        ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.12); border-radius:3px; }
-        .leaflet-container { filter: brightness(0.7) saturate(0.8); }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+        }
+
+        body {
+          font-family: 'Plus Jakarta Sans', sans-serif;
+          background-color: #030712;
+          color: #f3f4f6;
+        }
+
+        @keyframes pulseGlow {
+          0%, 100% { opacity: 0.5; transform: scale(1); }
+          50% { opacity: 0.8; transform: scale(1.08); }
+        }
+
+        @keyframes bounceSoft {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(6px); }
+        }
+
+        @keyframes spinFast {
+          to { transform: rotate(360deg); }
+        }
+
+        input::placeholder {
+          color: rgba(156,163,175,0.5);
+        }
+
+        input:focus, select:focus {
+          outline: none;
+          border-color: #3b82f6 !important;
+          box-shadow: 0 0 0 3px rgba(59,130,246,0.25) !important;
+        }
+
+        button {
+          font-family: inherit;
+          cursor: pointer;
+        }
+
+        .leaflet-container {
+          filter: brightness(0.65) saturate(0.85) contrast(1.1);
+        }
+
+        ::-webkit-scrollbar {
+          width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+          background: #030712;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: rgba(255,255,255,0.15);
+          border-radius: 3px;
+        }
       `}</style>
     </div>
   );
 }
 
-/* ──────────────────────── STYLES ──────────────────────── */
-const s = {
-  page: {
-    fontFamily: "'Inter', sans-serif",
-    background: '#050a12',
-    color: '#f1f5f9',
+/* ─────────────────────────────────────────────────────────────
+   STYLING SPECIFICATION (GLASSMORPHISM & MODERN DARK AESTHETIC)
+   ───────────────────────────────────────────────────────────── */
+
+const styles = {
+  pageContainer: {
+    width: '100%',
+    minHeight: '100vh',
+    backgroundColor: '#030712',
+    color: '#f3f4f6',
     overflowX: 'hidden',
+    position: 'relative',
   },
 
-  /* Hero */
-  hero: {
+  /* Hero Section */
+  heroSection: {
     position: 'relative',
     width: '100vw',
-    height: '100vh',
-    minHeight: '600px',
+    minHeight: '100vh',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
     overflow: 'hidden',
   },
-  mapWrap: {
+  mapContainer: {
     position: 'absolute',
     inset: 0,
     zIndex: 0,
   },
-  mapOverlay: {
+  mapGlassOverlay: {
     position: 'absolute',
     inset: 0,
-    background: 'linear-gradient(135deg, rgba(5,10,18,0.78) 0%, rgba(8,18,38,0.65) 50%, rgba(5,10,18,0.80) 100%)',
+    background: 'radial-gradient(circle at 50% 50%, rgba(3,7,18,0.65) 0%, rgba(3,7,18,0.92) 80%)',
+    backdropFilter: 'blur(3px)',
     zIndex: 1,
   },
-  heroContent: {
+
+  /* Glow Orbs */
+  glowOrbTopLeft: {
     position: 'absolute',
-    inset: 0,
+    top: '-150px',
+    left: '-150px',
+    width: '500px',
+    height: '500px',
+    borderRadius: '50%',
+    background: 'radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%)',
+    zIndex: 2,
+    pointerEvents: 'none',
+    animation: 'pulseGlow 8s infinite ease-in-out',
+  },
+  glowOrbBottomRight: {
+    position: 'absolute',
+    bottom: '-150px',
+    right: '-150px',
+    width: '600px',
+    height: '600px',
+    borderRadius: '50%',
+    background: 'radial-gradient(circle, rgba(139,92,246,0.22) 0%, transparent 70%)',
+    zIndex: 2,
+    pointerEvents: 'none',
+    animation: 'pulseGlow 10s infinite ease-in-out',
+  },
+
+  /* Hero Content */
+  heroContent: {
+    position: 'relative',
     zIndex: 10,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px 16px 60px',
-    gap: '14px',
-    overflowY: 'auto',
-    animation: 'fadeUp 0.7s ease',
+    gap: '20px',
+    padding: '30px 16px 80px',
+    maxWidth: '520px',
+    width: '100%',
   },
 
-  /* Logo */
-  logoRow: {
+  /* Zone 1: Silent Logo Header */
+  logoHeader: {
     display: 'flex',
     alignItems: 'center',
-    gap: '14px',
+    gap: '16px',
     cursor: 'pointer',
-    position: 'relative',
-    padding: '10px 20px',
-    borderRadius: '16px',
     userSelect: 'none',
-  },
-  logoRing: {
-    position: 'absolute',
-    inset: 0,
-    borderRadius: '16px',
-    border: '2px solid transparent',
-    pointerEvents: 'none',
-  },
-  logoRingPulse: {
-    animation: 'pulse 0.6s ease-out forwards',
-    border: '2px solid rgba(96,165,250,0.9)',
-  },
-  logoCircle: {
-    width: '56px', height: '56px',
-    borderRadius: '50%',
-    background: 'linear-gradient(135deg,#1e3a5f,#0f2440)',
-    border: '2px solid rgba(59,130,246,0.5)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    overflow: 'hidden', flexShrink: 0,
-    boxShadow: '0 0 24px rgba(59,130,246,0.35)',
-  },
-  logoImg: { width: '40px', height: '40px', objectFit: 'contain' },
-  titleMain: {
-    fontSize: '28px', fontWeight: '900', letterSpacing: '0.05em',
-    background: 'linear-gradient(90deg, #60a5fa 0%, #a78bfa 50%, #f472b6 100%)',
-    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
-    lineHeight: 1.1,
-  },
-  titleSub: {
-    fontSize: '11px', fontWeight: '500', color: 'rgba(148,163,184,0.75)',
-    letterSpacing: '0.14em', textTransform: 'uppercase',
-  },
-  tapMsg: {
-    padding: '7px 18px', borderRadius: '20px',
-    background: 'rgba(59,130,246,0.18)', border: '1px solid rgba(59,130,246,0.35)',
-    color: '#93c5fd', fontSize: '13px', fontWeight: '600',
+    padding: '8px 16px',
+    borderRadius: '20px',
+    background: 'rgba(255,255,255,0.03)',
+    border: '1px solid rgba(255,255,255,0.06)',
     backdropFilter: 'blur(10px)',
   },
-
-  /* Glass card */
-  card: {
-    width: '100%', maxWidth: '430px',
-    background: 'rgba(13,20,38,0.80)',
-    backdropFilter: 'blur(28px)', WebkitBackdropFilter: 'blur(28px)',
-    border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: '24px', overflow: 'hidden',
-    boxShadow: '0 32px 80px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.04) inset',
-  },
-  tabs: { display:'flex', borderBottom:'1px solid rgba(255,255,255,0.06)' },
-  tab: {
-    flex:1, padding:'15px', background:'transparent', border:'none',
-    color:'rgba(148,163,184,0.6)', fontSize:'14px', fontWeight:'600',
-    transition:'all 0.2s', letterSpacing:'0.02em',
-  },
-  tabA: { color:'#60a5fa', borderBottom:'2px solid #3b82f6', background:'rgba(59,130,246,0.06)' },
-
-  staffBanner: {
-    margin: '14px 20px 0', padding: '12px 14px',
-    borderRadius: '12px',
-    background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)',
-    color: '#6ee7b7', fontSize: '12px', fontWeight: '600',
-  },
-  roleBtn: {
-    flex:1, padding:'8px 6px', borderRadius:'10px', border:'1px solid rgba(255,255,255,0.1)',
-    background:'rgba(255,255,255,0.03)', display:'flex', flexDirection:'column',
-    alignItems:'center', gap:'3px', color:'white', transition:'all 0.2s', fontSize:'18px',
-  },
-  roleLbl: { fontSize:'11px', fontWeight:'600', color:'#e2e8f0' },
-  roleDesc: { fontSize:'9px', color:'rgba(148,163,184,0.5)', textAlign:'center', lineHeight:1.2 },
-
-  regRoleGrid: { display:'flex', gap:'8px' },
-  regRoleBtn: {
-    flex:1, padding:'10px 6px', borderRadius:'12px', border:'1px solid rgba(255,255,255,0.08)',
-    background:'rgba(255,255,255,0.03)', display:'flex', flexDirection:'column',
-    alignItems:'center', gap:'3px', color:'white', cursor:'pointer', transition:'all 0.2s', fontSize:'20px',
-  },
-
-  form: { padding:'20px 24px', display:'flex', flexDirection:'column', gap:'12px' },
-  formDesc: { color:'rgba(148,163,184,0.75)', fontSize:'13px', textAlign:'center' },
-  adminBadge: {
-    padding:'8px 16px', borderRadius:'20px', textAlign:'center',
-    background:'linear-gradient(135deg,#7c3aed22,#4c1d9522)',
-    border:'1px solid rgba(124,58,237,0.4)', color:'#c4b5fd',
-    fontSize:'13px', fontWeight:'700',
-  },
-  fg: { display:'flex', flexDirection:'column', gap:'5px' },
-  row: { display:'flex', gap:'10px' },
-  label: { fontSize:'11px', fontWeight:'700', color:'rgba(148,163,184,0.75)', letterSpacing:'0.05em', textTransform:'uppercase' },
-  input: {
-    padding:'11px 13px', borderRadius:'10px',
-    background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.09)',
-    color:'#f1f5f9', fontSize:'14px', transition:'all 0.2s', fontFamily:'inherit', width:'100%',
-  },
-  select: {
-    padding:'11px 13px', borderRadius:'10px',
-    background:'rgba(25,35,55,0.95)', border:'1px solid rgba(255,255,255,0.09)',
-    color:'#f1f5f9', fontSize:'14px', fontFamily:'inherit', width:'100%', cursor:'pointer',
-  },
-  approvalNote: {
-    padding:'10px 14px', borderRadius:'10px',
-    background:'rgba(245,158,11,0.1)', border:'1px solid rgba(245,158,11,0.25)',
-    color:'#fcd34d', fontSize:'12px', fontWeight:'500', lineHeight:1.4,
-  },
-  errorBox: {
-    padding:'10px 14px', borderRadius:'10px',
-    background:'rgba(239,68,68,0.12)', border:'1px solid rgba(239,68,68,0.3)',
-    color:'#fca5a5', fontSize:'13px', fontWeight:'500',
-  },
-  successBox: {
-    padding:'16px', borderRadius:'12px',
-    background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.3)',
-    color:'#6ee7b7', fontSize:'13px', fontWeight:'500', lineHeight:1.5,
-  },
-  btn: {
-    padding:'13px', borderRadius:'12px',
-    background:'linear-gradient(135deg,#2563eb,#7c3aed)',
-    border:'none', color:'white', fontSize:'15px', fontWeight:'700',
-    display:'flex', alignItems:'center', justifyContent:'center', gap:'8px',
-    transition:'all 0.2s', boxShadow:'0 4px 20px rgba(37,99,235,0.35)', marginTop:'2px',
-  },
-  spinner: {
-    width:'18px', height:'18px',
-    border:'2px solid rgba(255,255,255,0.3)', borderTopColor:'white',
-    borderRadius:'50%', animation:'spin 0.7s linear infinite', display:'inline-block',
-  },
-  switchHint: { textAlign:'center', color:'rgba(148,163,184,0.55)', fontSize:'13px' },
-  link: { color:'#60a5fa', cursor:'pointer', fontWeight:'600', textDecoration:'underline', textUnderlineOffset:'2px' },
-  back: { textAlign:'center', color:'rgba(148,163,184,0.5)', fontSize:'12px', cursor:'pointer', marginTop:'-4px' },
-
-  /* Stats */
-  stats: {
-    display:'flex', gap:'16px', padding:'12px 24px',
-    background:'rgba(13,20,38,0.72)', backdropFilter:'blur(14px)',
-    borderRadius:'16px', border:'1px solid rgba(255,255,255,0.07)',
-    flexWrap:'wrap', justifyContent:'center',
-  },
-  statItem: { display:'flex', flexDirection:'column', alignItems:'center', gap:'2px', minWidth:'60px' },
-  statVal: { fontSize:'18px', fontWeight:'800', color:'#f1f5f9', lineHeight:1 },
-  statLbl: { fontSize:'10px', color:'rgba(148,163,184,0.6)', letterSpacing:'0.05em', textTransform:'uppercase', textAlign:'center' },
-
-  /* Scroll hint */
-  scrollHint: {
-    position:'absolute', bottom:'20px', left:'50%', transform:'translateX(-50%)',
-    zIndex:10, display:'flex', flexDirection:'column', alignItems:'center', gap:'4px',
-    color:'rgba(148,163,184,0.6)', fontSize:'11px', letterSpacing:'0.08em', textTransform:'uppercase',
-  },
-  scrollArrow: { fontSize:'20px', animation:'bounce 1.8s ease-in-out infinite', color:'#60a5fa' },
-
-  /* Features */
-  features: {
-    background: 'linear-gradient(180deg, #050a12 0%, #080f20 60%, #050a12 100%)',
-    padding: '80px 24px 60px',
-  },
-  featureHeader: {
-    textAlign: 'center', marginBottom: '48px',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px',
-  },
-  featurePill: {
-    padding: '6px 18px', borderRadius: '20px',
-    background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.3)',
-    color: '#60a5fa', fontSize: '13px', fontWeight: '600',
-  },
-  featureTitle: {
-    fontSize: '36px', fontWeight: '900',
-    background: 'linear-gradient(90deg,#f1f5f9,#94a3b8)',
-    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
-    maxWidth: '500px',
-  },
-  featureSubtitle: {
-    color: 'rgba(148,163,184,0.7)', fontSize: '15px', lineHeight: 1.6,
-    maxWidth: '500px',
-  },
-  featureGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-    gap: '20px',
-    maxWidth: '1100px',
-    margin: '0 auto 60px',
-  },
-  featureCard: {
-    borderRadius: '20px',
-    padding: '28px',
-    border: '1px solid rgba(255,255,255,0.06)',
-    transition: 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease',
-    cursor: 'default',
+  logoBadgeContainer: {
     position: 'relative',
+    width: '54px',
+    height: '54px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoGlowRing: {
+    position: 'absolute',
+    inset: -3,
+    borderRadius: '50%',
+    background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
+    opacity: 0.6,
+    filter: 'blur(4px)',
+  },
+  logoCircle: {
+    position: 'relative',
+    width: '100%',
+    height: '100%',
+    borderRadius: '50%',
+    backgroundColor: '#0f172a',
+    border: '2px solid rgba(59,130,246,0.5)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
   },
-  fcTop: { display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:'16px' },
-  fcIconWrap: {
-    width:'44px', height:'44px', borderRadius:'12px',
-    display:'flex', alignItems:'center', justifyContent:'center',
+  logoImage: {
+    width: '38px',
+    height: '38px',
+    objectFit: 'contain',
   },
-  fcIcon: { fontSize:'22px' },
-  fcStat: { fontSize:'11px', fontWeight:'700', letterSpacing:'0.04em', textTransform:'uppercase' },
-  fcEmoji: { fontSize:'40px', marginBottom:'12px', display:'block' },
-  fcTitle: { fontSize:'18px', fontWeight:'800', color:'#f1f5f9', marginBottom:'8px' },
-  fcDesc: { fontSize:'13px', color:'rgba(148,163,184,0.8)', lineHeight:1.6 },
-  fcDot: {
-    position:'absolute', bottom:'-30px', right:'-30px',
-    width:'80px', height:'80px', borderRadius:'50%',
-    opacity: 0.12,
+  headerTextGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  mainTitle: {
+    fontSize: '26px',
+    fontWeight: '800',
+    letterSpacing: '-0.02em',
+    background: 'linear-gradient(90deg, #60a5fa 0%, #c084fc 50%, #f472b6 100%)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+    lineHeight: 1.1,
+  },
+  subTitle: {
+    fontSize: '11px',
+    fontWeight: '600',
+    color: '#9ca3af',
+    letterSpacing: '0.05em',
+    textTransform: 'uppercase',
+    marginTop: '3px',
   },
 
-  /* CTA */
-  cta: { maxWidth:'1100px', margin:'0 auto' },
-  ctaCard: {
-    borderRadius:'24px',
-    background:'linear-gradient(135deg,rgba(37,99,235,0.15) 0%,rgba(124,58,237,0.15) 100%)',
-    border:'1px solid rgba(59,130,246,0.2)',
-    padding:'48px 36px', textAlign:'center',
-    backdropFilter:'blur(10px)',
+  /* Auth Card */
+  authCard: {
+    width: '100%',
+    background: 'rgba(15,23,42,0.78)',
+    backdropFilter: 'blur(30px)',
+    WebkitBackdropFilter: 'blur(30px)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: '24px',
+    overflow: 'hidden',
+    boxShadow: '0 30px 60px rgba(0,0,0,0.6), 0 0 1px rgba(255,255,255,0.15) inset',
   },
-  ctaTitle: { fontSize:'28px', fontWeight:'900', color:'#f1f5f9', marginBottom:'12px' },
-  ctaDesc: { color:'rgba(148,163,184,0.7)', fontSize:'15px', lineHeight:1.5, marginBottom:'28px' },
-  ctaBtn: {
-    padding:'14px 36px', borderRadius:'14px',
-    background:'linear-gradient(135deg,#2563eb,#7c3aed)',
-    border:'none', color:'white', fontSize:'16px', fontWeight:'700',
-    boxShadow:'0 8px 30px rgba(37,99,235,0.4)', transition:'all 0.2s',
-    letterSpacing:'0.02em',
+  tabHeader: {
+    display: 'flex',
+    borderBottom: '1px solid rgba(255,255,255,0.08)',
+  },
+  tabButton: {
+    flex: 1,
+    padding: '16px',
+    background: 'transparent',
+    border: 'none',
+    color: '#9ca3af',
+    fontSize: '14px',
+    fontWeight: '600',
+    transition: 'all 0.2s ease',
+  },
+  tabButtonActive: {
+    color: '#60a5fa',
+    borderBottom: '2px solid #3b82f6',
+    background: 'rgba(59,130,246,0.08)',
+  },
+
+  /* Staff Unlocked Banner */
+  staffUnlockedNotice: {
+    margin: '16px 20px 0',
+    padding: '12px 14px',
+    borderRadius: '14px',
+    background: 'rgba(16,185,129,0.12)',
+    border: '1px solid rgba(16,185,129,0.3)',
+    color: '#34d399',
+    fontSize: '12px',
+  },
+  roleSelectorGrid: {
+    display: 'flex',
+    gap: '10px',
+    marginTop: '8px',
+  },
+  roleChip: {
+    flex: 1,
+    padding: '8px 10px',
+    borderRadius: '10px',
+    border: '1px solid rgba(255,255,255,0.1)',
+    background: 'rgba(255,255,255,0.04)',
+    color: '#e5e7eb',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    transition: 'all 0.2s',
+  },
+  roleChipActive: {
+    borderColor: '#10b981',
+    background: 'rgba(16,185,129,0.2)',
+    color: '#ffffff',
+  },
+
+  /* Form Elements */
+  formContainer: {
+    padding: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '14px',
+  },
+  formGreeting: {
+    fontSize: '13px',
+    color: '#9ca3af',
+    textAlign: 'center',
+    marginBottom: '2px',
+  },
+  fieldGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '5px',
+  },
+  multiRow: {
+    display: 'flex',
+    gap: '12px',
+  },
+  inputLabel: {
+    fontSize: '11px',
+    fontWeight: '700',
+    color: '#9ca3af',
+    letterSpacing: '0.05em',
+    textTransform: 'uppercase',
+  },
+  inputField: {
+    padding: '12px 14px',
+    borderRadius: '12px',
+    background: 'rgba(255,255,255,0.05)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    color: '#ffffff',
+    fontSize: '14px',
+    transition: 'all 0.2s ease',
+    width: '100%',
+  },
+  selectField: {
+    padding: '12px 14px',
+    borderRadius: '12px',
+    background: '#0f172a',
+    border: '1px solid rgba(255,255,255,0.12)',
+    color: '#ffffff',
+    fontSize: '14px',
+    width: '100%',
+    cursor: 'pointer',
+  },
+
+  /* Submit Buttons */
+  primarySubmitBtn: {
+    marginTop: '6px',
+    padding: '14px',
+    borderRadius: '12px',
+    background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
+    border: 'none',
+    color: '#ffffff',
+    fontSize: '15px',
+    fontWeight: '700',
+    boxShadow: '0 8px 25px rgba(37,99,235,0.4)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+    transition: 'transform 0.2s ease',
+  },
+  secondarySubmitBtn: {
+    marginTop: '6px',
+    padding: '14px',
+    borderRadius: '12px',
+    background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+    border: 'none',
+    color: '#ffffff',
+    fontSize: '15px',
+    fontWeight: '700',
+    boxShadow: '0 8px 25px rgba(5,150,105,0.4)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+  },
+  adminSubmitBtn: {
+    marginTop: '6px',
+    padding: '14px',
+    borderRadius: '12px',
+    background: 'linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%)',
+    border: 'none',
+    color: '#ffffff',
+    fontSize: '15px',
+    fontWeight: '700',
+    boxShadow: '0 8px 25px rgba(124,58,237,0.4)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+  },
+
+  /* Alerts & Links */
+  errorAlert: {
+    padding: '10px 14px',
+    borderRadius: '10px',
+    background: 'rgba(239,68,68,0.15)',
+    border: '1px solid rgba(239,68,68,0.3)',
+    color: '#fca5a5',
+    fontSize: '13px',
+    fontWeight: '600',
+  },
+  successAlert: {
+    padding: '16px',
+    borderRadius: '12px',
+    background: 'rgba(16,185,129,0.15)',
+    border: '1px solid rgba(16,185,129,0.3)',
+    color: '#6ee7b7',
+    fontSize: '13px',
+    fontWeight: '600',
+    lineHeight: 1.5,
+  },
+  approvalInfoBadge: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    background: 'rgba(245,158,11,0.12)',
+    border: '1px solid rgba(245,158,11,0.25)',
+    color: '#fcd34d',
+    fontSize: '12px',
+  },
+  switchPrompt: {
+    textAlign: 'center',
+    color: '#9ca3af',
+    fontSize: '13px',
+  },
+  switchLink: {
+    color: '#60a5fa',
+    fontWeight: '700',
+    cursor: 'pointer',
+    textDecoration: 'underline',
+    textUnderlineOffset: '2px',
+  },
+  backLink: {
+    textAlign: 'center',
+    color: '#9ca3af',
+    fontSize: '12px',
+    cursor: 'pointer',
+    marginTop: '2px',
+  },
+  spinnerIcon: {
+    width: '18px',
+    height: '18px',
+    border: '2px solid rgba(255,255,255,0.3)',
+    borderTopColor: '#ffffff',
+    borderRadius: '50%',
+    animation: 'spinFast 0.7s linear infinite',
+    display: 'inline-block',
+  },
+
+  /* Admin Header */
+  adminHeaderBanner: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '12px 16px',
+    borderRadius: '14px',
+    background: 'linear-gradient(135deg, rgba(124,58,237,0.2) 0%, rgba(76,29,149,0.2) 100%)',
+    border: '1px solid rgba(124,58,237,0.4)',
+  },
+  adminBannerTitle: {
+    fontSize: '14px',
+    fontWeight: '800',
+    color: '#c4b5fd',
+  },
+  adminBannerSub: {
+    fontSize: '11px',
+    color: '#a78bfa',
+  },
+
+  /* Metrics Bar */
+  metricsBar: {
+    width: '100%',
+    display: 'flex',
+    justifyContent: 'space-around',
+    padding: '14px 16px',
+    background: 'rgba(15,23,42,0.65)',
+    backdropFilter: 'blur(16px)',
+    borderRadius: '18px',
+    border: '1px solid rgba(255,255,255,0.08)',
+  },
+  metricCard: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '2px',
+  },
+  metricValue: {
+    fontSize: '16px',
+    fontWeight: '800',
+    color: '#f9fafb',
+  },
+  metricLabel: {
+    fontSize: '10px',
+    color: '#9ca3af',
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+  },
+
+  /* Scroll Down Indicator */
+  scrollDownIndicator: {
+    position: 'absolute',
+    bottom: '24px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    zIndex: 10,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '4px',
+    color: '#9ca3af',
+    fontSize: '11px',
+    letterSpacing: '0.1em',
+    textTransform: 'uppercase',
+    cursor: 'pointer',
+  },
+  bounceArrow: {
+    fontSize: '18px',
+    color: '#60a5fa',
+    animation: 'bounceSoft 1.8s infinite ease-in-out',
+  },
+
+  /* Features Section */
+  featuresSection: {
+    background: 'linear-gradient(180deg, #030712 0%, #0b1329 50%, #030712 100%)',
+    padding: '100px 24px 80px',
+    position: 'relative',
+  },
+  sectionHeader: {
+    textAlign: 'center',
+    maxWidth: '600px',
+    margin: '0 auto 60px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  sectionBadge: {
+    padding: '6px 16px',
+    borderRadius: '20px',
+    background: 'rgba(59,130,246,0.12)',
+    border: '1px solid rgba(59,130,246,0.3)',
+    color: '#60a5fa',
+    fontSize: '12px',
+    fontWeight: '700',
+    letterSpacing: '0.05em',
+  },
+  sectionTitle: {
+    fontSize: '34px',
+    fontWeight: '800',
+    background: 'linear-gradient(90deg, #ffffff 0%, #9ca3af 100%)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+    lineHeight: 1.2,
+  },
+  sectionSub: {
+    fontSize: '15px',
+    color: '#9ca3af',
+    lineHeight: 1.6,
+  },
+
+  /* Feature Grid */
+  featureGridContainer: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+    gap: '24px',
+    maxWidth: '1140px',
+    margin: '0 auto 70px',
+  },
+  featureCard: {
+    borderRadius: '22px',
+    padding: '30px',
+    border: '1px solid rgba(255,255,255,0.08)',
+    backdropFilter: 'blur(20px)',
+    transition: 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    minHeight: '260px',
+  },
+  cardHeaderRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '18px',
+  },
+  cardIconBox: {
+    width: '48px',
+    height: '48px',
+    borderRadius: '14px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTag: {
+    fontSize: '10px',
+    fontWeight: '700',
+    padding: '4px 10px',
+    borderRadius: '12px',
+    border: '1px solid',
+    letterSpacing: '0.05em',
+  },
+  cardTitleText: {
+    fontSize: '20px',
+    fontWeight: '800',
+    color: '#ffffff',
+    marginBottom: '10px',
+  },
+  cardDescText: {
+    fontSize: '14px',
+    color: '#9ca3af',
+    lineHeight: 1.6,
+    marginBottom: '20px',
+  },
+  cardFooterRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTop: '1px solid rgba(255,255,255,0.06)',
+    paddingTop: '14px',
+  },
+  cardStatText: {
+    fontSize: '12px',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+  },
+  cardArrowBtn: {
+    color: '#ffffff',
+    fontSize: '18px',
+    fontWeight: '700',
+  },
+
+  /* CTA Banner */
+  ctaBannerContainer: {
+    maxWidth: '1140px',
+    margin: '0 auto',
+  },
+  ctaBannerContent: {
+    borderRadius: '28px',
+    background: 'linear-gradient(135deg, rgba(37,99,235,0.2) 0%, rgba(124,58,237,0.2) 100%)',
+    border: '1px solid rgba(59,130,246,0.3)',
+    padding: '50px 30px',
+    textAlign: 'center',
+    backdropFilter: 'blur(20px)',
+  },
+  ctaTitleText: {
+    fontSize: '30px',
+    fontWeight: '800',
+    color: '#ffffff',
+    marginBottom: '12px',
+  },
+  ctaSubText: {
+    fontSize: '15px',
+    color: '#9ca3af',
+    marginBottom: '28px',
+  },
+  ctaActionButton: {
+    padding: '16px 36px',
+    borderRadius: '16px',
+    background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
+    border: 'none',
+    color: '#ffffff',
+    fontSize: '16px',
+    fontWeight: '700',
+    boxShadow: '0 10px 30px rgba(37,99,235,0.5)',
+    transition: 'transform 0.2s',
   },
 
   /* Footer */
-  footer: {
-    background:'#030609',
-    borderTop:'1px solid rgba(255,255,255,0.06)',
-    padding:'32px 24px',
+  footerContainer: {
+    borderTop: '1px solid rgba(255,255,255,0.08)',
+    backgroundColor: '#030712',
+    padding: '40px 24px',
   },
   footerInner: {
-    maxWidth:'1100px', margin:'0 auto',
-    display:'flex', flexDirection:'column', alignItems:'center', gap:'16px',
+    maxWidth: '1140px',
+    margin: '0 auto',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '20px',
+    textAlign: 'center',
   },
-  footerBrand: { display:'flex', flexDirection:'column', alignItems:'center', gap:'6px' },
-  footerLogo: {
-    fontSize:'18px', fontWeight:'900', letterSpacing:'0.08em',
-    background:'linear-gradient(90deg,#60a5fa,#a78bfa)',
-    WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', backgroundClip:'text',
+  footerBrandGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
   },
-  footerSub: { color:'rgba(148,163,184,0.5)', fontSize:'12px' },
-  footerLinks: { display:'flex', gap:'20px', flexWrap:'wrap', justifyContent:'center' },
-  footerLink: { color:'rgba(148,163,184,0.5)', fontSize:'12px', cursor:'pointer', transition:'color 0.2s' },
-  footerCopy: { color:'rgba(100,116,139,0.5)', fontSize:'11px', letterSpacing:'0.04em' },
+  footerBrandName: {
+    fontSize: '18px',
+    fontWeight: '800',
+    color: '#ffffff',
+    letterSpacing: '0.05em',
+  },
+  footerBrandDesc: {
+    fontSize: '12px',
+    color: '#9ca3af',
+  },
+  footerLinksGroup: {
+    display: 'flex',
+    gap: '20px',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  footerLinkItem: {
+    fontSize: '13px',
+    color: '#9ca3af',
+    cursor: 'pointer',
+  },
+  footerCopyrightZone: {
+    fontSize: '12px',
+    color: '#6b7280',
+    cursor: 'pointer',
+    userSelect: 'none',
+    padding: '6px 12px',
+    borderRadius: '8px',
+    transition: 'color 0.2s',
+  },
 };

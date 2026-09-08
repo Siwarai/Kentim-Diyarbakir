@@ -372,7 +372,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
             <div style={styles.logoBadgeContainer}>
               <div style={styles.logoGlowRing} />
               <div style={styles.logoCircle}>
-                <DiyarbakirEmblemSVG size={44} />
+                <img src="/logo_surlar.jpg" alt="Diyarbakır Surları" style={styles.logoImage} />
               </div>
             </div>
 
@@ -952,18 +952,19 @@ const styles = {
   },
   logoBadgeContainer: {
     position: 'relative',
-    width: '54px',
-    height: '54px',
+    width: '60px',
+    height: '60px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   logoGlowRing: {
     position: 'absolute',
     inset: -3,
     borderRadius: '50%',
     background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-    opacity: 0.6,
+    opacity: 0.7,
     filter: 'blur(4px)',
   },
   logoCircle: {
@@ -972,16 +973,18 @@ const styles = {
     height: '100%',
     borderRadius: '50%',
     backgroundColor: '#0f172a',
-    border: '2px solid rgba(59,130,246,0.5)',
+    border: '2px solid rgba(59,130,246,0.6)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    boxShadow: '0 0 16px rgba(59,130,246,0.4)',
   },
   logoImage: {
-    width: '38px',
-    height: '38px',
-    objectFit: 'contain',
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    borderRadius: '50%',
   },
   headerTextGroup: {
     display: 'flex',

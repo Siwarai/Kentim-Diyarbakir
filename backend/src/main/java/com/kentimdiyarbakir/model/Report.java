@@ -87,7 +87,7 @@ public class Report {
         this.id = UUID.randomUUID().toString();
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
-        this.expiresAt = this.createdAt.plusDays(5);
+        this.expiresAt = this.createdAt.plusDays(7);
         this.publicDisplayName = "A.Y.";
     }
 

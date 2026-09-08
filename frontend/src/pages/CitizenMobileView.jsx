@@ -474,7 +474,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             )}
 
             <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Aktif Kent Bildirimleri (5 Günlük)</span>
+              <span>Aktif Kent Bildirimleri (7 Günlük / 1 Haftalık)</span>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Aktif</span>
                 <button

@@ -34,7 +34,7 @@ public class ReportArchiveScheduler {
         for (Report r : allReports) {
             if (!finishedStatuses.contains(r.getStatus())) {
                 boolean isExpired = (r.getExpiresAt() != null && r.getExpiresAt().isBefore(now))
-                        || (r.getCreatedAt() != null && r.getCreatedAt().plusDays(5).isBefore(now));
+                        || (r.getCreatedAt() != null && r.getCreatedAt().plusDays(7).isBefore(now));
 
                 if (isExpired) {
                     r.setStatus("EXPIRED");
@@ -45,7 +45,7 @@ public class ReportArchiveScheduler {
                     log.setReportId(r.getId());
                     log.setUserId(r.getUserId());
                     log.setReportTitle(r.getTitle());
-                    log.setArchiveReason("5 günlük yasal işlem süresi içerisinde müdahale edilmediği için sistem tarafından otomatik olarak haritadan kaldırılmış ve arşive aktarılmıştır.");
+                    log.setArchiveReason("7 günlük yasal işlem süresi içerisinde müdahale edilmediği için sistem tarafından otomatik olarak haritadan kaldırılmış ve arşive aktarılmıştır.");
                     log.setArchivedAt(now);
                     archiveLogRepository.save(log);
 
@@ -55,7 +55,7 @@ public class ReportArchiveScheduler {
         }
 
         if (archivedCount > 0) {
-            System.out.println(">>> KENTİM DİYARBAKIR SİSTEM UYARISI: " + archivedCount + " adet bildirim 5 günlük süre aşımı nedeniyle otomatik arşive aktarıldı.");
+            System.out.println(">>> KENTİM DİYARBAKIR SİSTEM UYARISI: " + archivedCount + " adet bildirim 7 günlük süre aşımı nedeniyle otomatik arşive aktarıldı.");
         }
 
         return archivedCount;

@@ -8,10 +8,13 @@ const isFakeReport = (r) => {
   if (!r) return true;
   const id = String(r.id || '');
   const userId = String(r.userId || '');
+  const title = String(r.title || '');
+  const desc = String(r.description || '');
 
-  // Filter only exact synthetic demo seeds from early mock data:
+  // Filter exact synthetic demo seed records (including Şeyh Şamil / Derin Asfalt Çökmesi fake seed)
   if (id.startsWith('report-10') || id === 'report-arch-1' || id === 'srv-101' || id === 'r1' || id === 'r2' || id === 'r3' || id === 'r4') return true;
   if (userId.startsWith('u1111111') || userId.startsWith('u2222222') || userId.startsWith('u3333333') || userId.startsWith('user-10')) return true;
+  if (title.includes('Şeyh Şamil') || title.includes('Derin Asfalt Çökmesi') || desc.includes('Cengiz Topel') || title.includes('Konteyner Taşması') || title.includes('Şebeke Borusu Patlağı') || title.includes('Kaldırım İşgali')) return true;
   
   return false;
 };

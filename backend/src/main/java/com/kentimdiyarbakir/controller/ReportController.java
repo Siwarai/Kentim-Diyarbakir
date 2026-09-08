@@ -257,7 +257,7 @@ public class ReportController {
         if (optionalReport.isPresent()) {
             Report report = optionalReport.get();
             report.setStatus("REOPENED");
-            report.setExpiresAt(LocalDateTime.now().plusDays(5)); // Haritada tekrar 5 gün aktifleşir
+            report.setExpiresAt(LocalDateTime.now().plusDays(7)); // Haritada tekrar 7 gün aktifleşir
             
             String reason = payload != null ? payload.getOrDefault("reason", "Vatandaş çözümü yetersiz buldu.") : "Sorun devam ediyor.";
             String reopenImageUrl = payload != null ? payload.get("reopenImageUrl") : null;
@@ -297,7 +297,7 @@ public class ReportController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "archivedCount", archivedCount,
-                "message", archivedCount + " adet bildirim 5 günlük süre aşımı nedeniyle arşive aktarıldı."
+                "message", archivedCount + " adet bildirim 7 günlük süre aşımı nedeniyle arşive aktarıldı."
         ));
     }
 
@@ -315,7 +315,7 @@ public class ReportController {
     }
 
     /**
-     * Belediyenin Zaman Aşımına Uğramış Bildirimi 5 Gün Uzatarak Haritaya Geri Alması
+     * Belediyenin Zaman Aşımına Uğramış Bildirimi 7 Gün Uzatarak Haritaya Geri Alması
      */
     @PostMapping("/{id}/restore")
     public ResponseEntity<Report> restoreArchivedReport(@PathVariable String id) {
@@ -324,7 +324,7 @@ public class ReportController {
             Report report = optionalReport.get();
             report.setStatus("REOPENED");
             report.setCreatedAt(LocalDateTime.now());
-            report.setExpiresAt(LocalDateTime.now().plusDays(5));
+            report.setExpiresAt(LocalDateTime.now().plusDays(7));
             report.setArchivedAt(null);
             Report updated = reportRepository.save(report);
             return ResponseEntity.ok(updated);

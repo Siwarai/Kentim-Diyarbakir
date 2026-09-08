@@ -273,7 +273,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                   <Archive size={24} color="#f59e0b" /> Otomatik Arşiv & Zaman Aşımı Yönetimi
                 </h2>
                 <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
-                  5 Günlük yasal işlem süresi içerisinde yanıtlanmayan veya süresi dolan kayıtlardır.
+                  7 Günlük (1 Haftalık) yasal işlem süresi içerisinde yanıtlanmayan veya süresi dolan kayıtlardır.
                 </p>
               </div>
               <button
@@ -295,7 +295,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                   <div key={rep.id} className="glass-card" style={{ padding: '16px', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <span style={{ fontSize: '0.72rem', background: 'rgba(245, 158, 11, 0.2)', color: '#fde047', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>
-                        ⏳ 5 GÜN SÜRE DOLDU
+                        ⏳ 7 GÜN SÜRE DOLDU
                       </span>
                       <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
                         {rep.archivedAt ? new Date(rep.archivedAt).toLocaleDateString('tr-TR') : 'Arşivlendi'}
@@ -312,7 +312,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
 
                     <div style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '8px 10px', borderRadius: '8px', fontSize: '0.75rem', color: '#94a3b8' }}>
                       <div>📍 <strong>Adres:</strong> {rep.addressText || 'Diyarbakır'}</div>
-                      <div style={{ color: '#f87171', marginTop: '2px' }}>⚠️ <strong>Arşiv Nedeni:</strong> 5 Gün Yanıt Verilmeyerek Otomatik Kaldırıldı</div>
+                      <div style={{ color: '#f87171', marginTop: '2px' }}>⚠️ <strong>Arşiv Nedeni:</strong> 7 Gün Yanıt Verilmeyerek Otomatik Kaldırıldı</div>
                     </div>
 
                     <button
@@ -320,7 +320,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                       className="btn-primary"
                       style={{ fontSize: '0.78rem', padding: '8px', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', marginTop: '4px' }}
                     >
-                      <RotateCcw size={14} /> Süreyi 5 Gün Uzat & Haritada Yeniden Yayınla
+                      <RotateCcw size={14} /> Süreyi 7 Gün (1 Hafta) Uzat & Haritada Yeniden Yayınla
                     </button>
                   </div>
                 ))}

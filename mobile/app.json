@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Kentim Diyarbakır",
+    "slug": "kentim-diyarbakir",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0f172a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Kentim Diyarbakır şikayet fotoğrafı çekmek için kamera erişimi gereklidir.",
+        "NSLocationWhenInUseUsageDescription": "Kentim Diyarbakır sorun bildiriminin hassas konumunu haritada belirlemek için GPS konumu kullanır."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0f172a",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ],
+      "package": "com.kentimdiyarbakir.vatandas"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Kentim Diyarbakır kent sorunlarının konumunu haritada hassas işaretlemek için GPS kullanır."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kentim Diyarbakır şikayet kanıt fotoğraflarını seçmek için galeri erişimi gereklidir."
+        }
+      ]
+    ]
+  }
+}

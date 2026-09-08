@@ -106,7 +106,75 @@ export default function MapScreen() {
         showsUserLocation={true}
         showsMyLocationButton={true}
       >
-        {/* Placeholder Map Markers rendered in next commit */}
+        {/* HEATMAP CIRCLES */}
+        {isHeatmapMode && reports.map((rep) => (
+          <Circle
+            key={`heat-${rep.id}`}
+            center={{ latitude: rep.latitude, longitude: rep.longitude }}
+            radius={250 + (rep.supportCount || 1) * 30}
+            fillColor="rgba(239, 68, 68, 0.35)"
+            strokeColor="rgba(239, 68, 68, 0.8)"
+          />
+        ))}
+
+        {/* CITIZEN REPORT MARKERS */}
+        {!isHeatmapMode && reports.map((rep) => {
+          let pinColor = COLORS.catRoad;
+          if (rep.categoryCode === 'WATER') pinColor = COLORS.catWater;
+          else if (rep.categoryCode === 'WASTE') pinColor = COLORS.catWaste;
+          else if (rep.categoryCode === 'ZABITA') pinColor = COLORS.catZabita;
+
+          return (
+            <Marker
+              key={`report-${rep.id}`}
+              coordinate={{ latitude: rep.latitude, longitude: rep.longitude }}
+              pinColor={pinColor}
+              onPress={() => setSelectedPin({ type: 'REPORT', data: rep })}
+            >
+              <Callout onPress={() => setSelectedPin({ type: 'REPORT', data: rep })}>
+                <View style={styles.calloutBox}>
+                  <Text style={styles.calloutTitle}>{rep.title}</Text>
+                  <Text style={styles.calloutSub}>{rep.addressText}</Text>
+                  <Text style={styles.calloutBadge}>{rep.departmentName} • {rep.supportCount} Destek</Text>
+                </View>
+              </Callout>
+            </Marker>
+          );
+        })}
+
+        {/* OFFICIAL MUNICIPALITY NOTICES MARKERS */}
+        {!isHeatmapMode && notices.map((not) => (
+          <Marker
+            key={`notice-${not.id}`}
+            coordinate={{ latitude: not.latitude, longitude: not.longitude }}
+            pinColor={COLORS.purple}
+            onPress={() => setSelectedPin({ type: 'NOTICE', data: not })}
+          >
+            <Callout onPress={() => setSelectedPin({ type: 'NOTICE', data: not })}>
+              <View style={styles.calloutBox}>
+                <Text style={[styles.calloutTitle, { color: COLORS.purple }]}>📢 {not.title}</Text>
+                <Text style={styles.calloutSub}>{not.departmentName}</Text>
+              </View>
+            </Callout>
+          </Marker>
+        ))}
+
+        {/* LIVE FIELD TEAMS VEHICLE MARKERS */}
+        {!isHeatmapMode && fieldTeams.map((team) => (
+          <Marker
+            key={`team-${team.teamCode}`}
+            coordinate={{ latitude: team.currentLatitude, longitude: team.currentLongitude }}
+            pinColor={COLORS.secondary}
+            onPress={() => setSelectedPin({ type: 'TEAM', data: team })}
+          >
+            <Callout onPress={() => setSelectedPin({ type: 'TEAM', data: team })}>
+              <View style={styles.calloutBox}>
+                <Text style={[styles.calloutTitle, { color: COLORS.secondary }]}>🚜 {team.teamName}</Text>
+                <Text style={styles.calloutSub}>Şef: {team.leaderName} ({team.vehiclePlate})</Text>
+              </View>
+            </Callout>
+          </Marker>
+        ))}
       </MapView>
 
     </View>

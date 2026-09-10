@@ -31,6 +31,8 @@ public class CityPoll {
 
     private String status = "ACTIVE"; // ACTIVE, COMPLETED, CANCELLED
 
+    private String createdByRole = "MANAGER"; // MANAGER (Yönetici) yetkisiyle açılır
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     private LocalDateTime endsAt = LocalDateTime.now().plusDays(30);
@@ -144,5 +146,13 @@ public class CityPoll {
 
     public void setEndsAt(LocalDateTime endsAt) {
         this.endsAt = endsAt;
+    }
+
+    public String getCreatedByRole() {
+        return createdByRole;
+    }
+
+    public void setCreatedByRole(String createdByRole) {
+        this.createdByRole = createdByRole;
     }
 }

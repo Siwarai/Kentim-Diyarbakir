@@ -1,9 +1,11 @@
 package com.kentimdiyarbakir.config;
 
+import com.kentimdiyarbakir.model.CityPoll;
 import com.kentimdiyarbakir.model.OfficialNotice;
 import com.kentimdiyarbakir.model.Report;
 import com.kentimdiyarbakir.model.ReportCategory;
 import com.kentimdiyarbakir.model.ReportComment;
+import com.kentimdiyarbakir.repository.CityPollRepository;
 import com.kentimdiyarbakir.repository.OfficialNoticeRepository;
 import com.kentimdiyarbakir.repository.ReportCategoryRepository;
 import com.kentimdiyarbakir.repository.ReportCommentRepository;
@@ -20,19 +22,50 @@ public class DataSeeder implements CommandLineRunner {
     private final OfficialNoticeRepository noticeRepository;
     private final ReportCommentRepository commentRepository;
     private final ReportCategoryRepository categoryRepository;
+    private final CityPollRepository pollRepository;
 
     public DataSeeder(ReportRepository reportRepository, 
                       OfficialNoticeRepository noticeRepository, 
                       ReportCommentRepository commentRepository,
-                      ReportCategoryRepository categoryRepository) {
+                      ReportCategoryRepository categoryRepository,
+                      CityPollRepository pollRepository) {
         this.reportRepository = reportRepository;
         this.noticeRepository = noticeRepository;
         this.commentRepository = commentRepository;
         this.categoryRepository = categoryRepository;
+        this.pollRepository = pollRepository;
     }
 
     @Override
     public void run(String... args) throws Exception {
+        if (pollRepository.count() == 0) {
+            CityPoll p1 = new CityPoll(
+                "Sur İçi Yürüyüş Yoluna Hangi Ağaçlar Dikilsin?",
+                "Tarihi Sur içi Gazi Caddesi ve Ulu Cami çevresindeki yayalaştırılan yürüyüş aksı için peyzaj ve ağaçlandırma projesi başlatıyoruz. Mahalle sakinleri ve vatandaşlarımız olarak hangi tür ağaç ve bitki örtüsünü tercih edersiniz?",
+                "Sur",
+                "PARK",
+                "1.200.000 TL",
+                "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=600"
+            );
+            p1.setCreatedByRole("MANAGER");
+            p1.setYesCount(142);
+            p1.setNoCount(18);
+            pollRepository.save(p1);
+
+            CityPoll p2 = new CityPoll(
+                "Kayapınar 75 Parkına Yeni Spor & Bisiklet Yolu Yapılsın mı?",
+                "75 Metrelik yol boyunca kesintisiz 4 km kauçuk zeminli koşu ve bisiklet parkuru projesi kamuoyu onayına sunulmuştur.",
+                "Kayapınar",
+                "TRANSPORTATION",
+                "3.500.000 TL",
+                "https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=600"
+            );
+            p2.setCreatedByRole("MANAGER");
+            p2.setYesCount(289);
+            p2.setNoCount(34);
+            pollRepository.save(p2);
+        }
+
         if (reportRepository.count() > 0) return;
 
         System.out.println(">>> KENTİM DİYARBAKIR: Resmî Duyurular ve Etkinlikler Yükleniyor...");

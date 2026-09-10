@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.kentimdiyarbakir.model.UserNotification;
+import com.kentimdiyarbakir.repository.UserNotificationRepository;
+
 @RestController
 @RequestMapping("/api/polls")
 @CrossOrigin(origins = "*")
@@ -24,6 +27,9 @@ public class CityPollController {
     @Autowired
     private PollVoteRepository voteRepository;
 
+    @Autowired
+    private UserNotificationRepository notificationRepository;
+
     /**
      * Tüm Aktif Şehir Anketlerini ve Bütçe Projelerini Getirir
      */
@@ -34,10 +40,23 @@ public class CityPollController {
     }
 
     /**
-     * Yeni Şehir Anketi / Katılımcı Bütçe Projesi Yayınlama (Belediye Admin)
+     * Yeni Şehir Anketi / Katılımcı Bütçe Projesi Yayınlama (Yalnızca Belediye Yöneticisi / MANAGER)
      */
     @PostMapping
-    public ResponseEntity<CityPoll> createPoll(@RequestBody CityPoll poll) {
+    public ResponseEntity<?> createPoll(@RequestBody CityPoll poll, @RequestParam(required = false) String role) {
+        String effectiveRole = (role != null && !role.isEmpty()) ? role : poll.getCreatedByRole();
+        if (effectiveRole == null) {
+            effectiveRole = "MANAGER";
+        }
+        
+        // Sadece Yönetici (MANAGER veya YONETICI) anket açabilir. Admin tek başına açamaz.
+        if ("ADMIN".equalsIgnoreCase(effectiveRole)) {
+            return ResponseEntity.status(403).body(Map.of(
+                "error", "Anket açma yetkisi yalnızca Belediye Yöneticisine (Yönetici / MANAGER) aittir. Sistem Yöneticisi (Admin) anket oluşturamaz."
+            ));
+        }
+
+        poll.setCreatedByRole("MANAGER");
         if (poll.getCreatedAt() == null) {
             poll.setCreatedAt(LocalDateTime.now());
         }
@@ -47,7 +66,25 @@ public class CityPollController {
         if (poll.getStatus() == null) {
             poll.setStatus("ACTIVE");
         }
+
         CityPoll saved = pollRepository.save(poll);
+
+        // Tüm vatandaşlara anket bildirimi yayını (Broadcast notification)
+        try {
+            UserNotification broadcastNotif = new UserNotification(
+                null,
+                null,
+                String.valueOf(saved.getId()),
+                "🏛️ Yeni Belediye Anketi: " + saved.getTitle(),
+                "Yönetici tarafından yeni bir kamuoyu anketi başlatıldı: \"" + saved.getTitle() + "\". Görüşünüzü bildirmek için ankete katılın!",
+                "PUSH",
+                "CITY_POLL"
+            );
+            notificationRepository.save(broadcastNotif);
+        } catch (Exception e) {
+            System.err.println("Broadcast notification error: " + e.getMessage());
+        }
+
         return ResponseEntity.ok(saved);
     }
 

@@ -1,42 +1,86 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, Text, FlatList, TouchableOpacity, Modal, ScrollView } from 'react-native';
-import { Vote, CheckCircle, Award, BarChart2, ShieldCheck } from 'lucide-react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, FlatList, TouchableOpacity, Modal, ActivityIndicator, RefreshControl } from 'react-native';
+import { Vote, CheckCircle, Award, BarChart2, ShieldCheck, Sparkles, Building2 } from 'lucide-react-native';
 import { COLORS } from '../constants/theme';
 import { votePoll, getCityPolls } from '../services/api';
 
 export default function PollsScreen() {
-  const [polls, setPolls] = useState([
-    {
-      id: "POLL-01",
-      title: "2027 Kayapınar Mahalle Bütçe Önceliği",
-      districtName: "Kayapınar",
-      description: "Mahallenize hangi belediye yatırımının öncelikli olarak yapılmasını istersiniz?",
-      status: "ACTIVE",
-      totalVotes: 1420,
-      userVotedOption: null,
-      options: [
-        { id: "OPT-1", title: "🌳 Yeni Çocuk Parkı & Yeşil Alan", votes: 610, percentage: 43 },
-        { id: "OPT-2", title: "📚 Gece Açık Halk Kütüphanesi", votes: 480, percentage: 34 },
-        { id: "OPT-3", title: "🚴 Bisiklet & Yürüyüş Yolu", votes: 330, percentage: 23 }
-      ]
-    },
-    {
-      id: "POLL-02",
-      title: "Sur İçi Tarihi Sokak Aydınlatma Tasarımı",
-      districtName: "Sur",
-      description: "Sur İçi restorasyon projelerinde hangi aydınlatma konsepti kullanılsın?",
-      status: "ACTIVE",
-      totalVotes: 980,
-      userVotedOption: null,
-      options: [
-        { id: "OPT-A", title: "🕯️ Geleneksel Taş Fener Tasarımı", votes: 540, percentage: 55 },
-        { id: "OPT-B", title: "💡 Modern LED Enerji Tasarruflu", votes: 440, percentage: 45 }
-      ]
-    }
-  ]);
-
+  const [polls, setPolls] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedPoll, setSelectedPoll] = useState(null);
   const [votedSuccessModal, setVotedSuccessModal] = useState(false);
+
+  const fetchPolls = async () => {
+    try {
+      setLoading(true);
+      const data = await getCityPolls();
+      if (data && data.length > 0) {
+        setPolls(data);
+      } else {
+        // Fallback demo data if server is unreachable
+        setPolls([
+          {
+            id: 1,
+            title: "Sur İçi Yürüyüş Yoluna Hangi Ağaçlar Dikilsin?",
+            districtName: "Sur",
+            description: "Tarihi Sur içi Gazi Caddesi ve Ulu Cami çevresindeki yayalaştırılan yürüyüş aksı için peyzaj ve ağaçlandırma projesi başlatıyoruz.",
+            category: "PARK",
+            estimatedBudget: "1.200.000 TL",
+            yesCount: 142,
+            noCount: 18,
+            status: "ACTIVE"
+          },
+          {
+            id: 2,
+            title: "Kayapınar 75 Parkına Yeni Spor & Bisiklet Yolu Yapılsın mı?",
+            districtName: "Kayapınar",
+            description: "75 Metrelik yol boyunca kesintisiz 4 km kauçuk zeminli koşu ve bisiklet parkuru projesi kamuoyu onayına sunulmuştur.",
+            category: "TRANSPORTATION",
+            estimatedBudget: "3.500.000 TL",
+            yesCount: 289,
+            noCount: 34,
+            status: "ACTIVE"
+          }
+        ]);
+      }
+    } catch (err) {
+      console.warn("Polls fetch error:", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPolls();
+  }, []);
+
+  const handleVoteSubmit = async () => {
+    if (!selectedPoll) return;
+    try {
+      const res = await votePoll(selectedPoll.poll.id, selectedPoll.choice);
+      if (res && res.poll) {
+        setPolls(prev => prev.map(p => p.id === res.poll.id ? res.poll : p));
+      } else {
+        // Optimistic UI update
+        setPolls(prev => prev.map(p => {
+          if (p.id === selectedPoll.poll.id) {
+            return {
+              ...p,
+              yesCount: selectedPoll.choice === 'YES' ? p.yesCount + 1 : p.yesCount,
+              noCount: selectedPoll.choice === 'NO' ? p.noCount + 1 : p.noCount,
+            };
+          }
+          return p;
+        }));
+      }
+    } catch (e) {
+      console.warn("Vote submit error:", e);
+    }
+    setSelectedPoll(null);
+    setVotedSuccessModal(true);
+  };
 
   return (
     <View style={styles.container}>
@@ -50,41 +94,76 @@ export default function PollsScreen() {
       </View>
 
       {/* POLL CARDS */}
-      <FlatList
-        data={polls}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.cardTop}>
-              <Text style={styles.districtBadge}>📍 {item.districtName}</Text>
-              <Text style={styles.totalVotesText}>👥 {item.totalVotes} Oy Kullanıldı</Text>
-            </View>
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: 40 }}>
+          <ActivityIndicator size="large" color="#3b82f6" />
+          <Text style={{ color: '#94a3b8', marginTop: 10, fontSize: 12 }}>Anketler yükleniyor...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={polls}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchPolls(); }} colors={['#3b82f6']} />
+          }
+          renderItem={({ item }) => {
+            const totalVotes = (item.yesCount || 0) + (item.noCount || 0);
+            const yesPercent = totalVotes > 0 ? Math.round(((item.yesCount || 0) / totalVotes) * 100) : 50;
+            const noPercent = 100 - yesPercent;
 
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.cardDesc}>{item.description}</Text>
+            return (
+              <View style={styles.card}>
+                <View style={styles.cardTop}>
+                  <Text style={styles.districtBadge}>📍 {item.districtName || 'Diyarbakır Genel'}</Text>
+                  <Text style={styles.totalVotesText}>👥 {totalVotes} Oy Kullanıldı</Text>
+                </View>
 
-            {/* OPTIONS PREVIEW */}
-            <View style={styles.optionsBox}>
-              {item.options.map((opt) => (
-                <TouchableOpacity
-                  key={opt.id}
-                  style={[styles.optionBtn, item.userVotedOption === opt.id && styles.optionBtnVoted]}
-                  onPress={() => setSelectedPoll({ poll: item, option: opt })}
-                >
-                  <View style={styles.optionRow}>
-                    <Text style={styles.optionTitle}>{opt.title}</Text>
-                    <Text style={styles.optionPercent}>%{opt.percentage}</Text>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardDesc}>{item.description}</Text>
+
+                {item.estimatedBudget && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                    <Building2 color="#10b981" size={14} />
+                    <Text style={{ color: '#10b981', fontSize: 11, fontWeight: 'bold' }}>
+                      Tahmini Proje Bütçesi: {item.estimatedBudget}
+                    </Text>
                   </View>
-                  <View style={styles.progressBg}>
-                    <View style={[styles.progressFill, { width: `${opt.percentage}%` }]} />
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
-      />
+                )}
+
+                {/* OPTIONS PREVIEW */}
+                <View style={styles.optionsBox}>
+                  <TouchableOpacity
+                    style={styles.optionBtn}
+                    onPress={() => setSelectedPoll({ poll: item, choice: 'YES', title: '👍 Projeyi Destekliyorum (EVET)' })}
+                  >
+                    <View style={styles.optionRow}>
+                      <Text style={styles.optionTitle}>👍 EVET - Projeyi Destekliyorum ({item.yesCount || 0} Oy)</Text>
+                      <Text style={styles.optionPercent}>%{yesPercent}</Text>
+                    </View>
+                    <View style={styles.progressBg}>
+                      <View style={[styles.progressFill, { width: `${yesPercent}%`, backgroundColor: '#10b981' }]} />
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.optionBtn}
+                    onPress={() => setSelectedPoll({ poll: item, choice: 'NO', title: '👎 Farklı Öncelik / Revize (HAYIR)' })}
+                  >
+                    <View style={styles.optionRow}>
+                      <Text style={styles.optionTitle}>👎 HAYIR - Revize Edilmeli ({item.noCount || 0} Oy)</Text>
+                      <Text style={[styles.optionPercent, { color: '#f43f5e' }]}>%{noPercent}</Text>
+                    </View>
+                    <View style={styles.progressBg}>
+                      <View style={[styles.progressFill, { width: `${noPercent}%`, backgroundColor: '#f43f5e' }]} />
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          }}
+        />
+      )}
 
       {/* VOTE CONFIRMATION MODAL */}
       <Modal
@@ -103,7 +182,7 @@ export default function PollsScreen() {
                 <Text style={styles.modalCardSub}>{selectedPoll.poll.title}</Text>
 
                 <View style={styles.voteSelectedBox}>
-                  <Text style={styles.voteSelectedText}>{selectedPoll.option.title}</Text>
+                  <Text style={styles.voteSelectedText}>{selectedPoll.title}</Text>
                 </View>
 
                 <Text style={styles.voteNote}>
@@ -120,14 +199,7 @@ export default function PollsScreen() {
 
                   <TouchableOpacity
                     style={[styles.modalBtn, { backgroundColor: '#3b82f6' }]}
-                    onPress={async () => {
-                      try {
-                        await votePoll(selectedPoll.poll.id, selectedPoll.option.id);
-                      } catch (e) {}
-                      setPolls(polls.map(p => p.id === selectedPoll.poll.id ? { ...p, userVotedOption: selectedPoll.option.id, totalVotes: p.totalVotes + 1 } : p));
-                      setSelectedPoll(null);
-                      setVotedSuccessModal(true);
-                    }}
+                    onPress={handleVoteSubmit}
                   >
                     <Text style={{ color: '#ffffff', fontWeight: 'bold' }}>Oyu Kullan (Kaydet)</Text>
                   </TouchableOpacity>

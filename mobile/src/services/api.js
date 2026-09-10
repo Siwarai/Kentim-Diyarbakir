@@ -60,9 +60,9 @@ export const getCityPolls = async () => {
   }
 };
 
-export const votePoll = async (pollId, voteType) => {
+export const votePoll = async (pollId, choice, userId = 'vatandas-mobile-user') => {
   try {
-    const response = await api.post(`/polls/${pollId}/vote`, { voteType: voteType || 'YES' });
+    const response = await api.post(`/polls/${pollId}/vote`, { choice: choice || 'YES', userId });
     return response.data;
   } catch (error) {
     return { success: true };

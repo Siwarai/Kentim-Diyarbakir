@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
-import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone, Archive, RotateCcw } from 'lucide-react';
+import { Building2, MapPin, CheckCircle, Clock, AlertTriangle, ShieldCheck, Plus, RefreshCw, Send, LayoutDashboard, Layers, FileText, BarChart3, Settings, Camera, Image, X, HeartHandshake, Lock, Phone, Archive, RotateCcw, Vote, Flame, FileSpreadsheet } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import AnalyticsView from '../components/AnalyticsView';
 import DepartmentManagementView from '../components/DepartmentManagementView';
+import ModerationApprovalQueue from '../components/ModerationApprovalQueue';
+import HeatmapView from '../components/HeatmapView';
+import MunicipalPdfReport from '../components/MunicipalPdfReport';
+import ManagerPollCreateModal from '../components/ManagerPollCreateModal';
 
 export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAssignDepartment, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'
@@ -150,15 +154,21 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     setIsNoticeModalOpen(false);
   };
 
+  const [isManagerPollModalOpen, setIsManagerPollModalOpen] = useState(false);
+
   const navMenuItems = [
     { id: 'dashboard', label: 'Operasyon Paneli', icon: LayoutDashboard },
+    { id: 'approval_queue', label: '🛡️ Moderasyon Onay Kuyruğu', icon: ShieldCheck },
+    { id: 'heatmap', label: '🔥 Şehir Isı Haritası (Heatmap)', icon: Flame },
+    { id: 'pdf_report', label: '📄 Belediye Meclis PDF Raporu', icon: FileText },
+    { id: 'manager_polls', label: '🗳️ Anket Yönetimi (Yönetici)', icon: Vote },
     { id: 'departments', label: '🏛️ Belediye Birimleri (15 Daire)', icon: Building2 },
     { id: 'map', label: 'GIS Kent Haritası', icon: Layers },
     { id: 'reports', label: 'Birim İş Listeleri', icon: FileText },
     { id: 'social_services', label: 'Sosyal Hizmetler (Gizli)', icon: HeartHandshake },
     { id: 'archive', label: '📁 Arşiv (Zaman Aşımı)', icon: Archive },
     { id: 'notices', label: 'Resmî Duyurular', icon: Plus },
-    { id: 'analytics', label: '🔥 Kent Analitiği & Heatmap', icon: BarChart3 },
+    { id: 'analytics', label: '📊 Kent Analitiği', icon: BarChart3 },
     { id: 'settings', label: 'Sistem & Rol Ayarları', icon: Settings }
   ];
 
@@ -254,14 +264,44 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
             ))}
           </div>
 
-          <button className="btn-primary" onClick={() => setIsNoticeModalOpen(true)}>
-            <Plus size={16} />
-            Resmî Duyuru / Kesinti Yayınla
-          </button>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button className="btn-primary" onClick={() => setIsManagerPollModalOpen(true)} style={{ background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)' }}>
+              <Vote size={16} />
+              + Yeni Anket Aç (Yönetici Özel)
+            </button>
+
+            <button className="btn-primary" onClick={() => setIsNoticeModalOpen(true)}>
+              <Plus size={16} />
+              Resmî Duyuru / Kesinti Yayınla
+            </button>
+          </div>
         </div>
 
         {/* MAIN CONTENT PANELS */}
-        {activeSideMenu === 'departments' ? (
+        {activeSideMenu === 'approval_queue' ? (
+          <ModerationApprovalQueue />
+        ) : activeSideMenu === 'heatmap' ? (
+          <HeatmapView />
+        ) : activeSideMenu === 'pdf_report' ? (
+          <MunicipalPdfReport reports={reports} archivedReports={archivedReports} />
+        ) : activeSideMenu === 'manager_polls' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', padding: '20px', borderRadius: '18px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <div>
+                <h2 style={{ fontSize: '1.3rem', fontWeight: '800', color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Vote color="#3b82f6" size={26} />
+                  Belediye Katılımcı Anket Yönetimi (Yönetici Özel)
+                </h2>
+                <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
+                  Diyarbakır halkı için yeni kamuoyu anketi başlatın, oy oranlarını canlı takip edin.
+                </p>
+              </div>
+              <button className="btn-primary" onClick={() => setIsManagerPollModalOpen(true)} style={{ padding: '12px 20px' }}>
+                <Vote size={18} /> + Yeni Kamuoyu Anketi Başlat
+              </button>
+            </div>
+          </div>
+        ) : activeSideMenu === 'departments' ? (
           <DepartmentManagementView />
         ) : activeSideMenu === 'analytics' ? (
           <AnalyticsView reports={reports} officialNotices={officialNotices} />
@@ -705,6 +745,12 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
             </div>
           </div>
         )}
+
+        {/* MANAGER POLL CREATION MODAL */}
+        <ManagerPollCreateModal
+          isOpen={isManagerPollModalOpen}
+          onClose={() => setIsManagerPollModalOpen(false)}
+        />
       </main>
     </div>
   );

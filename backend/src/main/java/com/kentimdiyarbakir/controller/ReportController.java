@@ -331,4 +331,106 @@ public class ReportController {
         }
         return ResponseEntity.notFound().build();
     }
+
+    /**
+     * Admin Moderasyon Onay Kuyruğu: Onay Bekleyen Gelen Vatandaş Bildirimleri
+     */
+    @GetMapping("/pending")
+    public ResponseEntity<List<Report>> getPendingReports() {
+        List<Report> all = reportRepository.findAll();
+        List<Report> pending = all.stream()
+                .filter(r -> "RECEIVED".equalsIgnoreCase(r.getStatus()) || "PENDING".equalsIgnoreCase(r.getStatus()))
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .toList();
+        return ResponseEntity.ok(pending);
+    }
+
+    /**
+     * Admin Bildirimi Onaylar ve İşleme Alır
+     */
+    @PostMapping("/{id}/approve")
+    public ResponseEntity<Report> approveReport(@PathVariable String id) {
+        Optional<Report> optionalReport = reportRepository.findById(id);
+        if (optionalReport.isPresent()) {
+            Report report = optionalReport.get();
+            report.setStatus("IN_PROGRESS");
+            report.setVisibility("PUBLIC");
+            Report updated = reportRepository.save(report);
+            return ResponseEntity.ok(updated);
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Admin Bildirimi Reddeder
+     */
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<Report> rejectReport(@PathVariable String id, @RequestBody(required = false) Map<String, String> payload) {
+        Optional<Report> optionalReport = reportRepository.findById(id);
+        if (optionalReport.isPresent()) {
+            Report report = optionalReport.get();
+            report.setStatus("REJECTED");
+            report.setVisibility("PRIVATE");
+            Report updated = reportRepository.save(report);
+            return ResponseEntity.ok(updated);
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Şehir Genel Yoğunluk ve Isı Haritası (Heatmap) Analiz End-Point'i
+     */
+    @GetMapping("/heatmap-stats")
+    public ResponseEntity<Map<String, Object>> getHeatmapStats() {
+        List<Report> all = reportRepository.findAll();
+
+        long total = all.size();
+        long resolvedCount = all.stream().filter(r -> "RESOLVED".equalsIgnoreCase(r.getStatus())).count();
+        long pendingCount = all.stream().filter(r -> "RECEIVED".equalsIgnoreCase(r.getStatus()) || "PENDING".equalsIgnoreCase(r.getStatus())).count();
+        long activeCount = all.stream().filter(r -> "IN_PROGRESS".equalsIgnoreCase(r.getStatus()) || "PUBLIC".equalsIgnoreCase(r.getVisibility())).count();
+
+        // District Breakdown
+        Map<String, Long> districtCounts = new java.util.HashMap<>();
+        districtCounts.put("Sur", 0L);
+        districtCounts.put("Kayapınar", 0L);
+        districtCounts.put("Bağlar", 0L);
+        districtCounts.put("Yenişehir", 0L);
+
+        for (Report r : all) {
+            String addr = r.getAddressText();
+            if (addr != null) {
+                for (String key : districtCounts.keySet()) {
+                    if (addr.toLowerCase().contains(key.toLowerCase())) {
+                        districtCounts.put(key, districtCounts.get(key) + 1);
+                    }
+                }
+            }
+        }
+
+        // Lat / Lng points for Leaflet Heatmap rendering
+        List<Map<String, Object>> heatPoints = all.stream()
+                .filter(r -> r.getLatitude() != null && r.getLongitude() != null)
+                .map(r -> Map.<String, Object>of(
+                        "id", r.getId(),
+                        "lat", r.getLatitude(),
+                        "lng", r.getLongitude(),
+                        "title", r.getTitle(),
+                        "district", r.getAddressText() != null ? r.getAddressText() : "Diyarbakır",
+                        "status", r.getStatus(),
+                        "weight", "CRITICAL".equalsIgnoreCase(r.getPriority()) ? 1.0 : 0.6
+                ))
+                .toList();
+
+        int resolvedRate = total > 0 ? Math.round((float) resolvedCount / total * 100) : 0;
+
+        return ResponseEntity.ok(Map.of(
+                "totalReports", total,
+                "resolvedCount", resolvedCount,
+                "pendingCount", pendingCount,
+                "activeCount", activeCount,
+                "resolvedRate", resolvedRate,
+                "districtCounts", districtCounts,
+                "heatPoints", heatPoints
+        ));
+    }
 }

@@ -12,8 +12,17 @@ export default function CityPollModal({ isOpen, onClose, polls = [], onVotePoll 
     return (p.districtName || '').toLowerCase().includes(selectedDistrict.toLowerCase());
   });
 
-  const handleVote = (pollId, choice) => {
+  const handleVote = async (pollId, choice) => {
     setVotedPolls(prev => ({ ...prev, [pollId]: choice }));
+    try {
+      await fetch(`http://localhost:8080/api/polls/${pollId}/vote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ choice, userId: 'vatandas-web-user' })
+      });
+    } catch (e) {
+      console.warn("Web poll vote error:", e);
+    }
     if (onVotePoll) {
       onVotePoll(pollId, choice);
     }

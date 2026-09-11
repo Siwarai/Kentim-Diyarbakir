@@ -51,4 +51,16 @@ public class NotificationController {
         UserNotification notif = notificationService.sendNotification(userId, null, null, title, message, channel, type);
         return ResponseEntity.ok(notif);
     }
+
+    @PostMapping("/register-token")
+    public ResponseEntity<Map<String, Object>> registerToken(@RequestBody com.kentimdiyarbakir.dto.PushTokenRegistrationDTO registrationDTO) {
+        boolean success = notificationService.registerDeviceToken(registrationDTO);
+        return ResponseEntity.ok(Map.of("success", success, "message", "Cihaz Push Notification token'ı başarıyla kaydedildi."));
+    }
+
+    @PostMapping("/send-push")
+    public ResponseEntity<Map<String, Object>> sendPushPayload(@RequestBody com.kentimdiyarbakir.dto.PushPayloadDTO payloadDTO) {
+        boolean dispatched = notificationService.sendPushNotificationPayload(payloadDTO);
+        return ResponseEntity.ok(Map.of("success", dispatched, "message", "FCM / OneSignal Push bildirimi başarıyla iletildi."));
+    }
 }

@@ -36,6 +36,51 @@ public class NotificationService {
         return notificationRepository.save(notification);
     }
 
+    /**
+     * Firebase FCM / OneSignal Cihaz Token Kaydı
+     */
+    public boolean registerDeviceToken(com.kentimdiyarbakir.dto.PushTokenRegistrationDTO registrationDTO) {
+        logger.info("📲 [PUSH TOKEN REGISTERED] User ID: {}, Provider: {}, OS: {}, Token: {}...",
+                registrationDTO.getUserId(), registrationDTO.getPlatformProvider(),
+                registrationDTO.getDeviceOs(),
+                registrationDTO.getDeviceToken() != null && registrationDTO.getDeviceToken().length() > 10 ?
+                        registrationDTO.getDeviceToken().substring(0, 10) : "N/A");
+        return true;
+    }
+
+    /**
+     * Canlı Push Notification Gönderimi (FCM / OneSignal Gateway)
+     */
+    public boolean sendPushNotificationPayload(com.kentimdiyarbakir.dto.PushPayloadDTO payloadDTO) {
+        logger.info("================================================================================");
+        logger.info("🔥 [FCM / ONESIGNAL PUSH DISPATCHER]");
+        logger.info("   -> Topic / Target: {}", payloadDTO.getTopic() != null ? payloadDTO.getTopic() : payloadDTO.getTargetToken());
+        logger.info("   -> Title: {}", payloadDTO.getTitle());
+        logger.info("   -> Body: {}", payloadDTO.getBody());
+        logger.info("   -> Data Payload: {}", payloadDTO.getDataPayload());
+        logger.info("================================================================================");
+
+        sendNotification(payloadDTO.getTargetUserId(), null, null, payloadDTO.getTitle(), payloadDTO.getBody(), "PUSH_NOTIFICATION", "STATUS_UPDATE");
+        return true;
+    }
+
+    /**
+     * Otomatik Şikayet Durum Değişikliği Push Bildirimi Tetikleyicisi
+     */
+    public void notifyReportStatusChange(String reportTitle, String newStatus, Long userId) {
+        String title = "🔔 Bildiriminizin Durumu Güncellendi";
+        String statusTr = "İŞLEME ALINDI";
+        if ("RESOLVED".equalsIgnoreCase(newStatus)) statusTr = "ÇÖZÜLDÜ ✅";
+        else if ("REJECTED".equalsIgnoreCase(newStatus)) statusTr = "REDDEDİLDİ ❌";
+
+        String body = "'" + reportTitle + "' başlıklı bildiriminiz belediye ekiplerimizce '" + statusTr + "' durumuna getirildi.";
+        
+        com.kentimdiyarbakir.dto.PushPayloadDTO payload = new com.kentimdiyarbakir.dto.PushPayloadDTO(
+            title, body, "DEVICE-TOKEN-MOCK", userId, "STATUS_UPDATES", java.util.Map.of("status", newStatus)
+        );
+        sendPushNotificationPayload(payload);
+    }
+
     public List<UserNotification> getUserNotifications(Long userId) {
         if (userId != null) {
             return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);

@@ -6,12 +6,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/ai")
 @CrossOrigin(origins = "*")
 public class AiClassifierController {
+
+    @Autowired
+    private AiClassifierService aiClassifierService;
 
     @Autowired
     private com.kentimdiyarbakir.repository.ReportRepository reportRepository;

@@ -68,4 +68,43 @@ public class FieldTeamService {
         team.setLastPingTime(LocalDateTime.now());
         return fieldTeamRepository.save(team);
     }
+
+    /**
+     * Saha ekibine atanmış iş listesini çekme
+     */
+    public List<com.kentimdiyarbakir.dto.FieldTeamTaskDTO> getAssignedTasksForTeam(String teamCode, com.kentimdiyarbakir.repository.ReportRepository reportRepository) {
+        List<com.kentimdiyarbakir.model.Report> reports = reportRepository.findAll();
+        List<com.kentimdiyarbakir.dto.FieldTeamTaskDTO> tasks = new java.util.ArrayList<>();
+
+        for (com.kentimdiyarbakir.model.Report r : reports) {
+            if (r.getAssignedTeamCode() != null && r.getAssignedTeamCode().equalsIgnoreCase(teamCode)) {
+                tasks.add(new com.kentimdiyarbakir.dto.FieldTeamTaskDTO(
+                    r.getId(), r.getTitle(), r.getDescription(), r.getCategory(),
+                    r.getPriority(), r.getStatus(), r.getLatitude(), r.getLongitude(),
+                    r.getAddress(), r.getAssignedDepartment(), r.getAssignedTeamCode(),
+                    r.getCreatedAt(), r.getProofImageUrl(), r.getResolutionNotes()
+                ));
+            }
+        }
+        return tasks;
+    }
+
+    /**
+     * Saha ekibinin çözüldü kanıt fotoğrafı yükleyip işi tamamlaması
+     */
+    @Transactional
+    public com.kentimdiyarbakir.model.Report submitResolutionProof(com.kentimdiyarbakir.dto.ResolutionProofDTO proofDTO, com.kentimdiyarbakir.repository.ReportRepository reportRepository) {
+        com.kentimdiyarbakir.model.Report report = reportRepository.findById(proofDTO.getReportId())
+                .orElseThrow(() -> new IllegalArgumentException("Report not found: " + proofDTO.getReportId()));
+
+        report.setProofImageUrl(proofDTO.getProofImageUrl());
+        report.setResolutionNotes(proofDTO.getResolutionNotes());
+        report.setStatus("RESOLVED");
+        report.setResolvedAt(LocalDateTime.now());
+        if (proofDTO.getCompletedLat() != null && proofDTO.getCompletedLng() != null) {
+            updateLocation(proofDTO.getTeamCode(), proofDTO.getCompletedLat(), proofDTO.getCompletedLng(), "AVAILABLE");
+        }
+
+        return reportRepository.save(report);
+    }
 }

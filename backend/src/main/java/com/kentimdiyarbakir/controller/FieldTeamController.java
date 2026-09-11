@@ -15,9 +15,11 @@ import java.util.Map;
 public class FieldTeamController {
 
     private final FieldTeamService fieldTeamService;
+    private final com.kentimdiyarbakir.repository.ReportRepository reportRepository;
 
-    public FieldTeamController(FieldTeamService fieldTeamService) {
+    public FieldTeamController(FieldTeamService fieldTeamService, com.kentimdiyarbakir.repository.ReportRepository reportRepository) {
         this.fieldTeamService = fieldTeamService;
+        this.reportRepository = reportRepository;
     }
 
     @GetMapping
@@ -30,6 +32,22 @@ public class FieldTeamController {
         return fieldTeamService.getTeamByCode(teamCode)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{teamCode}/tasks")
+    public ResponseEntity<List<com.kentimdiyarbakir.dto.FieldTeamTaskDTO>> getAssignedTasks(@PathVariable String teamCode) {
+        List<com.kentimdiyarbakir.dto.FieldTeamTaskDTO> tasks = fieldTeamService.getAssignedTasksForTeam(teamCode, reportRepository);
+        return ResponseEntity.ok(tasks);
+    }
+
+    @PostMapping("/{teamCode}/resolve-task")
+    public ResponseEntity<com.kentimdiyarbakir.model.Report> resolveTask(
+            @PathVariable String teamCode,
+            @RequestBody com.kentimdiyarbakir.dto.ResolutionProofDTO proofDTO) {
+        
+        proofDTO.setTeamCode(teamCode);
+        com.kentimdiyarbakir.model.Report resolvedReport = fieldTeamService.submitResolutionProof(proofDTO, reportRepository);
+        return ResponseEntity.ok(resolvedReport);
     }
 
     @PostMapping("/{teamCode}/qr-verify")

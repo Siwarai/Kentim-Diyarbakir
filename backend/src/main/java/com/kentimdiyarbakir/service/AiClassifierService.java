@@ -152,6 +152,131 @@ public class AiClassifierService {
         );
     }
 
+    /**
+     * Mükerrer (Duplicate) Bildirim Tespiti Algoritması
+     * Yakın koordinat (Haversine < 200m) ve Metin Benzerliği (Jaccard > 0.4) analizi
+     */
+    public com.kentimdiyarbakir.dto.AiDuplicateCheckResultDTO checkDuplicates(String title, String description, Double lat, Double lng, List<com.kentimdiyarbakir.model.Report> existingReports) {
+        com.kentimdiyarbakir.dto.AiDuplicateCheckResultDTO dto = new com.kentimdiyarbakir.dto.AiDuplicateCheckResultDTO();
+        if (existingReports == null || existingReports.isEmpty() || lat == null || lng == null) {
+            dto.setDuplicateDetected(false);
+            dto.setSuggestionMessage("🤖 AI Mükerrer Kontrolü: Yakın konumda çakışan aktif bildirim bulunamadı.");
+            return dto;
+        }
+
+        String inputCombined = ((title != null ? title : "") + " " + (description != null ? description : "")).toLowerCase();
+        double maxMatchScore = 0.0;
+        com.kentimdiyarbakir.model.Report bestMatchReport = null;
+        List<com.kentimdiyarbakir.dto.AiDuplicateCheckResultDTO.DuplicateMatch> matches = new ArrayList<>();
+
+        for (com.kentimdiyarbakir.model.Report r : existingReports) {
+            if ("RESOLVED".equalsIgnoreCase(r.getStatus()) || "REJECTED".equalsIgnoreCase(r.getStatus())) {
+                continue;
+            }
+
+            double distMeters = calculateDistanceMeters(lat, lng, r.getLatitude(), r.getLongitude());
+            if (distMeters <= 250.0) {
+                String existingText = ((r.getTitle() != null ? r.getTitle() : "") + " " + (r.getDescription() != null ? r.getDescription() : "")).toLowerCase();
+                double textSim = calculateJaccardSimilarity(inputCombined, existingText);
+                
+                // Location weight 60%, Text weight 40%
+                double locationScore = Math.max(0, 1.0 - (distMeters / 250.0));
+                double overallScore = (locationScore * 0.6) + (textSim * 0.4);
+
+                if (overallScore > 0.35) {
+                    matches.add(new com.kentimdiyarbakir.dto.AiDuplicateCheckResultDTO.DuplicateMatch(
+                        r.getId(), r.getTitle(), Math.round(distMeters * 10.0) / 10.0,
+                        Math.round(textSim * 100.0) / 100.0, Math.round(overallScore * 100.0) / 100.0, r.getStatus()
+                    ));
+                    if (overallScore > maxMatchScore) {
+                        maxMatchScore = overallScore;
+                        bestMatchReport = r;
+                    }
+                }
+            }
+        }
+
+        dto.setPotentialMatches(matches);
+        dto.setMaxSimilarityScore(Math.round(maxMatchScore * 100.0) / 100.0);
+
+        if (maxMatchScore >= 0.55 && bestMatchReport != null) {
+            dto.setDuplicateDetected(true);
+            dto.setMatchedReportId(bestMatchReport.getId());
+            dto.setMatchedReportTitle(bestMatchReport.getTitle());
+            dto.setSuggestionMessage("🤖 AI Mükerrer Uyarısı: Bu konumda (" + Math.round(calculateDistanceMeters(lat, lng, bestMatchReport.getLatitude(), bestMatchReport.getLongitude())) + "m yakınlıkta) benzer bir bildirim tespit edildi. Destek verebilirsiniz.");
+        } else {
+            dto.setDuplicateDetected(false);
+            dto.setSuggestionMessage("🤖 AI Mükerrer Kontrolü: Benzer aktif bildirim bulunamadı, yeni bildirim olarak kaydedilebilir.");
+        }
+
+        return dto;
+    }
+
+    /**
+     * Akıllı Öncelik ve Risk Puanlama Algoritması (0-100 Puan)
+     */
+    public com.kentimdiyarbakir.dto.AiPriorityScoreDTO calculatePriorityScore(String title, String description, String category) {
+        String text = ((title != null ? title : "") + " " + (description != null ? description : "")).toLowerCase();
+        int baseScore = 50;
+        List<String> riskFactors = new ArrayList<>();
+
+        if (containsAny(text, "yangın", "patlama", "sel", "çökme", "can güvenliği", "tehlike")) {
+            baseScore += 45;
+            riskFactors.add("Can ve mal güvenliği riski");
+        }
+        if (containsAny(text, "okul", "hastane", "ana yol", "çocuk parkı", "kavşak")) {
+            baseScore += 15;
+            riskFactors.add("Kamuya açık yoğun bölge etkisi");
+        }
+        if (containsAny(text, "su patlağı", "elektrik", "kesinti", "trafo")) {
+            baseScore += 20;
+            riskFactors.add("Kritik şehir altyapı arızası");
+        }
+        if ("EMERGENCY".equalsIgnoreCase(category)) {
+            baseScore = 99;
+        }
+
+        baseScore = Math.min(100, Math.max(10, baseScore));
+        String priority = "NORMAL";
+        if (baseScore >= 85) priority = "CRITICAL";
+        else if (baseScore >= 70) priority = "HIGH";
+        else if (baseScore <= 30) priority = "LOW";
+
+        return new com.kentimdiyarbakir.dto.AiPriorityScoreDTO(
+            priority,
+            baseScore,
+            "🤖 AI Önceliklendirme Analizi: Algoritma risk faktörleri ve kamu etki puanına göre bildirimi '" + priority + "' önceliğinde sınıflandırdı.",
+            riskFactors
+        );
+    }
+
+    private double calculateDistanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371000; // Radius of the earth in meters
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    private double calculateJaccardSimilarity(String s1, String s2) {
+        String[] w1 = s1.split("\\s+");
+        String[] w2 = s2.split("\\s+");
+        java.util.Set<String> set1 = new java.util.HashSet<>(java.util.Arrays.asList(w1));
+        java.util.Set<String> set2 = new java.util.HashSet<>(java.util.Arrays.asList(w2));
+        if (set1.isEmpty() && set2.isEmpty()) return 1.0;
+        
+        java.util.Set<String> intersection = new java.util.HashSet<>(set1);
+        intersection.retainAll(set2);
+
+        java.util.Set<String> union = new java.util.HashSet<>(set1);
+        union.addAll(set2);
+
+        return (double) intersection.size() / union.size();
+    }
+
     private boolean containsAny(String source, String... keywords) {
         if (source == null || source.isEmpty()) return false;
         for (String kw : keywords) {

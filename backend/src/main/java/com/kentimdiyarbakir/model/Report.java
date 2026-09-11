@@ -77,6 +77,15 @@ public class Report {
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
+    @Column(name = "assigned_team_code")
+    private String assignedTeamCode;
+
+    @Column(name = "proof_image_url")
+    private String proofImageUrl;
+
+    @Column(name = "resolution_notes", columnDefinition = "TEXT")
+    private String resolutionNotes;
+
     @Column(name = "archived_at")
     private LocalDateTime archivedAt;
 
@@ -168,4 +177,13 @@ public class Report {
 
     public LocalDateTime getDeletedAt() { return deletedAt; }
     public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
+
+    public String getAssignedTeamCode() { return assignedTeamCode; }
+    public void setAssignedTeamCode(String assignedTeamCode) { this.assignedTeamCode = assignedTeamCode; }
+
+    public String getProofImageUrl() { return proofImageUrl; }
+    public void setProofImageUrl(String proofImageUrl) { this.proofImageUrl = proofImageUrl; }
+
+    public String getResolutionNotes() { return resolutionNotes; }
+    public void setResolutionNotes(String resolutionNotes) { this.resolutionNotes = resolutionNotes; }
 }

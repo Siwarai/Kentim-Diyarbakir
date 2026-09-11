@@ -79,9 +79,9 @@ public class FieldTeamService {
         for (com.kentimdiyarbakir.model.Report r : reports) {
             if (r.getAssignedTeamCode() != null && r.getAssignedTeamCode().equalsIgnoreCase(teamCode)) {
                 tasks.add(new com.kentimdiyarbakir.dto.FieldTeamTaskDTO(
-                    r.getId(), r.getTitle(), r.getDescription(), r.getCategory(),
+                    r.getId(), r.getTitle(), r.getDescription(), r.getCategoryName(),
                     r.getPriority(), r.getStatus(), r.getLatitude(), r.getLongitude(),
-                    r.getAddress(), r.getAssignedDepartment(), r.getAssignedTeamCode(),
+                    r.getAddressText(), r.getDepartmentName(), r.getAssignedTeamCode(),
                     r.getCreatedAt(), r.getProofImageUrl(), r.getResolutionNotes()
                 ));
             }

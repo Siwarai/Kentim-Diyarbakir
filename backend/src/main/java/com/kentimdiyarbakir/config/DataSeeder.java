@@ -2,36 +2,27 @@ package com.kentimdiyarbakir.config;
 
 import com.kentimdiyarbakir.model.CityPoll;
 import com.kentimdiyarbakir.model.OfficialNotice;
-import com.kentimdiyarbakir.model.Report;
-import com.kentimdiyarbakir.model.ReportCategory;
-import com.kentimdiyarbakir.model.ReportComment;
 import com.kentimdiyarbakir.repository.CityPollRepository;
 import com.kentimdiyarbakir.repository.OfficialNoticeRepository;
 import com.kentimdiyarbakir.repository.ReportCategoryRepository;
-import com.kentimdiyarbakir.repository.ReportCommentRepository;
 import com.kentimdiyarbakir.repository.ReportRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
-
-import java.util.Optional;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
 
     private final ReportRepository reportRepository;
     private final OfficialNoticeRepository noticeRepository;
-    private final ReportCommentRepository commentRepository;
     private final ReportCategoryRepository categoryRepository;
     private final CityPollRepository pollRepository;
 
     public DataSeeder(ReportRepository reportRepository, 
                       OfficialNoticeRepository noticeRepository, 
-                      ReportCommentRepository commentRepository,
                       ReportCategoryRepository categoryRepository,
                       CityPollRepository pollRepository) {
         this.reportRepository = reportRepository;
         this.noticeRepository = noticeRepository;
-        this.commentRepository = commentRepository;
         this.categoryRepository = categoryRepository;
         this.pollRepository = pollRepository;
     }

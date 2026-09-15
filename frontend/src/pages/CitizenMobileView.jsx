@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock, Bell, Upload, Home, Navigation, Map } from 'lucide-react';
+import { MapPin, Camera, PlusCircle, ThumbsUp, MessageSquare, AlertTriangle, Send, RefreshCw, Layers, ChevronRight, CheckCircle2, AlertCircle, X, HeartHandshake, Lock, ShieldCheck, Megaphone, Archive, Clock, Bell, Upload, Home, Navigation, Map, UserCheck, Edit, Trash2 } from 'lucide-react';
 import MapComponent from '../components/MapComponent';
 import LocationPickerModal from '../components/LocationPickerModal';
 import Emergency112Modal from '../components/Emergency112Modal';
@@ -32,11 +32,31 @@ const CIVIC_CATEGORIES = [
   { code: 'OTHER',          icon: '📌', name: 'Diğer (Bireysel Talep, Öneri ve Şikayetler)', dept: 'Çözüm Merkezi' },
 ];
 
-export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], notifications = [], polls = [], onAddReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, onMarkNotificationAsRead, onMarkAllNotificationsAsRead, onSendTestNotification, onVotePoll, currentUser }) {
-  const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'map', 'create', 'social'
+export default function CitizenMobileView({ reports, officialNotices, serviceRequests = [], archivedReports = [], notifications = [], polls = [], onAddReport, onDeleteReport, onEditReport, onSupportReport, onAddComment, onReopenReport, onAddServiceRequest, onMarkNotificationAsRead, onMarkAllNotificationsAsRead, onSendTestNotification, onVotePoll, currentUser }) {
+  const [activeTab, setActiveTab] = useState('feed'); // 'feed', 'my_reports', 'map', 'create', 'social'
   const [selectedReport, setSelectedReport] = useState(null);
   const [newCommentText, setNewCommentText] = useState('');
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
+
+  // Edit & Delete State
+  const [deletingReportId, setDeletingReportId] = useState(null);
+  const [editingReport, setEditingReport] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editCategory, setEditCategory] = useState('ROAD_DAMAGE');
+  const [editImageUrls, setEditImageUrls] = useState([]);
+
+  // Filter My Reports
+  const myReports = (Array.isArray(reports) ? reports : []).filter(r => {
+    if (!currentUser) return true;
+    const uId = currentUser.id ? String(currentUser.id) : '';
+    const rUserId = r.userId ? String(r.userId) : '';
+    const nameMatch = r.publicDisplayName && (
+      (currentUser.publicDisplayName && r.publicDisplayName === currentUser.publicDisplayName) ||
+      (currentUser.displayName && r.publicDisplayName === currentUser.displayName)
+    );
+    return (rUserId && uId && rUserId === uId) || nameMatch;
+  });
 
   // Instagram-style Inline Comments & Support state
   const [inlineCommentInputs, setInlineCommentInputs] = useState({});
@@ -83,6 +103,61 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [isAutoLocating, setIsAutoLocating] = useState(false);
   const [gpsErrorMsg, setGpsErrorMsg] = useState('');
+
+  const handleStartEdit = (report) => {
+    setEditingReport(report);
+    setEditTitle(report.title || '');
+    setEditDescription(report.description || '');
+    setEditCategory(report.categoryCode || report.categoryName || 'ROAD_DAMAGE');
+    
+    let photos = [];
+    if (Array.isArray(report.imageUrls) && report.imageUrls.length > 0) {
+      photos = [...report.imageUrls];
+    } else {
+      if (report.imageUrl) photos.push(report.imageUrl);
+      if (report.beforeAfterImageUrl) photos.push(report.beforeAfterImageUrl);
+      if (report.proofImageUrl) photos.push(report.proofImageUrl);
+    }
+    setEditImageUrls(photos);
+  };
+
+  const handleSaveEditSubmit = (e) => {
+    e.preventDefault();
+    if (!editingReport) return;
+
+    const updated = {
+      ...editingReport,
+      title: editTitle,
+      description: editDescription,
+      categoryCode: editCategory,
+      categoryName: editCategory,
+      imageUrl: editImageUrls[0] || null,
+      beforeAfterImageUrl: editImageUrls[1] || null,
+      proofImageUrl: editImageUrls[2] || null,
+      imageUrls: editImageUrls
+    };
+
+    if (onEditReport) {
+      onEditReport(updated);
+    }
+    setEditingReport(null);
+  };
+
+  const handleRemoveEditPhoto = (idx) => {
+    setEditImageUrls(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleAddEditPhoto = () => {
+    const samplePhotos = [
+      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80"
+    ];
+    const newPic = samplePhotos[Math.floor(Math.random() * samplePhotos.length)];
+    if (editImageUrls.length < 3) {
+      setEditImageUrls(prev => [...prev, newPic]);
+    }
+  };
 
   const handleAutoDetectGPS = () => {
     setGpsErrorMsg('');
@@ -353,6 +428,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             </div>
             {[
               { key: 'feed', icon: Layers, label: 'Canlı Şehir Akışı', count: reports.length },
+              { key: 'my_reports', icon: UserCheck, label: 'Paylaşımlarım', count: myReports.length },
               { key: 'map', icon: MapPin, label: 'Sorun / Talep Haritası' },
               { key: 'create', icon: PlusCircle, label: 'Yeni Sorun / Talep İlet' },
               { key: 'social', icon: HeartHandshake, label: 'Sosyal Destek', badge: '%100 Gizli' },
@@ -763,6 +839,47 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                       ⚠️ İtiraz Et (Sorun Devam Ediyor)
                     </button>
                   )}
+                  {/* Owner Edit & Delete Actions */}
+                  {(() => {
+                    const uId = currentUser ? String(currentUser.id || '') : '';
+                    const rUserId = report.userId ? String(report.userId) : '';
+                    const isOwner = currentUser && (
+                      (rUserId && uId && rUserId === uId) ||
+                      (report.publicDisplayName && (
+                        (currentUser.publicDisplayName && report.publicDisplayName === currentUser.publicDisplayName) ||
+                        (currentUser.displayName && report.publicDisplayName === currentUser.displayName)
+                      ))
+                    );
+
+                    if (!isOwner) return null;
+
+                    return (
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <button
+                          className="btn-secondary"
+                          onClick={() => {
+                            setEditingReport(report);
+                            setEditTitle(report.title || '');
+                            setEditDescription(report.description || '');
+                            setEditCategory(report.categoryCode || 'ROAD_DAMAGE');
+                            setEditImageUrls(Array.isArray(report.imageUrls) && report.imageUrls.length > 0 ? [...report.imageUrls] : (report.imageUrl ? [report.imageUrl] : []));
+                          }}
+                          style={{ padding: '6px 10px', fontSize: '0.72rem', background: 'rgba(59, 130, 246, 0.15)', borderColor: 'rgba(59, 130, 246, 0.4)', color: '#60a5fa' }}
+                          title="Bildirimi Düzenle"
+                        >
+                          ✏️ Düzenle
+                        </button>
+                        <button
+                          className="btn-danger"
+                          onClick={() => setDeletingReportId(report.id)}
+                          style={{ padding: '6px 10px', fontSize: '0.72rem' }}
+                          title="Bildirimi Kalıcı Olarak Sil"
+                        >
+                          🗑️ Sil
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* INSTAGRAM-STYLE INLINE COMMENTS CONTAINER (No popup modal!) */}
@@ -826,6 +943,89 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 )}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* TAB: MY REPORTS (Paylaşımlarım) */}
+        {activeTab === 'my_reports' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#60a5fa', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(59,130,246,0.1)', padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(59,130,246,0.25)' }}>
+              <span>📝 Paylaşımlarım ({myReports.length} Adet Bildiriminiz)</span>
+              <button onClick={() => setActiveTab('create')} className="btn-primary" style={{ padding: '5px 10px', fontSize: '0.72rem' }}>
+                <PlusCircle size={14} /> Yeni Bildirim Ekle
+              </button>
+            </div>
+
+            {myReports.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px 16px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📝</div>
+                <h4 style={{ fontSize: '0.95rem', color: '#f8fafc', fontWeight: '700' }}>Henüz Bir Bildirim Paylaşmadınız</h4>
+                <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '4px', maxWidth: '400px', margin: '4px auto 14px auto' }}>
+                  Diyarbakır şehrinde gördüğünüz sorunları ve taleplerinizi paylaşarak anında çözüme ulaştırabilirsiniz.
+                </p>
+                <button onClick={() => setActiveTab('create')} className="btn-primary">
+                  <PlusCircle size={15} /> Hemen İlk Bildirimi Oluştur
+                </button>
+              </div>
+            ) : (
+              myReports.map((report) => (
+                <div key={report.id} className="glass-card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px', borderRadius: '12px', borderLeft: '4px solid #3b82f6' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div>
+                      <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
+                        {report.status}
+                      </span>
+                      <h3 style={{ fontSize: '0.88rem', fontWeight: '700', color: '#f8fafc', marginTop: '4px' }}>
+                        {report.title}
+                      </h3>
+                    </div>
+                    <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                      {report.publicDisplayName || 'A.Y.'}
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: '1.35' }}>
+                    {report.description}
+                  </p>
+
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <MapPin size={14} color="#3b82f6" />
+                    {report.addressText || 'Diyarbakır'}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                    <div style={{ fontSize: '0.72rem', color: '#60a5fa', fontWeight: '600' }}>
+                      👍 {Array.isArray(report.supportedUserIds) ? report.supportedUserIds.length : (report.supportCount || 0)} Destek
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      <button
+                        className="btn-secondary"
+                        onClick={() => {
+                          setEditingReport(report);
+                          setEditTitle(report.title || '');
+                          setEditDescription(report.description || '');
+                          setEditCategory(report.categoryCode || 'ROAD_DAMAGE');
+                          setEditImageUrls(Array.isArray(report.imageUrls) && report.imageUrls.length > 0 ? [...report.imageUrls] : (report.imageUrl ? [report.imageUrl] : []));
+                        }}
+                        style={{ padding: '6px 10px', fontSize: '0.72rem', background: 'rgba(59, 130, 246, 0.15)', borderColor: 'rgba(59, 130, 246, 0.4)', color: '#60a5fa' }}
+                        title="Bildirimi Düzenle"
+                      >
+                        ✏️ Düzenle
+                      </button>
+                      <button
+                        className="btn-danger"
+                        onClick={() => setDeletingReportId(report.id)}
+                        style={{ padding: '6px 10px', fontSize: '0.72rem' }}
+                        title="Bildirimi Kalıcı Olarak Sil"
+                      >
+                        🗑️ Sil
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         )}
 
@@ -1306,6 +1506,169 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '12px', textAlign: 'center', background: 'rgba(15,23,42,0.8)', padding: '6px 14px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.1)' }}>
               🔍 Orijinal Çözünürlüklü Fotoğraf • Kapatmak için dışarıya tıklayın
             </div>
+          </div>
+        </div>
+      )}
+      {/* DELETE CONFIRMATION MODAL */}
+      {deletingReportId && (
+        <div className="modal-overlay" style={{ zIndex: 10000 }}>
+          <div className="modal-content" style={{ maxWidth: '420px', background: '#0f172a', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '16px', padding: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                <Trash2 size={20} color="#ef4444" /> Paylaşımı Sil
+              </h3>
+              <button onClick={() => setDeletingReportId(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.5', marginBottom: '16px' }}>
+              Bu bildirimi silmek istediğinizden emin misiniz? Bu işlem <strong>geri alınamaz</strong>. Bildirim ana akıştan, haritadan ve sistem veritabanından kalıcı olarak kaldırılacaktır.
+            </p>
+
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setDeletingReportId(null)}
+                style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+              >
+                Vazgeç
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => {
+                  if (onDeleteReport) onDeleteReport(deletingReportId);
+                  setDeletingReportId(null);
+                }}
+                style={{ padding: '8px 18px', fontSize: '0.85rem', fontWeight: '700', justifyContent: 'center' }}
+              >
+                Evet, Kalıcı Olarak Sil
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT REPORT MODAL */}
+      {editingReport && (
+        <div className="modal-overlay" style={{ zIndex: 10000 }}>
+          <div className="modal-content" style={{ maxWidth: '520px', background: '#0f172a', border: '1px solid rgba(59, 130, 246, 0.4)', borderRadius: '16px', padding: '20px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#60a5fa', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                <Edit size={20} color="#60a5fa" /> Paylaşımı Düzenle
+              </h3>
+              <button onClick={() => setEditingReport(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="form-group">
+                <label>Kategori</label>
+                <select
+                  className="form-control"
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                >
+                  {CIVIC_CATEGORIES.map(c => (
+                    <option key={c.code} value={c.code}>{c.icon} {c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Sorun / Talep Başlığı</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Açıklama</label>
+                <textarea
+                  className="form-control"
+                  rows={4}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label style={{ margin: 0 }}>Görseller / Fotoğraflar</label>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleAddEditPhoto}
+                    style={{ fontSize: '0.75rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    <Camera size={14} /> Yeni Fotoğraf Ekle
+                  </button>
+                </div>
+
+                {editImageUrls.length === 0 ? (
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', fontStyle: 'italic', padding: '8px' }}>
+                    Henüz görsel eklenmedi.
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '10px', marginTop: '6px' }}>
+                    {editImageUrls.map((url, idx) => (
+                      <div key={idx} style={{ position: 'relative', height: '90px', borderRadius: '10px', overflow: 'hidden', border: '2px solid rgba(59, 130, 246, 0.4)' }}>
+                        <img src={url} alt={`Görsel ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveEditPhoto(idx)}
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            background: 'rgba(239, 68, 68, 0.9)',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '50%',
+                            width: '22px',
+                            height: '22px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.5)'
+                          }}
+                          title="Fotoğrafı Kaldır"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '10px' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setEditingReport(null)}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  style={{ padding: '8px 20px', fontSize: '0.85rem', fontWeight: '700', justifyContent: 'center' }}
+                >
+                  Kaydet ve Güncelle
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

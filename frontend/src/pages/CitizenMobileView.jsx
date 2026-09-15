@@ -340,86 +340,94 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         </div>
       </div>
 
-      {/* Responsive Navigation Tabs Bar */}
-      <div style={{ display: 'flex', gap: '10px', background: 'rgba(15,23,42,0.8)', padding: '6px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.08)', overflowX: 'auto' }}>
-        {[
-          { key: 'feed', icon: Layers, label: '🏙️ Canlı Şehir Akışı', count: reports.length },
-          { key: 'map', icon: MapPin, label: '🗺️ Sorun / Talep Haritası' },
-          { key: 'create', icon: PlusCircle, label: '📸 Yeni Sorun / Talep İlet' },
-          { key: 'social', icon: HeartHandshake, label: '🤍 Sosyal Destek (Gizli)', badge: '%100 Gizli' },
-        ].map(t => {
-          const IconComponent = t.icon;
-          const isActive = activeTab === t.key;
-          return (
-            <button
-              key={t.key}
-              onClick={() => setActiveTab(t.key)}
-              style={{
-                flex: 1,
-                padding: '12px 18px',
-                borderRadius: '12px',
-                border: 'none',
-                background: isActive ? 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)' : 'transparent',
-                color: isActive ? '#ffffff' : '#94a3b8',
-                fontWeight: '700',
-                fontSize: '0.88rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                transition: 'all 0.2s',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <IconComponent size={18} />
-              {t.label}
-              {t.count !== undefined && (
-                <span style={{ background: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem' }}>
-                  {t.count}
-                </span>
-              )}
-              {t.badge && (
-                <span style={{ background: 'rgba(139,92,246,0.3)', color: '#c4b5fd', padding: '2px 6px', borderRadius: '8px', fontSize: '0.68rem', fontWeight: '800' }}>
-                  {t.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Portal Main Grid Layout (Left Sidebar + Main View Area) */}
+      <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         
-        {/* TAB 1: FEED (Akış) */}
-        {activeTab === 'feed' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            
-            {/* Katılımcı Bütçe & Kent Anketleri Hızlı Erişim Kartı */}
+        {/* Modern Left Sidebar Panel */}
+        <aside style={{ width: '310px', minWidth: '280px', display: 'flex', flexDirection: 'column', gap: '18px', flexShrink: 0 }}>
+          
+          {/* 1. Portal Gezinme Menüsü */}
+          <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px', paddingLeft: '4px' }}>
+              📌 GEZİNME MENÜSÜ
+            </div>
+            {[
+              { key: 'feed', icon: Layers, label: 'Canlı Şehir Akışı', count: reports.length },
+              { key: 'map', icon: MapPin, label: 'Sorun / Talep Haritası' },
+              { key: 'create', icon: PlusCircle, label: 'Yeni Sorun / Talep İlet' },
+              { key: 'social', icon: HeartHandshake, label: 'Sosyal Destek', badge: '%100 Gizli' },
+            ].map(t => {
+              const IconComponent = t.icon;
+              const isActive = activeTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => setActiveTab(t.key)}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '14px',
+                    border: '1px solid ' + (isActive ? 'rgba(59, 130, 246, 0.4)' : 'transparent'),
+                    background: isActive ? 'linear-gradient(135deg, rgba(37,99,235,0.3) 0%, rgba(124,58,237,0.3) 100%)' : 'rgba(255,255,255,0.02)',
+                    color: isActive ? '#ffffff' : '#cbd5e1',
+                    fontWeight: isActive ? '700' : '600',
+                    fontSize: '0.88rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <IconComponent size={18} color={isActive ? '#60a5fa' : '#94a3b8'} />
+                    <span>{t.label}</span>
+                  </div>
+                  {t.count !== undefined && (
+                    <span style={{ background: isActive ? 'rgba(96,165,250,0.3)' : 'rgba(255,255,255,0.08)', color: isActive ? '#93c5fd' : '#94a3b8', padding: '2px 8px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: '700' }}>
+                      {t.count}
+                    </span>
+                  )}
+                  {t.badge && (
+                    <span style={{ background: 'rgba(139,92,246,0.3)', color: '#c4b5fd', padding: '2px 6px', borderRadius: '8px', fontSize: '0.68rem', fontWeight: '800' }}>
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 2. Hızlı Hizmetler & Katılım Kartları */}
+          <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', paddingLeft: '4px' }}>
+              ⚡ HIZLI HİZMETLER & KATILIM
+            </div>
+
+            {/* Katılımcı Bütçe & Şehir Anketleri Kartı */}
             <div 
               onClick={() => setIsPollModalOpen(true)}
               style={{
-                background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%)',
-                border: '1px solid rgba(59, 130, 246, 0.4)',
+                background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(16, 185, 129, 0.16) 100%)',
+                border: '1px solid rgba(59, 130, 246, 0.35)',
                 borderRadius: '16px',
                 padding: '12px 14px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                transition: 'transform 0.2s ease, border-color 0.2s ease'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ background: '#3b82f6', padding: '8px', borderRadius: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ background: 'linear-gradient(135deg, #2563eb 0%, #059669 100%)', padding: '10px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Vote size={20} color="#ffffff" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#e0f2fe' }}>
-                    Katılımcı Bütçe & Şehir Anketleri
+                    Katılımcı Bütçe & Anketler
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#38bdf8' }}>
-                    🗳️ Diyarbakır Projelerine Oy Ver ({polls.length > 0 ? `${polls.length} Aktif Proje` : 'Aktif Anket Yok'})
+                  <div style={{ fontSize: '0.72rem', color: '#38bdf8', marginTop: '2px' }}>
+                    🗳️ Projelere Oy Ver ({polls.length > 0 ? `${polls.length} Aktif` : 'Anket Yok'})
                   </div>
                 </div>
               </div>
@@ -430,87 +438,153 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             <div 
               onClick={() => setIsSocialModalOpen(true)}
               style={{
-                background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%)',
-                border: '1px dashed rgba(167, 139, 250, 0.5)',
+                background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.16) 0%, rgba(99, 102, 241, 0.16) 100%)',
+                border: '1px dashed rgba(167, 139, 250, 0.45)',
                 borderRadius: '16px',
                 padding: '12px 14px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                transition: 'transform 0.2s ease'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ background: '#8b5cf6', padding: '8px', borderRadius: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)', padding: '10px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <HeartHandshake size={20} color="#ffffff" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#f3e8ff' }}>
-                    Sosyal Hizmet & Destek Başvurusu
+                    Sosyal Destek Başvurusu
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#c084fc' }}>
-                    🔒 %100 Gizli (Haritada Yayınlanmaz)
+                  <div style={{ fontSize: '0.72rem', color: '#c084fc', marginTop: '2px' }}>
+                    🔒 %100 Gizli (Haritada Gizli)
                   </div>
                 </div>
               </div>
               <ChevronRight size={18} color="#a78bfa" />
             </div>
 
-            {/* Resmî Duyurular & Kesintiler Şeridi (Canlı Carousel) */}
-            {officialNotices.length > 0 && (
-              <div
-                onClick={() => setIsNoticeModalOpen(true)}
-                style={{
-                  background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(59, 130, 246, 0.18) 100%)',
-                  border: '1px solid rgba(168, 85, 247, 0.35)',
-                  borderRadius: '16px',
-                  padding: '12px 14px',
-                  cursor: 'pointer',
-                  transition: 'transform 0.2s ease'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Megaphone size={14} color="#c084fc" /> 🏛️ RESMÎ BELEDİYE / DİSKİ DUYURULARI ({officialNotices.length})
+            {/* Kent Arşivi & Geçmiş Bildirimler */}
+            <div
+              onClick={() => setIsArchiveModalOpen(true)}
+              style={{
+                background: 'rgba(245, 158, 11, 0.08)',
+                border: '1px solid rgba(245, 158, 11, 0.25)',
+                borderRadius: '16px',
+                padding: '12px 14px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ background: 'rgba(245, 158, 11, 0.2)', padding: '10px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Archive size={20} color="#fbbf24" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#fef3c7' }}>
+                    Çözülen Kent Arşivi
                   </div>
-                  <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: '600', textDecoration: 'underline' }}>
-                    Tümünü Gör
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#f8fafc' }}>
-                  {officialNotices[currentNoticeIndex % officialNotices.length]?.title}
-                </div>
-                <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: '2px', lineHeight: '1.3' }}>
-                  {officialNotices[currentNoticeIndex % officialNotices.length]?.content}
+                  <div style={{ fontSize: '0.72rem', color: '#fbbf24', marginTop: '2px' }}>
+                    📦 {archivedReports.length} Geçmiş Rapor
+                  </div>
                 </div>
               </div>
-            )}
-
-            <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Aktif Kent Bildirimleri (7 Günlük / 1 Haftalık)</span>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Aktif</span>
-                <button
-                  onClick={() => setIsArchiveModalOpen(true)}
-                  style={{
-                    background: 'rgba(245, 158, 11, 0.15)',
-                    border: '1px solid rgba(245, 158, 11, 0.3)',
-                    borderRadius: '12px',
-                    color: '#fbbf24',
-                    padding: '3px 8px',
-                    fontSize: '0.72rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}
-                >
-                  <Archive size={12} /> Arşiv ({archivedReports.length})
-                </button>
-              </div>
+              <ChevronRight size={18} color="#fbbf24" />
             </div>
 
-            {reports.map((report) => (
+            {/* Acil Durum & Alo DBB / 112 Butonu */}
+            <button
+              onClick={() => setIsEmergencyModalOpen(true)}
+              style={{
+                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.3) 100%)',
+                border: '1px solid rgba(239, 68, 68, 0.5)',
+                color: '#fca5a5',
+                borderRadius: '14px',
+                padding: '12px',
+                cursor: 'pointer',
+                fontWeight: '700',
+                fontSize: '0.85rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                boxShadow: '0 4px 14px rgba(239,68,68,0.2)'
+              }}
+            >
+              <AlertTriangle size={18} color="#ef4444" />
+              🚨 Acil Durum / Alo DBB Hattı
+            </button>
+          </div>
+
+          {/* 3. Resmî Duyuru & Kesinti Widget'ı */}
+          {officialNotices.length > 0 && (
+            <div
+              onClick={() => setIsNoticeModalOpen(true)}
+              style={{
+                background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.16) 0%, rgba(59, 130, 246, 0.16) 100%)',
+                border: '1px solid rgba(168, 85, 247, 0.35)',
+                borderRadius: '20px',
+                padding: '16px',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                backdropFilter: 'blur(12px)'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Megaphone size={15} color="#c084fc" /> 🏛️ RESMÎ BELEDİYE ({officialNotices.length})
+                </div>
+                <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: '700', textDecoration: 'underline' }}>
+                  Tümü
+                </span>
+              </div>
+              <div style={{ fontSize: '0.86rem', fontWeight: '700', color: '#f8fafc', marginTop: '2px' }}>
+                {officialNotices[currentNoticeIndex % officialNotices.length]?.title}
+              </div>
+              <div style={{ fontSize: '0.76rem', color: '#cbd5e1', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                {officialNotices[currentNoticeIndex % officialNotices.length]?.content}
+              </div>
+            </div>
+          )}
+
+        </aside>
+
+        {/* Main Content Area */}
+        <main style={{ flex: 1, minWidth: '320px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {activeTab === 'feed' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Aktif Kent Bildirimleri (7 Günlük / 1 Haftalık)</span>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Aktif</span>
+                  <button
+                    onClick={() => setIsArchiveModalOpen(true)}
+                    style={{
+                      background: 'rgba(245, 158, 11, 0.15)',
+                      border: '1px solid rgba(245, 158, 11, 0.3)',
+                      borderRadius: '12px',
+                      color: '#fbbf24',
+                      padding: '3px 8px',
+                      fontSize: '0.72rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    <Archive size={12} /> Arşiv ({archivedReports.length})
+                  </button>
+                </div>
+              </div>
+
+              {reports.map((report) => (
               <div key={report.id} className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
@@ -1054,7 +1128,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
             )}
           </div>
         )}
-      </div>
+      </main>
+    </div>
 
       {/* Social Service Modal */}
       <SocialServiceModal

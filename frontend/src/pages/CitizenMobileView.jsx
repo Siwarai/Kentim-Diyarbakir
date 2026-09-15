@@ -143,6 +143,25 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     setEditingReport(null);
   };
 
+  const editFileInputRef = useRef(null);
+
+  const handleEditFileChange = async (e) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length > 0) {
+      const promises = files.map(file => {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (evt) => resolve(evt.target.result);
+          reader.readAsDataURL(file);
+        });
+      });
+
+      const rawImages = await Promise.all(promises);
+      const compressedImages = await Promise.all(rawImages.map(img => compressImage(img)));
+      setEditImageUrls(prev => [...prev, ...compressedImages]);
+    }
+  };
+
   const handleRemoveEditPhoto = (idx) => {
     setEditImageUrls(prev => prev.filter((_, i) => i !== idx));
   };
@@ -1628,14 +1647,32 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               <div className="form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                   <label style={{ margin: 0 }}>Görseller / Fotoğraflar</label>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={handleAddEditPhoto}
-                    style={{ fontSize: '0.75rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
-                  >
-                    <Camera size={14} /> Yeni Fotoğraf Ekle
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <input
+                      type="file"
+                      ref={editFileInputRef}
+                      accept="image/*"
+                      onChange={handleEditFileChange}
+                      multiple
+                      style={{ display: 'none' }}
+                    />
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => editFileInputRef.current && editFileInputRef.current.click()}
+                      style={{ fontSize: '0.75rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px', background: 'linear-gradient(135deg, #3b82f6, #2563eb)' }}
+                    >
+                      <Upload size={14} /> Galeriden Fotoğraf Seç
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={handleAddEditPhoto}
+                      style={{ fontSize: '0.75rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <Camera size={14} /> Örnek Ekle
+                    </button>
+                  </div>
                 </div>
 
                 {editImageUrls.length === 0 ? (

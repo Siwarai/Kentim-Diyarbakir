@@ -282,6 +282,51 @@ public class ReportController {
         return ResponseEntity.notFound().build();
     }
 
+    /**
+     * Vatandaş Kendi Bildirimini Güncelleme (Başlık, Açıklama, Görseller)
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<Report> editReport(@PathVariable String id, @RequestBody Report updatedData) {
+        Optional<Report> optionalReport = reportRepository.findById(id);
+        if (optionalReport.isPresent()) {
+            Report report = optionalReport.get();
+            if (updatedData.getTitle() != null && !updatedData.getTitle().trim().isEmpty()) {
+                report.setTitle(moderationService.sanitizeText(updatedData.getTitle()));
+            }
+            if (updatedData.getDescription() != null && !updatedData.getDescription().trim().isEmpty()) {
+                report.setDescription(moderationService.sanitizeText(updatedData.getDescription()));
+            }
+            if (updatedData.getImageUrl() != null) {
+                report.setImageUrl(updatedData.getImageUrl());
+            }
+            if (updatedData.getCategoryCode() != null) {
+                report.setCategoryCode(updatedData.getCategoryCode());
+            }
+            if (updatedData.getCategoryName() != null) {
+                report.setCategoryName(updatedData.getCategoryName());
+            }
+            if (updatedData.getAddressText() != null) {
+                report.setAddressText(updatedData.getAddressText());
+            }
+            report.setUpdatedAt(LocalDateTime.now());
+            Report saved = reportRepository.save(report);
+            return ResponseEntity.ok(saved);
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Vatandaş veya Yönetici Bildirim Silme (Her yerden tamamen kaldırma)
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteReport(@PathVariable String id) {
+        if (reportRepository.existsById(id)) {
+            reportRepository.deleteById(id);
+            return ResponseEntity.ok(Map.of("message", "Bildirim başarıyla silindi", "id", id));
+        }
+        return ResponseEntity.notFound().build();
+    }
+
     @Autowired
     private com.kentimdiyarbakir.service.ReportArchiveScheduler archiveScheduler;
 

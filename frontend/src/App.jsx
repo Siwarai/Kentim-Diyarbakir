@@ -424,6 +424,17 @@ export default function App() {
     fetch(`/api/polls/${pollId}/vote`, { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ choice, userId: currentUser?.id || 'vatandas-demo-user' }) }).catch(() => {});
   };
 
+  const handleDeleteReport = (reportId) => {
+    setReports(prev => prev.filter(r => r.id !== reportId));
+    setArchivedReports(prev => prev.filter(r => r.id !== reportId));
+    fetch(`/api/reports/${reportId}`, { method: 'DELETE', headers: getAuthHeaders() }).catch(() => {});
+  };
+
+  const handleEditReport = (updatedReport) => {
+    setReports(prev => prev.map(r => r.id === updatedReport.id ? { ...r, ...updatedReport } : r));
+    fetch(`/api/reports/${updatedReport.id}`, { method: 'PUT', headers: getAuthHeaders(), body: JSON.stringify(updatedReport) }).catch(() => {});
+  };
+
   // ── Render ──
   if (currentView === 'landing') {
     return (
@@ -455,6 +466,8 @@ export default function App() {
             notifications={notifications}
             polls={polls}
             onAddReport={handleAddReport}
+            onDeleteReport={handleDeleteReport}
+            onEditReport={handleEditReport}
             onSupportReport={handleSupportReport}
             onAddComment={handleAddComment}
             onReopenReport={handleReopenReport}

@@ -4,6 +4,7 @@ import CitizenMobileView from './pages/CitizenMobileView';
 import AdminDashboardView from './pages/AdminDashboardView';
 import Header from './components/Header';
 import { parseEmailToName } from './utils/userUtils';
+import { saveReportIndexedDB, saveAllReportsIndexedDB, getAllReportsIndexedDB, deleteReportIndexedDB } from './utils/indexedDBStorage';
 
 const isFakeReport = (r) => {
   if (!r) return true;
@@ -44,8 +45,9 @@ const getCategoryImageFallback = (categoryCode, title = '') => {
 
 const sanitizeReportImages = (r) => {
   if (!r) return r;
-  const fallback = getCategoryImageFallback(r.categoryCode || r.categoryName, r.title);
+  // If report has no image at all, provide a category fallback
   if (!r.imageUrl && (!r.imageUrls || r.imageUrls.length === 0)) {
+    const fallback = getCategoryImageFallback(r.categoryCode || r.categoryName, r.title);
     return { ...r, imageUrl: fallback, imageUrls: [fallback] };
   }
   return r;
@@ -66,6 +68,26 @@ export default function App() {
     }
     return [];
   });
+
+  // Restore untruncated reports from IndexedDB on mount (IndexedDB has GBs of storage!)
+  useEffect(() => {
+    getAllReportsIndexedDB().then(idbReports => {
+      if (Array.isArray(idbReports) && idbReports.length > 0) {
+        setReports(prev => {
+          const map = new Map();
+          // Add prev first
+          prev.forEach(r => map.set(String(r.id), r));
+          // Overlay IndexedDB (IndexedDB retains user uploaded photos permanently)
+          idbReports.forEach(r => {
+            if (!isFakeReport(r)) {
+              map.set(String(r.id), r);
+            }
+          });
+          return Array.from(map.values());
+        });
+      }
+    });
+  }, []);
 
   const [notifications, setNotifications] = useState(() => {
     const saved = localStorage.getItem('dbb_notifications');
@@ -131,30 +153,18 @@ export default function App() {
     try {
       localStorage.setItem(key, JSON.stringify(data));
     } catch (e) {
-      console.warn(`localStorage quota exceeded for ${key}, sanitizing heavy image data:`, e);
-      try {
-        if (key === 'dbb_reports' && Array.isArray(data)) {
-          const sanitized = data.map(r => {
-            const clone = { ...r };
-            const categoryFallback = getCategoryImageFallback(r.categoryCode || r.categoryName, r.title);
-            if (clone.imageUrl && clone.imageUrl.startsWith('data:')) {
-              clone.imageUrl = categoryFallback;
-            }
-            if (Array.isArray(clone.imageUrls)) {
-              clone.imageUrls = clone.imageUrls.map(img => (typeof img === 'string' && img.startsWith('data:')) ? categoryFallback : img);
-            }
-            return clone;
-          });
-          localStorage.setItem(key, JSON.stringify(sanitized));
-        }
-      } catch (err) {
-        console.error(`Failed to save ${key} even after sanitizing:`, err);
-      }
+      console.warn(`localStorage quota exceeded for ${key}. Heavy data safely retained in IndexedDB.`, e);
     }
   };
 
-  // Save to localStorage safely on state changes
-  useEffect(() => { safeSaveLocalStorage('dbb_reports', reports); }, [reports]);
+  // Save to both IndexedDB (GBs capacity) and localStorage safely on state changes
+  useEffect(() => {
+    if (Array.isArray(reports) && reports.length > 0) {
+      saveAllReportsIndexedDB(reports);
+    }
+    safeSaveLocalStorage('dbb_reports', reports);
+  }, [reports]);
+
   useEffect(() => { safeSaveLocalStorage('dbb_notifications', notifications); }, [notifications]);
   useEffect(() => { safeSaveLocalStorage('dbb_service_requests', serviceRequests); }, [serviceRequests]);
   useEffect(() => { safeSaveLocalStorage('dbb_archived_reports', archivedReports); }, [archivedReports]);
@@ -183,7 +193,7 @@ export default function App() {
     }
   }, []);
 
-  // ── Data Fetching from API (Never fall back to fake mock data) ──
+  // ── Data Fetching from API ──
   useEffect(() => {
     fetch('/api/polls')
       .then(r => r.json())
@@ -219,11 +229,30 @@ export default function App() {
       .then(r => r.json())
       .then(d => {
         if (Array.isArray(d)) {
-          const apiReports = d.filter(r => !isFakeReport(r)).map(sanitizeReportImages);
+          const apiReports = d.filter(r => !isFakeReport(r));
           setReports(prev => {
-            const apiIds = new Set(apiReports.map(r => String(r.id)));
-            const localOnly = prev.filter(r => !apiIds.has(String(r.id)) && !isFakeReport(r)).map(sanitizeReportImages);
-            return [...localOnly, ...apiReports];
+            const map = new Map();
+            // Put API reports
+            apiReports.forEach(r => map.set(String(r.id), r));
+            // Overlay existing state (which has IndexedDB/user uploaded photos)
+            prev.forEach(r => {
+              const existingInMap = map.get(String(r.id));
+              if (existingInMap) {
+                const localImages = (Array.isArray(r.imageUrls) && r.imageUrls.length > 0) ? r.imageUrls : (r.imageUrl ? [r.imageUrl] : []);
+                const apiImages = (Array.isArray(existingInMap.imageUrls) && existingInMap.imageUrls.length > 0) ? existingInMap.imageUrls : (existingInMap.imageUrl ? [existingInMap.imageUrl] : []);
+                const finalImages = localImages.length > 0 ? localImages : apiImages;
+
+                map.set(String(r.id), {
+                  ...existingInMap,
+                  ...r,
+                  imageUrl: finalImages[0] || existingInMap.imageUrl || r.imageUrl,
+                  imageUrls: finalImages
+                });
+              } else {
+                map.set(String(r.id), r);
+              }
+            });
+            return Array.from(map.values());
           });
         }
       })

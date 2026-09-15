@@ -105,13 +105,38 @@ export default function App() {
     return [];
   });
 
-  // Save to localStorage on state changes
-  useEffect(() => { localStorage.setItem('dbb_reports', JSON.stringify(reports)); }, [reports]);
-  useEffect(() => { localStorage.setItem('dbb_notifications', JSON.stringify(notifications)); }, [notifications]);
-  useEffect(() => { localStorage.setItem('dbb_service_requests', JSON.stringify(serviceRequests)); }, [serviceRequests]);
-  useEffect(() => { localStorage.setItem('dbb_archived_reports', JSON.stringify(archivedReports)); }, [archivedReports]);
-  useEffect(() => { localStorage.setItem('dbb_official_notices', JSON.stringify(officialNotices)); }, [officialNotices]);
-  useEffect(() => { localStorage.setItem('dbb_polls', JSON.stringify(polls)); }, [polls]);
+  const safeSaveLocalStorage = (key, data) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch (e) {
+      console.warn(`localStorage quota exceeded for ${key}, sanitizing heavy image data:`, e);
+      try {
+        if (key === 'dbb_reports' && Array.isArray(data)) {
+          const sanitized = data.map(r => {
+            const clone = { ...r };
+            if (clone.imageUrl && clone.imageUrl.startsWith('data:')) {
+              clone.imageUrl = "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
+            }
+            if (Array.isArray(clone.imageUrls)) {
+              clone.imageUrls = clone.imageUrls.map(img => (typeof img === 'string' && img.startsWith('data:')) ? "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80" : img);
+            }
+            return clone;
+          });
+          localStorage.setItem(key, JSON.stringify(sanitized));
+        }
+      } catch (err) {
+        console.error(`Failed to save ${key} even after sanitizing:`, err);
+      }
+    }
+  };
+
+  // Save to localStorage safely on state changes
+  useEffect(() => { safeSaveLocalStorage('dbb_reports', reports); }, [reports]);
+  useEffect(() => { safeSaveLocalStorage('dbb_notifications', notifications); }, [notifications]);
+  useEffect(() => { safeSaveLocalStorage('dbb_service_requests', serviceRequests); }, [serviceRequests]);
+  useEffect(() => { safeSaveLocalStorage('dbb_archived_reports', archivedReports); }, [archivedReports]);
+  useEffect(() => { safeSaveLocalStorage('dbb_official_notices', officialNotices); }, [officialNotices]);
+  useEffect(() => { safeSaveLocalStorage('dbb_polls', polls); }, [polls]);
 
   // Restore session
   useEffect(() => {

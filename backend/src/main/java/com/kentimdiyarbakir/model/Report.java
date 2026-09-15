@@ -53,10 +53,10 @@ public class Report {
     @Column(name = "address_text", length = 500)
     private String addressText;
 
-    @Column(name = "image_url")
+    @Column(name = "image_url", columnDefinition = "LONGTEXT")
     private String imageUrl;
 
-    @Column(name = "before_after_image_url")
+    @Column(name = "before_after_image_url", columnDefinition = "LONGTEXT")
     private String beforeAfterImageUrl;
 
     @Column(name = "support_count")
@@ -80,7 +80,7 @@ public class Report {
     @Column(name = "assigned_team_code")
     private String assignedTeamCode;
 
-    @Column(name = "proof_image_url")
+    @Column(name = "proof_image_url", columnDefinition = "LONGTEXT")
     private String proofImageUrl;
 
     @Column(name = "resolution_notes", columnDefinition = "TEXT")

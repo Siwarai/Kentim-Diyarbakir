@@ -16,43 +16,43 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
   const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager' || currentUser.role === 'personnel');
 
   return (
-    <header className="glass-panel" style={{ borderRadius: 0, borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '12px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', background: '#070c18' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-        <div style={{ width: '46px', height: '46px', borderRadius: '50%', background: '#ffffff', border: '2px solid rgba(59,130,246,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', overflow: 'hidden', boxShadow: '0 0 14px rgba(59,130,246,0.4)' }}>
+    <header className="glass-panel" style={{ borderRadius: 0, borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '8px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', background: '#070c18' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: '#ffffff', border: '2px solid rgba(59,130,246,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px', overflow: 'hidden', boxShadow: '0 0 10px rgba(59,130,246,0.3)' }}>
           <img src="/logo_surlar.png" alt="DBB Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%' }} />
         </div>
         <div>
-          <h1 style={{ fontSize: '1.2rem', fontWeight: '800', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '10px', letterSpacing: '-0.01em' }}>
+          <h1 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', letterSpacing: '-0.01em' }}>
             KENTİM DİYARBAKIR
-            <span style={{ fontSize: '0.68rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', padding: '3px 10px', borderRadius: '20px', border: '1px solid rgba(59, 130, 246, 0.3)', fontWeight: '700', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: '0.65rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', padding: '2px 8px', borderRadius: '20px', border: '1px solid rgba(59, 130, 246, 0.3)', fontWeight: '700', letterSpacing: '0.04em' }}>
               {isStaff ? 'Kurumsal Portalı' : 'DBB Vatandaş Portalı'}
             </span>
           </h1>
-          <p style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Diyarbakır Büyükşehir Belediyesi Vatandaş Katılımlı Akıllı Kent Platformu</p>
+          <p style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Diyarbakır Büyükşehir Belediyesi Vatandaş Katılımlı Akıllı Kent Platformu</p>
         </div>
       </div>
 
       {/* Center View Switcher (Only visible to Authorized Staff / Admin) */}
       {isStaff && (
-        <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.9)', padding: '4px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ display: 'flex', background: 'rgba(15, 23, 42, 0.9)', padding: '3px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
           <button
             onClick={() => setCurrentView('citizen')}
             className={currentView === 'citizen' ? 'btn-primary' : 'btn-secondary'}
-            style={{ borderRadius: '10px', fontSize: '0.85rem', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ borderRadius: '8px', fontSize: '0.78rem', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
-            <Smartphone size={16} />
+            <Smartphone size={14} />
             Vatandaş Görünümü
-            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '1px 6px', borderRadius: '10px', fontSize: '0.72rem' }}>{activeReportsCount}</span>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '1px 5px', borderRadius: '8px', fontSize: '0.68rem' }}>{activeReportsCount}</span>
           </button>
 
           <button
             onClick={() => setCurrentView('admin')}
             className={currentView === 'admin' ? 'btn-primary' : 'btn-secondary'}
-            style={{ borderRadius: '10px', fontSize: '0.85rem', padding: '8px 16px', display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ borderRadius: '8px', fontSize: '0.78rem', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
-            <Building2 size={16} />
+            <Building2 size={14} />
             Belediye Yönetim Paneli
-            <span style={{ background: 'rgba(239, 68, 68, 0.25)', color: '#f87171', padding: '1px 6px', borderRadius: '10px', fontSize: '0.72rem' }}>{officialNoticesCount} Duyuru</span>
+            <span style={{ background: 'rgba(239, 68, 68, 0.25)', color: '#f87171', padding: '1px 5px', borderRadius: '8px', fontSize: '0.68rem' }}>{officialNoticesCount} Duyuru</span>
           </button>
         </div>
       )}
@@ -60,26 +60,26 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
       {/* User Login / Auth Controls */}
       <div>
         {currentUser ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.06)', padding: '6px 16px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.12)' }}>
-            <UserCheck size={18} color="#10b981" />
-            <div style={{ fontSize: '0.82rem' }}>
-              <div style={{ fontWeight: '700', color: '#f8fafc' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.05)', padding: '4px 12px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <UserCheck size={16} color="#10b981" />
+            <div style={{ fontSize: '0.78rem' }}>
+              <div style={{ fontWeight: '700', color: '#f8fafc', lineHeight: '1.2' }}>
                 {getUserFullName(currentUser)}
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{currentUser.email}</div>
+              <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>{currentUser.email}</div>
             </div>
             <button
               onClick={handleLogout}
               title="Çıkış Yap"
-              style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', marginLeft: '6px', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '600' }}
+              style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', marginLeft: '4px', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: '600' }}
             >
-              <LogOut size={14} />
+              <LogOut size={13} />
               Çıkış
             </button>
           </div>
         ) : (
-          <button className="btn-primary" onClick={() => setIsLoginModalOpen(true)}>
-            <LogIn size={16} />
+          <button className="btn-primary" onClick={() => setIsLoginModalOpen(true)} style={{ padding: '6px 14px', fontSize: '0.78rem' }}>
+            <LogIn size={15} />
             Portal Girişi Yap
           </button>
         )}

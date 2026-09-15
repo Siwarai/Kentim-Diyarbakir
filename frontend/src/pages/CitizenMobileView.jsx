@@ -290,49 +290,49 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   };
 
   return (
-    <div style={{ maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px', background: '#090d16', minHeight: 'calc(100vh - 80px)', color: '#f8fafc' }}>
+    <div style={{ maxWidth: '1360px', width: '100%', margin: '0 auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '14px', background: '#090d16', minHeight: 'calc(100vh - 70px)', color: '#f8fafc' }}>
       
       {/* Citizen Portal Welcome Hero Banner */}
-      <div style={{ background: 'linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(30,58,138,0.35) 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '24px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
+      <div style={{ background: 'linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(30,58,138,0.35) 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '16px', padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', boxShadow: '0 10px 25px rgba(0,0,0,0.3)' }}>
         <div>
-          <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '2px' }}>
             DİYARBAKIR BÜYÜKŞEHİR BELEDİYESİ • VATANDAŞ KATILIMLI KENT PORTALI
           </div>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: '800', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
             Hoş Geldiniz, {getUserFullName(currentUser)} 👋
           </h2>
-          <p style={{ fontSize: '0.88rem', color: '#94a3b8', marginTop: '4px', maxWidth: '640px' }}>
+          <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px', maxWidth: '600px', lineHeight: '1.35' }}>
             Diyarbakır şehrinde karşılaştığınız sorunları fotoğraf ve konum ile bildirin, mahallenizin kararlarına oy verin ve canlı müdahale durumlarını izleyin.
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button 
             className={activeTab === 'feed' ? "btn-primary" : "btn-secondary"} 
             onClick={() => setActiveTab('feed')}
-            style={{ padding: '12px 20px', fontSize: '0.9rem', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 8px 20px rgba(59,130,246,0.3)' }}
+            style={{ padding: '7px 14px', fontSize: '0.8rem', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
-            <Home size={18} />
+            <Home size={15} />
             🏠 Ana Sayfa
           </button>
 
           <button 
             onClick={() => setIsPollModalOpen(true)}
-            style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.2) 0%, rgba(59,130,246,0.2) 100%)', border: '1px solid rgba(16,185,129,0.4)', color: '#34d399', padding: '12px 20px', borderRadius: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', fontSize: '0.88rem' }}
+            style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.2) 0%, rgba(59,130,246,0.2) 100%)', border: '1px solid rgba(16,185,129,0.4)', color: '#34d399', padding: '7px 14px', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', fontSize: '0.8rem' }}
           >
-            <Vote size={18} />
+            <Vote size={15} />
             🗳️ Şehir Anketleri ({polls.length})
           </button>
 
           <button 
             onClick={() => setIsNotificationModalOpen(true)}
-            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', padding: '12px 18px', borderRadius: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', fontSize: '0.88rem' }}
+            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', padding: '7px 14px', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', fontSize: '0.8rem' }}
           >
-            <Bell size={18} color="#60a5fa" />
+            <Bell size={15} color="#60a5fa" />
             Bildirimler
             {(Array.isArray(notifications) ? notifications : []).filter(n => !n.isRead).length > 0 && (
-              <span style={{ background: '#ef4444', color: 'white', padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem', fontWeight: '800' }}>
+              <span style={{ background: '#ef4444', color: 'white', padding: '1px 6px', borderRadius: '8px', fontSize: '0.68rem', fontWeight: '800' }}>
                 {(Array.isArray(notifications) ? notifications : []).filter(n => !n.isRead).length}
               </span>
             )}
@@ -341,14 +341,14 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       </div>
 
       {/* Portal Main Grid Layout (Left Sidebar + Main View Area) */}
-      <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         
         {/* Modern Left Sidebar Panel */}
-        <aside style={{ width: '310px', minWidth: '280px', display: 'flex', flexDirection: 'column', gap: '18px', flexShrink: 0 }}>
+        <aside style={{ width: '265px', minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '12px', flexShrink: 0 }}>
           
           {/* 1. Portal Gezinme Menüsü */}
-          <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px', paddingLeft: '4px' }}>
+          <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', backdropFilter: 'blur(12px)', boxShadow: '0 8px 24px rgba(0,0,0,0.25)' }}>
+            <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '2px', paddingLeft: '4px' }}>
               📌 GEZİNME MENÜSÜ
             </div>
             {[
@@ -364,13 +364,13 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   key={t.key}
                   onClick={() => setActiveTab(t.key)}
                   style={{
-                    padding: '12px 14px',
-                    borderRadius: '14px',
+                    padding: '8px 12px',
+                    borderRadius: '10px',
                     border: '1px solid ' + (isActive ? 'rgba(59, 130, 246, 0.4)' : 'transparent'),
                     background: isActive ? 'linear-gradient(135deg, rgba(37,99,235,0.3) 0%, rgba(124,58,237,0.3) 100%)' : 'rgba(255,255,255,0.02)',
                     color: isActive ? '#ffffff' : '#cbd5e1',
                     fontWeight: isActive ? '700' : '600',
-                    fontSize: '0.88rem',
+                    fontSize: '0.8rem',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -378,17 +378,17 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <IconComponent size={18} color={isActive ? '#60a5fa' : '#94a3b8'} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <IconComponent size={16} color={isActive ? '#60a5fa' : '#94a3b8'} />
                     <span>{t.label}</span>
                   </div>
                   {t.count !== undefined && (
-                    <span style={{ background: isActive ? 'rgba(96,165,250,0.3)' : 'rgba(255,255,255,0.08)', color: isActive ? '#93c5fd' : '#94a3b8', padding: '2px 8px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: '700' }}>
+                    <span style={{ background: isActive ? 'rgba(96,165,250,0.3)' : 'rgba(255,255,255,0.08)', color: isActive ? '#93c5fd' : '#94a3b8', padding: '1px 6px', borderRadius: '8px', fontSize: '0.68rem', fontWeight: '700' }}>
                       {t.count}
                     </span>
                   )}
                   {t.badge && (
-                    <span style={{ background: 'rgba(139,92,246,0.3)', color: '#c4b5fd', padding: '2px 6px', borderRadius: '8px', fontSize: '0.68rem', fontWeight: '800' }}>
+                    <span style={{ background: 'rgba(139,92,246,0.3)', color: '#c4b5fd', padding: '1px 5px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: '800' }}>
                       {t.badge}
                     </span>
                   )}
@@ -398,8 +398,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
           </div>
 
           {/* 2. Hızlı Hizmetler & Katılım Kartları */}
-          <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', paddingLeft: '4px' }}>
+          <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px', backdropFilter: 'blur(12px)', boxShadow: '0 8px 24px rgba(0,0,0,0.25)' }}>
+            <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', paddingLeft: '4px' }}>
               ⚡ HIZLI HİZMETLER & KATILIM
             </div>
 
@@ -409,8 +409,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               style={{
                 background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(16, 185, 129, 0.16) 100%)',
                 border: '1px solid rgba(59, 130, 246, 0.35)',
-                borderRadius: '16px',
-                padding: '12px 14px',
+                borderRadius: '12px',
+                padding: '9px 11px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -418,20 +418,20 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 transition: 'transform 0.2s ease, border-color 0.2s ease'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ background: 'linear-gradient(135deg, #2563eb 0%, #059669 100%)', padding: '10px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Vote size={20} color="#ffffff" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ background: 'linear-gradient(135deg, #2563eb 0%, #059669 100%)', padding: '7px', borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Vote size={16} color="#ffffff" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#e0f2fe' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#e0f2fe' }}>
                     Katılımcı Bütçe & Anketler
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#38bdf8', marginTop: '2px' }}>
-                    🗳️ Projelere Oy Ver ({polls.length > 0 ? `${polls.length} Aktif` : 'Anket Yok'})
+                  <div style={{ fontSize: '0.68rem', color: '#38bdf8', marginTop: '1px' }}>
+                    🗳️ Oy Ver ({polls.length > 0 ? `${polls.length} Aktif` : 'Anket Yok'})
                   </div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#38bdf8" />
+              <ChevronRight size={15} color="#38bdf8" />
             </div>
 
             {/* Sosyal Hizmet Hızlı Erişim Kartı */}
@@ -440,8 +440,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               style={{
                 background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.16) 0%, rgba(99, 102, 241, 0.16) 100%)',
                 border: '1px dashed rgba(167, 139, 250, 0.45)',
-                borderRadius: '16px',
-                padding: '12px 14px',
+                borderRadius: '12px',
+                padding: '9px 11px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -449,20 +449,20 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 transition: 'transform 0.2s ease'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)', padding: '10px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <HeartHandshake size={20} color="#ffffff" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)', padding: '7px', borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <HeartHandshake size={16} color="#ffffff" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#f3e8ff' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#f3e8ff' }}>
                     Sosyal Destek Başvurusu
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#c084fc', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.68rem', color: '#c084fc', marginTop: '1px' }}>
                     🔒 %100 Gizli (Haritada Gizli)
                   </div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#a78bfa" />
+              <ChevronRight size={15} color="#a78bfa" />
             </div>
 
             {/* Kent Arşivi & Geçmiş Bildirimler */}
@@ -471,8 +471,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               style={{
                 background: 'rgba(245, 158, 11, 0.08)',
                 border: '1px solid rgba(245, 158, 11, 0.25)',
-                borderRadius: '16px',
-                padding: '12px 14px',
+                borderRadius: '12px',
+                padding: '9px 11px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -480,20 +480,20 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 transition: 'all 0.2s ease'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ background: 'rgba(245, 158, 11, 0.2)', padding: '10px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Archive size={20} color="#fbbf24" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ background: 'rgba(245, 158, 11, 0.2)', padding: '7px', borderRadius: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Archive size={16} color="#fbbf24" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#fef3c7' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#fef3c7' }}>
                     Çözülen Kent Arşivi
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#fbbf24', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.68rem', color: '#fbbf24', marginTop: '1px' }}>
                     📦 {archivedReports.length} Geçmiş Rapor
                   </div>
                 </div>
               </div>
-              <ChevronRight size={18} color="#fbbf24" />
+              <ChevronRight size={15} color="#fbbf24" />
             </div>
 
             {/* Acil Durum & Alo DBB / 112 Butonu */}
@@ -503,19 +503,19 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.3) 100%)',
                 border: '1px solid rgba(239, 68, 68, 0.5)',
                 color: '#fca5a5',
-                borderRadius: '14px',
-                padding: '12px',
+                borderRadius: '10px',
+                padding: '9px 10px',
                 cursor: 'pointer',
                 fontWeight: '700',
-                fontSize: '0.85rem',
+                fontSize: '0.78rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 14px rgba(239,68,68,0.2)'
+                gap: '6px',
+                boxShadow: '0 4px 12px rgba(239,68,68,0.2)'
               }}
             >
-              <AlertTriangle size={18} color="#ef4444" />
+              <AlertTriangle size={15} color="#ef4444" />
               🚨 Acil Durum / Alo DBB Hattı
             </button>
           </div>
@@ -527,28 +527,28 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
               style={{
                 background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.16) 0%, rgba(59, 130, 246, 0.16) 100%)',
                 border: '1px solid rgba(168, 85, 247, 0.35)',
-                borderRadius: '20px',
-                padding: '16px',
+                borderRadius: '16px',
+                padding: '12px',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '8px',
+                gap: '6px',
                 backdropFilter: 'blur(12px)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ fontSize: '0.72rem', fontWeight: '800', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Megaphone size={15} color="#c084fc" /> 🏛️ RESMÎ BELEDİYE ({officialNotices.length})
+                <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Megaphone size={14} color="#c084fc" /> 🏛️ RESMÎ BELEDİYE ({officialNotices.length})
                 </div>
-                <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: '700', textDecoration: 'underline' }}>
+                <span style={{ fontSize: '0.68rem', color: '#38bdf8', fontWeight: '700', textDecoration: 'underline' }}>
                   Tümü
                 </span>
               </div>
-              <div style={{ fontSize: '0.86rem', fontWeight: '700', color: '#f8fafc', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: '700', color: '#f8fafc', marginTop: '1px' }}>
                 {officialNotices[currentNoticeIndex % officialNotices.length]?.title}
               </div>
-              <div style={{ fontSize: '0.76rem', color: '#cbd5e1', lineHeight: '1.4', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              <div style={{ fontSize: '0.72rem', color: '#cbd5e1', lineHeight: '1.35', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                 {officialNotices[currentNoticeIndex % officialNotices.length]?.content}
               </div>
             </div>
@@ -557,54 +557,54 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         </aside>
 
         {/* Main Content Area */}
-        <main style={{ flex: 1, minWidth: '320px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <main style={{ flex: 1, minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {activeTab === 'feed' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Aktif Kent Bildirimleri (7 Günlük / 1 Haftalık)</span>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{reports.length} Aktif</span>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.7rem', color: '#60a5fa', fontWeight: '700' }}>{reports.length} Aktif</span>
                   <button
                     onClick={() => setIsArchiveModalOpen(true)}
                     style={{
                       background: 'rgba(245, 158, 11, 0.15)',
                       border: '1px solid rgba(245, 158, 11, 0.3)',
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       color: '#fbbf24',
-                      padding: '3px 8px',
-                      fontSize: '0.72rem',
+                      padding: '2px 7px',
+                      fontSize: '0.68rem',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '4px'
                     }}
                   >
-                    <Archive size={12} /> Arşiv ({archivedReports.length})
+                    <Archive size={11} /> Arşiv ({archivedReports.length})
                   </button>
                 </div>
               </div>
 
               {reports.map((report) => (
-              <div key={report.id} className="glass-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div key={report.id} className="glass-card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px', borderRadius: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
                       {report.status}
                     </span>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: '600', color: '#f8fafc', marginTop: '6px' }}>
+                    <h3 style={{ fontSize: '0.88rem', fontWeight: '700', color: '#f8fafc', marginTop: '4px' }}>
                       {report.title}
                     </h3>
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                  <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
                     {report.publicDisplayName || 'A.Y.'}
                   </span>
                 </div>
 
-                <p style={{ fontSize: '0.82rem', color: '#cbd5e1', lineHeight: '1.4' }}>
+                <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: '1.35' }}>
                   {report.description}
                 </p>
 
-                {/* Multi-Photo Gallery & High-Res Image Display (Instagram-Style Natural Aspect Ratio) */}
+                {/* Multi-Photo Gallery & High-Res Image Display */}
                 {(() => {
                   const images = (Array.isArray(report.imageUrls) && report.imageUrls.length > 0) 
                     ? report.imageUrls 
@@ -619,7 +619,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                         style={{ 
                           position: 'relative', 
                           width: '100%', 
-                          borderRadius: '14px', 
+                          borderRadius: '10px', 
                           overflow: 'hidden', 
                           cursor: 'pointer', 
                           border: '1px solid rgba(255,255,255,0.1)',
@@ -634,10 +634,10 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                           alt="Bildirim Görseli"
                           style={{ 
                             width: '100%', 
-                            maxHeight: '480px', 
-                            objectFit: 'contain', 
+                            maxHeight: '340px', 
+                            objectFit: 'cover', 
                             display: 'block', 
-                            borderRadius: '14px' 
+                            borderRadius: '10px' 
                           }}
                         />
                         <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(0,0,0,0.65)', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: '600', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', gap: '4px' }}>

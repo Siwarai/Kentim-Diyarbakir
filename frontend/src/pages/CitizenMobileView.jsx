@@ -148,12 +148,13 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   };
 
   const handleAddEditPhoto = () => {
-    const samplePhotos = [
-      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80"
-    ];
-    const newPic = samplePhotos[Math.floor(Math.random() * samplePhotos.length)];
+    const sampleCategoryImages = {
+      ZABITA: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80",
+      WATER: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
+      WASTE: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
+      ROAD_DAMAGE: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80"
+    };
+    const newPic = sampleCategoryImages[editCategory] || sampleCategoryImages.ROAD_DAMAGE;
     if (editImageUrls.length < 3) {
       setEditImageUrls(prev => [...prev, newPic]);
     }
@@ -247,7 +248,30 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const cameraInputRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (e) => {
+  const compressImage = (base64Str) => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        const maxWidth = 800;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.65));
+      };
+      img.onerror = () => resolve(base64Str);
+      img.src = base64Str;
+    });
+  };
+
+  const handleFileChange = async (e) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
     if (files.length > 0) {
       const promises = files.map(file => {
@@ -258,20 +282,21 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         });
       });
 
-      Promise.all(promises).then(newImages => {
-        setFormImageUrls(prev => [...prev, ...newImages]);
-        setIsPhotoWarningOpen(false);
-      });
+      const rawImages = await Promise.all(promises);
+      const compressedImages = await Promise.all(rawImages.map(img => compressImage(img)));
+      setFormImageUrls(prev => [...prev, ...compressedImages]);
+      setIsPhotoWarningOpen(false);
     }
   };
 
   const handleSelectSamplePhoto = () => {
-    const sampleImages = [
-      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80"
-    ];
-    const chosenImg = sampleImages[Math.floor(Math.random() * sampleImages.length)];
+    const sampleCategoryImages = {
+      ZABITA: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80",
+      WATER: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
+      WASTE: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
+      ROAD_DAMAGE: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80"
+    };
+    const chosenImg = sampleCategoryImages[formCategory] || sampleCategoryImages.ROAD_DAMAGE;
     setFormImageUrls(prev => [...prev, chosenImg]);
     setIsPhotoWarningOpen(false);
   };

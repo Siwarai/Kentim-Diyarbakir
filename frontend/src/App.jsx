@@ -20,11 +20,33 @@ const isFakeReport = (r) => {
   return false;
 };
 
+const getCategoryImageFallback = (categoryCode, title = '') => {
+  const code = String(categoryCode || '').toUpperCase();
+  const t = String(title || '').toLowerCase();
+
+  if (t.includes('market') || t.includes('son kullanma') || t.includes('tarihi geçmiş') || t.includes('ürün') || code === 'ZABITA') {
+    return "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80";
+  }
+  if (code === 'WATER' || t.includes('su') || t.includes('patlak') || t.includes('boru') || t.includes('kesinti')) {
+    return "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80";
+  }
+  if (code === 'WASTE' || t.includes('çöp') || t.includes('atık') || t.includes('konteyner') || t.includes('temizlik')) {
+    return "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80";
+  }
+  if (code === 'ELECTRICITY' || code === 'LIGHTING' || t.includes('elektrik') || t.includes('lamba') || t.includes('trafo')) {
+    return "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=800&q=80";
+  }
+  if (code === 'ANIMALS' || t.includes('hayvan') || t.includes('köpek') || t.includes('kedi')) {
+    return "https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=800&q=80";
+  }
+  return "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
+};
+
 const sanitizeReportImages = (r) => {
   if (!r) return r;
-  const defaultFallback = "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
-  if (r.imageUrl === defaultFallback && (!r.imageUrls || r.imageUrls.length <= 1)) {
-    return { ...r, imageUrl: null, imageUrls: [] };
+  const fallback = getCategoryImageFallback(r.categoryCode || r.categoryName, r.title);
+  if (!r.imageUrl && (!r.imageUrls || r.imageUrls.length === 0)) {
+    return { ...r, imageUrl: fallback, imageUrls: [fallback] };
   }
   return r;
 };
@@ -114,11 +136,12 @@ export default function App() {
         if (key === 'dbb_reports' && Array.isArray(data)) {
           const sanitized = data.map(r => {
             const clone = { ...r };
+            const categoryFallback = getCategoryImageFallback(r.categoryCode || r.categoryName, r.title);
             if (clone.imageUrl && clone.imageUrl.startsWith('data:')) {
-              clone.imageUrl = "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
+              clone.imageUrl = categoryFallback;
             }
             if (Array.isArray(clone.imageUrls)) {
-              clone.imageUrls = clone.imageUrls.map(img => (typeof img === 'string' && img.startsWith('data:')) ? "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80" : img);
+              clone.imageUrls = clone.imageUrls.map(img => (typeof img === 'string' && img.startsWith('data:')) ? categoryFallback : img);
             }
             return clone;
           });

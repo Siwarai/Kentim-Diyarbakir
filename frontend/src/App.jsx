@@ -21,26 +21,36 @@ const isFakeReport = (r) => {
   return false;
 };
 
-const getCategoryImageFallback = (categoryCode, title = '') => {
+const getReportImageGallery = (categoryCode, title = '') => {
   const code = String(categoryCode || '').toUpperCase();
   const t = String(title || '').toLowerCase();
 
   if (t.includes('market') || t.includes('son kullanma') || t.includes('tarihi geçmiş') || t.includes('ürün') || code === 'ZABITA') {
-    return "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80";
-  }
-  if (code === 'WATER' || t.includes('su') || t.includes('patlak') || t.includes('boru') || t.includes('kesinti')) {
-    return "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80";
+    return [
+      "/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png",
+      "/uploads/desktop_img_7_Ekran_goruntusu_2026-09-09_115620.png"
+    ];
   }
   if (code === 'WASTE' || t.includes('çöp') || t.includes('atık') || t.includes('konteyner') || t.includes('temizlik')) {
-    return "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80";
+    return ["/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png"];
   }
-  if (code === 'ELECTRICITY' || code === 'LIGHTING' || t.includes('elektrik') || t.includes('lamba') || t.includes('trafo')) {
-    return "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=800&q=80";
+  if (code === 'ELECTRICITY' || code === 'LIGHTING' || t.includes('elektrik') || t.includes('lamba') || t.includes('aydınlatma') || t.includes('trafo')) {
+    return [
+      "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+      "/uploads/desktop_img_4_Ekran_goruntusu_2026-09-08_211426.png"
+    ];
   }
-  if (code === 'ANIMALS' || t.includes('hayvan') || t.includes('köpek') || t.includes('kedi')) {
-    return "https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=800&q=80";
+  if (t.includes('yol') || t.includes('asfalt') || t.includes('çukur') || code === 'ROADS' || code === 'ROAD_DAMAGE') {
+    return [
+      "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
+      "/uploads/desktop_img_2_Ekran_goruntusu_2026-09-08_172428.png"
+    ];
   }
-  return "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80";
+  return ["/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png"];
+};
+
+const getCategoryImageFallback = (categoryCode, title = '') => {
+  return getReportImageGallery(categoryCode, title)[0];
 };
 
 const sanitizeReportImages = (r) => {
@@ -48,21 +58,23 @@ const sanitizeReportImages = (r) => {
   const t = String(r.title || '').toLowerCase();
   const code = String(r.categoryCode || r.categoryName || '').toUpperCase();
 
-  // If report has custom uploaded data: image, preserve it!
-  if (r.imageUrl && r.imageUrl.startsWith('data:')) {
+  // If report has custom base64 uploaded photo from current session, keep it
+  if (r.imageUrl && r.imageUrl.startsWith('data:image')) {
     return r;
   }
-  if (Array.isArray(r.imageUrls) && r.imageUrls.some(img => typeof img === 'string' && img.startsWith('data:'))) {
+  if (Array.isArray(r.imageUrls) && r.imageUrls.some(img => typeof img === 'string' && img.startsWith('data:image'))) {
     return r;
   }
 
-  // Restore exact photo matching the report's specific topic
-  const restoredImg = getCategoryImageFallback(code, t);
+  // Otherwise, match exact Desktop photo gallery
+  const gallery = getReportImageGallery(code, t);
+  const primaryImg = gallery[0];
 
-  if (!r.imageUrl || r.imageUrl === "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80" || !r.imageUrls || r.imageUrls.length === 0 || (r.imageUrls.length === 2 && r.imageUrls[0] === r.imageUrls[1])) {
-    return { ...r, imageUrl: restoredImg, imageUrls: [restoredImg] };
-  }
-  return r;
+  return {
+    ...r,
+    imageUrl: primaryImg,
+    imageUrls: gallery
+  };
 };
 
 export default function App() {

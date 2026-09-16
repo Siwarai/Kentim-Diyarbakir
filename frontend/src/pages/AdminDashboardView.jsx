@@ -110,9 +110,9 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     if (!resolvingReport) return;
 
     const sampleImages = [
-      "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=800&q=80",
-      "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"
+      "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
+      "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+      "/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png"
     ];
     const finalProofImage = resolveImageUrl || sampleImages[Math.floor(Math.random() * sampleImages.length)];
 
@@ -629,9 +629,9 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                     className="btn-secondary"
                     onClick={() => {
                       const sampleImages = [
-                        "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
-                        "https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=800&q=80",
-                        "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"
+                        "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
+                        "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+                        "/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png"
                       ];
                       setResolveImageUrl(sampleImages[Math.floor(Math.random() * sampleImages.length)]);
                     }}

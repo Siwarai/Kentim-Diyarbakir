@@ -168,10 +168,10 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
 
   const handleAddEditPhoto = () => {
     const sampleCategoryImages = {
-      ZABITA: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80",
-      WATER: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
-      WASTE: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
-      ROAD_DAMAGE: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80"
+      ZABITA: "/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png",
+      WATER: "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+      WASTE: "/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png",
+      ROAD_DAMAGE: "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png"
     };
     const newPic = sampleCategoryImages[editCategory] || sampleCategoryImages.ROAD_DAMAGE;
     if (editImageUrls.length < 3) {
@@ -310,10 +310,10 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
 
   const handleSelectSamplePhoto = () => {
     const sampleCategoryImages = {
-      ZABITA: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80",
-      WATER: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80",
-      WASTE: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
-      ROAD_DAMAGE: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80"
+      ZABITA: "/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png",
+      WATER: "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+      WASTE: "/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png",
+      ROAD_DAMAGE: "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png"
     };
     const chosenImg = sampleCategoryImages[formCategory] || sampleCategoryImages.ROAD_DAMAGE;
     setFormImageUrls(prev => [...prev, chosenImg]);
@@ -824,7 +824,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                       </div>
                       <div>
                         <div style={{ fontSize: '0.68rem', color: '#34d399', marginBottom: '2px' }}>Sonrası (Belediye Çözüm)</div>
-                        <img src={report.beforeAfterImageUrl || "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80"} alt="Sonrası Fotoğrafı" style={{ width: '100%', height: '85px', objectFit: 'cover', borderRadius: '8px' }} />
+                        <img src={report.beforeAfterImageUrl || "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png"} alt="Sonrası Fotoğrafı" style={{ width: '100%', height: '85px', objectFit: 'cover', borderRadius: '8px' }} />
                       </div>
                     </div>
                   </div>
@@ -1435,8 +1435,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   className="btn-secondary"
                   onClick={() => {
                     const sampleImages = [
-                      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
-                      "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80"
+                      "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
+                      "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png"
                     ];
                     setReopenPhotoUrl(sampleImages[Math.floor(Math.random() * sampleImages.length)]);
                   }}

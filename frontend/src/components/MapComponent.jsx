@@ -1,3 +1,7 @@
+/**
+ * MapComponent - Diyarbakır GIS & Interactive Issue/Request Map
+ * Includes seamless map-to-feed post navigation, auto-scrolling & comment expansion
+ */
 import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import L from 'leaflet';

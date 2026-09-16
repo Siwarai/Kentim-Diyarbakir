@@ -45,10 +45,22 @@ const getCategoryImageFallback = (categoryCode, title = '') => {
 
 const sanitizeReportImages = (r) => {
   if (!r) return r;
-  // If report has no image at all, provide a category fallback
-  if (!r.imageUrl && (!r.imageUrls || r.imageUrls.length === 0)) {
-    const fallback = getCategoryImageFallback(r.categoryCode || r.categoryName, r.title);
-    return { ...r, imageUrl: fallback, imageUrls: [fallback] };
+  const t = String(r.title || '').toLowerCase();
+  const code = String(r.categoryCode || r.categoryName || '').toUpperCase();
+
+  // If report has custom uploaded data: image, preserve it!
+  if (r.imageUrl && r.imageUrl.startsWith('data:')) {
+    return r;
+  }
+  if (Array.isArray(r.imageUrls) && r.imageUrls.some(img => typeof img === 'string' && img.startsWith('data:'))) {
+    return r;
+  }
+
+  // Restore exact photo matching the report's specific topic
+  const restoredImg = getCategoryImageFallback(code, t);
+
+  if (!r.imageUrl || r.imageUrl === "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80" || !r.imageUrls || r.imageUrls.length === 0 || (r.imageUrls.length === 2 && r.imageUrls[0] === r.imageUrls[1])) {
+    return { ...r, imageUrl: restoredImg, imageUrls: [restoredImg] };
   }
   return r;
 };

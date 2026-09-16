@@ -69,6 +69,31 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     }));
   };
 
+  // Map to Feed Navigation & Highlight Handler
+  const [highlightedReportId, setHighlightedReportId] = useState(null);
+
+  const handleSelectReportFromMap = (report) => {
+    if (!report || !report.id) return;
+
+    setActiveTab('feed');
+    setHighlightedReportId(report.id);
+    setExpandedCommentReports(prev => ({
+      ...prev,
+      [report.id]: true
+    }));
+
+    setTimeout(() => {
+      const element = document.getElementById(`report-card-${report.id}`);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 150);
+
+    setTimeout(() => {
+      setHighlightedReportId(null);
+    }, 4500);
+  };
+
   // New Report Form State
   const [formCategory, setFormCategory] = useState('ROAD_DAMAGE');
   const [formTitle, setFormTitle] = useState('');
@@ -704,8 +729,25 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 </div>
               </div>
 
-              {reports.map((report) => (
-              <div key={report.id} className="glass-card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px', borderRadius: '12px' }}>
+              {reports.map((report) => {
+                const isHighlighted = highlightedReportId === report.id;
+
+                return (
+                  <div 
+                    id={`report-card-${report.id}`}
+                    key={report.id} 
+                    className="glass-card" 
+                    style={{ 
+                      padding: '12px', 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      gap: '8px', 
+                      borderRadius: '12px',
+                      border: isHighlighted ? '2px solid #3b82f6' : undefined,
+                      boxShadow: isHighlighted ? '0 0 24px rgba(59, 130, 246, 0.7), 0 0 12px rgba(59, 130, 246, 0.4)' : undefined,
+                      transition: 'all 0.4s ease'
+                    }}
+                  >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
@@ -986,7 +1028,8 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   </div>
                 )}
               </div>
-            ))}
+            );
+          })}
           </div>
         )}
 
@@ -1076,7 +1119,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
         {/* TAB 2: MAP (Harita) */}
         {activeTab === 'map' && (
           <div style={{ width: '100%', height: '620px', borderRadius: '20px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 12px 30px rgba(0,0,0,0.5)' }}>
-            <MapComponent reports={reports} officialNotices={officialNotices} />
+            <MapComponent reports={reports} officialNotices={officialNotices} onSelectReport={handleSelectReportFromMap} />
           </div>
         )}
 

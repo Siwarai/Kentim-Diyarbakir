@@ -392,32 +392,75 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
               }}
             >
               <Popup>
-                <div style={{ padding: '6px', maxWidth: '240px' }}>
+                <div 
+                  onClick={() => onSelectReport && onSelectReport(report)}
+                  style={{ 
+                    padding: '8px', 
+                    maxWidth: '250px', 
+                    cursor: 'pointer',
+                    borderRadius: '10px',
+                    transition: 'all 0.2s ease'
+                  }}
+                  title="Gönderiye Git ve Yorum/Destek Yap"
+                >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: '700', color: color, textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: '800', color: color, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       {report.categoryName || report.categoryCode}
                     </span>
-                    <span style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px' }}>
+                    <span style={{ fontSize: '0.65rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.4)', padding: '2px 7px', borderRadius: '6px', fontWeight: '700' }}>
                       {report.status}
                     </span>
                   </div>
-                  <h4 style={{ fontSize: '0.9rem', fontWeight: '600', marginBottom: '4px', color: '#f8fafc' }}>
+                  <h4 style={{ fontSize: '0.92rem', fontWeight: '700', marginBottom: '4px', color: '#f8fafc', lineHeight: '1.3' }}>
                     {report.title}
                   </h4>
-                  <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: '8px' }}>
+                  <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: '8px', lineHeight: '1.3' }}>
                     {report.addressText || 'Diyarbakır'}
                   </p>
                   {report.imageUrl && (
-                    <img
-                      src={report.imageUrl}
-                      alt="Bildirim Fotoğrafı"
-                      style={{ width: '100%', height: '110px', objectFit: 'cover', borderRadius: '8px', marginBottom: '6px' }}
-                    />
+                    <div style={{ position: 'relative', width: '100%', height: '115px', borderRadius: '8px', overflow: 'hidden', marginBottom: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
+                      <img
+                        src={report.imageUrl}
+                        alt="Bildirim Fotoğrafı"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                      <div style={{ position: 'absolute', bottom: '6px', right: '6px', background: 'rgba(15, 23, 42, 0.85)', color: '#38bdf8', padding: '3px 8px', borderRadius: '6px', fontSize: '0.68rem', fontWeight: '700', backdropFilter: 'blur(4px)' }}>
+                        🔍 Dokun & İncele
+                      </div>
+                    </div>
                   )}
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Vatandaş: {report.publicDisplayName || 'A.Y.'}</span>
-                    <span>👍 {report.supportCount || 0} Destek</span>
+                  <div style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span>👤 {report.publicDisplayName || 'A.Y.'}</span>
+                    <span style={{ color: '#60a5fa', fontWeight: '700' }}>👍 {report.supportCount || 0} Destek</span>
                   </div>
+
+                  {/* Prominent Action Button to Navigate to Post */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onSelectReport) onSelectReport(report);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                      color: 'white',
+                      border: 'none',
+                      fontSize: '0.78rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    👉 Gönderiye Git & Destek Ol (Yorum Yap)
+                  </button>
                 </div>
               </Popup>
             </Marker>

@@ -104,7 +104,7 @@ export default function NewReportScreen({ navigation }) {
         addressText: locationAddress,
         latitude: locationCoords.latitude,
         longitude: locationCoords.longitude,
-        imageUrl: imageUri || "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
+        imageUrl: imageUri || "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
         publicDisplayName: "A.Y.",
         priority: categoryCode === 'EMERGENCY' ? 'HIGH' : 'NORMAL'
       });

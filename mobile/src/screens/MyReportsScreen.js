@@ -15,7 +15,7 @@ export default function MyReportsScreen() {
       addressText: "75. Yıl Bulvarı, Kayapınar / Diyarbakır",
       createdAt: "07.09.2026 14:20",
       supportCount: 18,
-      imageUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=800&q=80",
+      imageUrl: "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
       proofImageUrl: null,
     },
     {
@@ -28,8 +28,8 @@ export default function MyReportsScreen() {
       addressText: "Gazi Caddesi No: 42, Sur / Diyarbakır",
       createdAt: "06.09.2026 09:15",
       supportCount: 34,
-      imageUrl: "https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=800&q=80",
-      proofImageUrl: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80",
+      imageUrl: "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+      proofImageUrl: "/uploads/desktop_img_2_Ekran_goruntusu_2026-09-08_172428.png",
     }
   ]);
 

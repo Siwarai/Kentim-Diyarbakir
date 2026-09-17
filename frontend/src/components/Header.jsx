@@ -13,7 +13,15 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
     setCurrentUser(null);
   };
 
-  const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager' || currentUser.role === 'personnel');
+  const isStaff = currentUser && (currentUser.role === 'super_admin' || currentUser.role === 'admin' || currentUser.role === 'manager' || currentUser.role === 'area_manager' || currentUser.role === 'personnel');
+
+  const getRoleBadgeTitle = () => {
+    if (!currentUser) return 'DBB Vatandaş Portalı';
+    const role = (currentUser.role || '').toLowerCase();
+    if (role === 'super_admin' || role === 'admin' || role === 'manager') return '👑 Süper Yönetici Portalı (Tek Yetkili)';
+    if (role === 'area_manager' || role === 'personnel') return '👷 Alan Yöneticisi Portalı (Saha Amiri)';
+    return 'DBB Vatandaş Portalı';
+  };
 
   return (
     <header className="glass-panel" style={{ borderRadius: 0, borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '8px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', background: '#070c18' }}>
@@ -25,7 +33,7 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
           <h1 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', letterSpacing: '-0.01em' }}>
             KENTİM DİYARBAKIR
             <span style={{ fontSize: '0.65rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', padding: '2px 8px', borderRadius: '20px', border: '1px solid rgba(59, 130, 246, 0.3)', fontWeight: '700', letterSpacing: '0.04em' }}>
-              {currentUser?.role === 'manager' ? '🏛️ Birim Yöneticisi Portalı' : (currentUser?.role === 'personnel' ? '👷 Saha Personeli Portalı' : (currentUser?.role === 'admin' ? '👑 Genel Kurumsal Yönetim' : 'DBB Vatandaş Portalı'))}
+              {getRoleBadgeTitle()}
             </span>
           </h1>
           <p style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Diyarbakır Büyükşehir Belediyesi Vatandaş Katılımlı Akıllı Kent Platformu</p>

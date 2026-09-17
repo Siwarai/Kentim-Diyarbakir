@@ -208,7 +208,7 @@ export default function App() {
           u.displayName = (u.firstName && u.lastName) ? `${u.firstName} ${u.lastName}` : parsed.fullName;
         }
         setCurrentUser(u);
-        if (u.role === 'manager' || u.role === 'personnel' || u.role === 'admin') {
+        if (u.role === 'super_admin' || u.role === 'manager' || u.role === 'area_manager' || u.role === 'personnel' || u.role === 'admin') {
           setCurrentView('admin');
         } else {
           setCurrentView('citizen');
@@ -319,7 +319,7 @@ export default function App() {
   const handleLogin = (user) => {
     setCurrentUser(user);
     localStorage.setItem('userObj', JSON.stringify(user));
-    if (user.role === 'manager' || user.role === 'personnel' || user.role === 'admin') {
+    if (user.role === 'super_admin' || user.role === 'manager' || user.role === 'area_manager' || user.role === 'personnel' || user.role === 'admin') {
       setCurrentView('admin');
     } else {
       setCurrentView('citizen');

@@ -526,14 +526,14 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
                         id="role-personnel"
                         style={{
                           ...styles.roleChip,
-                          ...(loginRole === 'personnel' ? styles.roleChipActive : {})
+                          ...(loginRole === 'area_manager' || loginRole === 'personnel' ? styles.roleChipActive : {})
                         }}
-                        onClick={() => { setLoginRole('personnel'); setRegRole('personnel'); }}
+                        onClick={() => { setLoginRole('area_manager'); setRegRole('area_manager'); }}
                       >
                         <span>👷</span>
                         <div style={{ textAlign: 'left' }}>
-                          <div style={{ fontSize: '12px', fontWeight: '700' }}>Saha Personeli</div>
-                          <div style={{ fontSize: '10px', opacity: 0.7 }}>Yönetici Onaylı</div>
+                          <div style={{ fontSize: '12px', fontWeight: '700' }}>Alan Yöneticisi</div>
+                          <div style={{ fontSize: '10px', opacity: 0.7 }}>Saha Amiri</div>
                         </div>
                       </button>
 
@@ -542,14 +542,14 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
                         id="role-manager"
                         style={{
                           ...styles.roleChip,
-                          ...(loginRole === 'manager' ? styles.roleChipActive : {})
+                          ...(loginRole === 'super_admin' || loginRole === 'manager' || loginRole === 'admin' ? styles.roleChipActive : {})
                         }}
-                        onClick={() => { setLoginRole('manager'); setRegRole('manager'); }}
+                        onClick={() => { setLoginRole('super_admin'); setRegRole('super_admin'); }}
                       >
-                        <span>🏛️</span>
+                        <span>👑</span>
                         <div style={{ textAlign: 'left' }}>
-                          <div style={{ fontSize: '12px', fontWeight: '700' }}>Birim Yöneticisi</div>
-                          <div style={{ fontSize: '10px', opacity: 0.7 }}>Admin Onaylı</div>
+                          <div style={{ fontSize: '12px', fontWeight: '700' }}>Süper Yönetici</div>
+                          <div style={{ fontSize: '10px', opacity: 0.7 }}>Tek ve Üst Yetkili</div>
                         </div>
                       </button>
                     </div>

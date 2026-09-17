@@ -274,26 +274,12 @@ export default function App() {
   useEffect(() => { safeSaveLocalStorage('dbb_official_notices', officialNotices); }, [officialNotices]);
   useEffect(() => { safeSaveLocalStorage('dbb_polls', polls); }, [polls]);
 
-  // Restore session
+  // Default to landing / login screen on app startup
   useEffect(() => {
-    const savedUser = localStorage.getItem('userObj');
-    if (savedUser) {
-      try {
-        let u = JSON.parse(savedUser);
-        if (u && u.email) {
-          const parsed = parseEmailToName(u.email);
-          if (!u.firstName || u.firstName === u.email.split('@')[0]) u.firstName = parsed.firstName;
-          if (!u.lastName) u.lastName = parsed.lastName;
-          u.displayName = (u.firstName && u.lastName) ? `${u.firstName} ${u.lastName}` : parsed.fullName;
-        }
-        setCurrentUser(u);
-        if (u.role === 'super_admin' || u.role === 'manager' || u.role === 'area_manager' || u.role === 'personnel' || u.role === 'admin') {
-          setCurrentView('admin');
-        } else {
-          setCurrentView('citizen');
-        }
-      } catch (e) {}
-    }
+    setCurrentView('landing');
+    setCurrentUser(null);
+    localStorage.removeItem('userObj');
+    localStorage.removeItem('jwtToken');
   }, []);
 
   // ── Data Fetching from API ──

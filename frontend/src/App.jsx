@@ -567,6 +567,7 @@ export default function App() {
             onUpdateServiceRequestStatus={handleUpdateServiceRequestStatus}
             onRestoreReport={handleRestoreReport}
             onTriggerAutoArchive={handleTriggerAutoArchive}
+            onDeleteReport={handleDeleteReport}
             currentUser={currentUser}
           />
         )}

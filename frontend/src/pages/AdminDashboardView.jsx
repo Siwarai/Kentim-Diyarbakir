@@ -9,7 +9,7 @@ import HeatmapView from '../components/HeatmapView';
 import MunicipalPdfReport from '../components/MunicipalPdfReport';
 import ManagerPollCreateModal from '../components/ManagerPollCreateModal';
 
-export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAssignDepartment, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, currentUser }) {
+export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAssignDepartment, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, onDeleteReport, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedReport, setSelectedReport] = useState(null);
@@ -180,7 +180,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     { id: 'manager_polls', label: '🗳️ Anket Yönetimi (Yönetici)', icon: Vote },
     { id: 'departments', label: '🏛️ Belediye Birimleri (15 Daire)', icon: Building2 },
     { id: 'map', label: 'GIS Kent Haritası', icon: Layers },
-    { id: 'reports', label: 'Birim İş Listeleri', icon: FileText },
+    { id: 'reports', label: 'Birim İş Dağıtımı', icon: FileText },
     { id: 'social_services', label: 'Sosyal Hizmetler (Gizli)', icon: HeartHandshake },
     { id: 'archive', label: '📁 Arşiv (Zaman Aşımı)', icon: Archive },
     { id: 'notices', label: 'Resmî Duyurular', icon: Plus },
@@ -213,29 +213,75 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
             const Icon = item.icon;
             const isActive = activeSideMenu === item.id;
             return (
-              <button
-                key={item.id}
-                onClick={() => setActiveSideMenu(item.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px 14px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  background: isActive ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%)' : 'transparent',
-                  color: isActive ? '#60a5fa' : '#94a3b8',
-                  fontWeight: isActive ? '700' : '500',
-                  fontSize: '0.88rem',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'all 0.2s ease',
-                  borderLeft: isActive ? '3px solid #3b82f6' : '3px solid transparent'
-                }}
-              >
-                <Icon size={18} color={isActive ? '#60a5fa' : '#64748b'} />
-                {item.label}
-              </button>
+              <div key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <button
+                  onClick={() => setActiveSideMenu(item.id)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: isActive ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%)' : 'transparent',
+                    color: isActive ? '#60a5fa' : '#94a3b8',
+                    fontWeight: isActive ? '700' : '500',
+                    fontSize: '0.88rem',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: 'all 0.2s ease',
+                    borderLeft: isActive ? '3px solid #3b82f6' : '3px solid transparent'
+                  }}
+                >
+                  <Icon size={18} color={isActive ? '#60a5fa' : '#64748b'} />
+                  {item.label}
+                </button>
+
+                {/* Sub-actions for Anket Yönetimi and Resmî Duyurular */}
+                {item.id === 'manager_polls' && (
+                  <button
+                    onClick={() => { setActiveSideMenu('manager_polls'); setIsManagerPollModalOpen(true); }}
+                    style={{
+                      marginLeft: '24px',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      background: 'rgba(59, 130, 246, 0.15)',
+                      border: '1px solid rgba(59, 130, 246, 0.3)',
+                      color: '#60a5fa',
+                      fontSize: '0.74rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px'
+                    }}
+                  >
+                    <Plus size={13} /> + Yeni Anket Aç (Yönetici Özel)
+                  </button>
+                )}
+
+                {item.id === 'notices' && (
+                  <button
+                    onClick={() => { setActiveSideMenu('notices'); setIsNoticeModalOpen(true); }}
+                    style={{
+                      marginLeft: '24px',
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      background: 'rgba(59, 130, 246, 0.15)',
+                      border: '1px solid rgba(59, 130, 246, 0.3)',
+                      color: '#60a5fa',
+                      fontSize: '0.74rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px'
+                    }}
+                  >
+                    <Plus size={13} /> + Resmî Duyuru / Kesinti Yayınla
+                  </button>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -519,318 +565,304 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
           <DepartmentManagementView />
         ) : activeSideMenu === 'analytics' ? (
           <AnalyticsView reports={reports} officialNotices={officialNotices} />
-        ) : activeSideMenu === 'archive' ? (
-          <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
-              <div>
-                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#fef3c7', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <Archive size={24} color="#f59e0b" /> Otomatik Arşiv & Zaman Aşımı Yönetimi
-                </h2>
-                <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
-                  7 Günlük (1 Haftalık) yasal işlem süresi içerisinde yanıtlanmayan veya süresi dolan kayıtlardır.
-                </p>
-              </div>
-              <button
-                onClick={onTriggerAutoArchive}
-                className="btn-primary"
-                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', padding: '10px 16px', fontSize: '0.82rem' }}
-              >
-                <RefreshCw size={16} /> Otomatik Arşiv Taraması Çalıştır
-              </button>
-            </div>
-
-            {archivedReports.length === 0 ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
-                Zaman aşımına uğramış arşivlenmiş şikayet bulunmamaktadır.
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
-                {archivedReports.map((rep) => (
-                  <div key={rep.id} className="glass-card" style={{ padding: '16px', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <span style={{ fontSize: '0.72rem', background: 'rgba(245, 158, 11, 0.2)', color: '#fde047', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>
-                        ⏳ 7 GÜN SÜRE DOLDU
-                      </span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                        {rep.archivedAt ? new Date(rep.archivedAt).toLocaleDateString('tr-TR') : 'Arşivlendi'}
-                      </span>
+        ) : activeSideMenu === 'reports' ? (
+          /* 📋 BİRİM İŞ DAĞITIMI (ANA HAVUZ + VERİ MADENCİLİĞİ + BİRİM İŞ LİSTESİ) */
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            
+            {/* 👑 SÜPER YÖNETİCİ ANA HAVUZ & VERİ MADENCİLİĞİ BANNER'I */}
+            {(currentUser?.role === 'super_yonetici' || currentUser?.role === 'super_admin' || currentUser?.role === 'manager' || !currentUser?.role) && (
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%)',
+                border: '1px solid rgba(59, 130, 246, 0.35)',
+                borderRadius: '18px',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+                boxShadow: '0 12px 32px rgba(0, 0, 0, 0.4)'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span>👑</span> SÜPER YÖNETİCİ KONTROL MERKEZİ (TEK VE EN ÜST YETKİLİ)
                     </div>
-
-                    <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'white', margin: 0 }}>
-                      {rep.title}
-                    </h4>
-
-                    <p style={{ fontSize: '0.82rem', color: '#cbd5e1', margin: 0, lineHeight: '1.3' }}>
-                      {rep.description}
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: 'white', margin: '4px 0 2px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      📥 Birim İş Dağıtımı: Ana Havuz & Veri Madenciliği Sınıflandırma Ekranı
+                      <span style={{ fontSize: '0.75rem', background: 'rgba(59, 130, 246, 0.25)', color: '#38bdf8', padding: '3px 10px', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.4)' }}>
+                        {reports.length} Karşılanan Talep
+                      </span>
+                    </h2>
+                    <p style={{ fontSize: '0.8rem', color: '#cbd5e1', margin: 0 }}>
+                      Vatandaşlardan gelen tüm sorun ve talepler ilk olarak Süper Yöneticinin bu ana havuzuna düşer. Veri madenciliği ve AI ile sınıflandırıldıktan sonra Alan Yöneticilerine sevk edilir.
                     </p>
+                  </div>
 
-                    <div style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '8px 10px', borderRadius: '8px', fontSize: '0.75rem', color: '#94a3b8' }}>
-                      <div>📍 <strong>Adres:</strong> {rep.addressText || 'Diyarbakır'}</div>
-                      <div style={{ color: '#f87171', marginTop: '2px' }}>⚠️ <strong>Arşiv Nedeni:</strong> 7 Gün Yanıt Verilmeyerek Otomatik Kaldırıldı</div>
-                    </div>
-
+                  <div style={{ display: 'flex', gap: '10px' }}>
                     <button
-                      onClick={() => onRestoreReport && onRestoreReport(rep.id)}
                       className="btn-primary"
-                      style={{ fontSize: '0.78rem', padding: '8px', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', marginTop: '4px' }}
+                      onClick={handleMassDispatchClick}
+                      style={{
+                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                        padding: '12px 20px',
+                        fontSize: '0.85rem',
+                        fontWeight: '800',
+                        boxShadow: '0 4px 16px rgba(16, 185, 129, 0.4)'
+                      }}
                     >
-                      <RotateCcw size={14} /> Süreyi 7 Gün (1 Hafta) Uzat & Haritada Yeniden Yayınla
+                      ⚡ Tüm Sorunları Sınıflandır ve Alan Yöneticilerine Sevk Et (Gönder)
                     </button>
                   </div>
-                ))}
+                </div>
+
+                {dispatchSuccessMsg && (
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.25) 100%)',
+                    border: '1px solid #10b981',
+                    padding: '12px 16px',
+                    borderRadius: '12px',
+                    color: '#34d399',
+                    fontSize: '0.88rem',
+                    fontWeight: '700',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: '0 0 18px rgba(16, 185, 129, 0.3)'
+                  }}>
+                    🎉 {dispatchSuccessMsg}
+                  </div>
+                )}
+
+                {/* VERİ MADENCİLİĞİ İLE OPERASYONAL ALAN KUTUCUKLARI (Data Mining Category Boxes) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginTop: '4px' }}>
+                  {[
+                    { name: 'DİSKİ Kutusu', icon: '💧', dept: 'DİSKİ Genel Müdürlüğü', color: '#0284c7', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('DİSKİ')).length },
+                    { name: 'Fen İşleri Kutusu', icon: '🛣️', dept: 'Fen İşleri Dairesi', color: '#ef4444', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Fen')).length },
+                    { name: 'Elektrik / Aydınlatma', icon: '⚡', dept: 'Elektrik & Aydınlatma', color: '#f59e0b', count: reports.filter(r => (r.categoryCode === 'ELECTRICITY' || r.categoryCode === 'LIGHTING' || (r.title || '').toLowerCase().includes('elektrik'))).length },
+                    { name: 'Zabıta & Denetim', icon: '👮', dept: 'Zabıta Dairesi Başkanlığı', color: '#f97316', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Zabıta')).length },
+                    { name: 'Çevre & Temizlik', icon: '🗑️', dept: 'Çevre Koruma Dairesi', color: '#10b981', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Çevre')).length },
+                    { name: 'Sosyal Destek', icon: '🤝', dept: 'Sosyal Hizmetler Dairesi', color: '#a855f7', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Sosyal')).length }
+                  ].map((box, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => setSelectedDept(box.dept.includes('Fen') ? 'Fen İşleri' : (box.dept.includes('DİSKİ') ? 'DİSKİ' : (box.dept.includes('Zabıta') ? 'Zabıta' : (box.dept.includes('Çevre') ? 'Çevre Koruma' : 'ALL'))))}
+                      style={{
+                        background: 'rgba(15, 23, 42, 0.7)',
+                        border: `1px solid ${box.color}40`,
+                        borderRadius: '12px',
+                        padding: '12px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '18px' }}>{box.icon}</span>
+                        <span style={{ fontSize: '0.72rem', fontWeight: '800', color: box.color, background: `${box.color}20`, padding: '2px 8px', borderRadius: '10px' }}>
+                          {box.count} Talep
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
+                        {box.name}
+                      </div>
+                      <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
+                        AI Veri Madenciliği Maden Kutusu
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        ) : activeSideMenu === 'social_services' ? (
-          <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
-              <div>
-                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#ddd6fe', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <HeartHandshake size={24} color="#a78bfa" /> Sosyal Hizmetler & Hassas Destek Modülü
-                </h2>
-                <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
-                  Aşevi, Engelli Desteği, Yaşlı Bakımı ve Sosyal Yardım başvuruları vatandaş gizliliği esasıyla korunur.
-                </p>
-              </div>
-              <div style={{ background: 'rgba(139, 92, 246, 0.15)', border: '1px solid rgba(167, 139, 250, 0.3)', padding: '8px 14px', borderRadius: '12px', fontSize: '0.78rem', color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Lock size={16} color="#c084fc" /> 🔒 Tam Gizlilik Modu Aktif (Kamuya Kapalı)
-              </div>
+
+            {/* BIRIM FILTRESI BAR */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.82rem', color: '#94a3b8' }}>Birim Filtresi:</span>
+              {['ALL', 'Fen İşleri', 'Çevre Koruma', 'DİSKİ', 'Zabıta'].map((dept) => (
+                <button
+                  key={dept}
+                  onClick={() => setSelectedDept(dept)}
+                  className={selectedDept === dept ? 'btn-primary' : 'btn-secondary'}
+                  style={{ fontSize: '0.82rem', padding: '6px 14px' }}
+                >
+                  {dept === 'ALL' ? 'Tüm Birimler' : dept}
+                </button>
+              ))}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
-              {(Array.isArray(serviceRequests) ? serviceRequests : []).length === 0 ? (
-                <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>
-                  Henüz gizli sosyal hizmet başvurusu bulunmamaktadır.
-                </div>
-              ) : (
-                (Array.isArray(serviceRequests) ? serviceRequests : []).map((req) => (
-                  <div key={req.id} className="glass-card" style={{ padding: '18px', borderLeft: '4px solid #8b5cf6', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <span style={{ fontSize: '0.75rem', background: 'rgba(139, 92, 246, 0.25)', color: '#ddd6fe', padding: '4px 10px', borderRadius: '12px', fontWeight: '700' }}>
-                        {req.categoryName}
-                      </span>
-                      <span style={{
-                        fontSize: '0.75rem',
-                        padding: '4px 10px',
+            {/* BIRIM İŞ LİSTESİ VE SÜREÇ TAKİBİ TABLE / CARDS */}
+            <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Birim İş Listesi ve Süreç Takibi</span>
+                <span style={{ fontSize: '0.8rem', color: '#38bdf8', background: 'rgba(59, 130, 246, 0.2)', padding: '4px 12px', borderRadius: '12px' }}>
+                  {filteredReports.length} İş Kaydı
+                </span>
+              </h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+                {filteredReports.map((report) => {
+                  const aiSuggestion = getAiClassification(report);
+                  return (
+                    <div
+                      key={report.id}
+                      className="glass-card"
+                      style={{
+                        padding: '16px',
+                        borderLeft: report.priority === 'CRITICAL' ? '4px solid #ef4444' : '4px solid #3b82f6',
+                        background: selectedReport && selectedReport.id === report.id ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.03)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+                        <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
+                          {report.status}
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: '600' }}>
+                          🏢 {report.departmentName || 'Atama Bekliyor'}
+                        </span>
+                      </div>
+
+                      <h4 style={{ fontSize: '0.96rem', fontWeight: '700', color: '#f8fafc', margin: '4px 0' }}>
+                        {report.title}
+                      </h4>
+
+                      <p style={{ fontSize: '0.82rem', color: '#cbd5e1', marginBottom: '8px', lineHeight: '1.4' }}>
+                        {report.description}
+                      </p>
+
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '10px' }}>
+                        📍 {report.addressText || 'Diyarbakır'} | 👤 Vatandaş: {report.publicDisplayName || 'A.Y.'}
+                      </div>
+
+                      {/* YAPAY ZEKÂ OTONOM SINIFLANDIRMA & BİRİM SEVK KARTI */}
+                      <div style={{
+                        background: 'linear-gradient(135deg, rgba(30, 58, 138, 0.35), rgba(49, 46, 129, 0.35))',
+                        border: '1px solid rgba(99, 102, 241, 0.4)',
                         borderRadius: '12px',
-                        fontWeight: '700',
-                        background: req.status === 'COMPLETED' ? 'rgba(16, 185, 129, 0.2)' : req.status === 'PLANNED' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(234, 179, 8, 0.2)',
-                        color: req.status === 'COMPLETED' ? '#34d399' : req.status === 'PLANNED' ? '#c084fc' : '#fde047'
+                        padding: '12px',
+                        marginBottom: '10px'
                       }}>
-                        {req.status === 'RECEIVED' ? '🟡 Alındı' : req.status === 'REVIEWING' ? '🔵 İncelemede' : req.status === 'PLANNED' ? '🟣 Hizmet Planlandı' : req.status === 'COMPLETED' ? '🟢 Tamamlandı' : req.status}
-                      </span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '0.76rem', fontWeight: '700', color: '#a5b4fc', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            🤖 Yapay Zekâ Otonom Sınıflandırma
+                          </span>
+                          <span style={{ fontSize: '0.72rem', background: 'rgba(16, 185, 129, 0.25)', color: '#34d399', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>
+                            %{aiSuggestion.confidenceScore} Güven Skoru
+                          </span>
+                        </div>
+                        
+                        <div style={{ fontSize: '0.78rem', color: '#e2e8f0', marginBottom: '2px' }}>
+                          Önerilen Birim: <strong style={{ color: '#60a5fa' }}>{aiSuggestion.departmentName}</strong> ({aiSuggestion.categoryName})
+                        </div>
+
+                        <div style={{ fontSize: '0.72rem', color: '#94a3b8', fontStyle: 'italic', marginBottom: '8px' }}>
+                          "{aiSuggestion.reason}"
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          <button
+                            className="btn-primary"
+                            onClick={() => onAssignDepartment && onAssignDepartment(report.id, aiSuggestion.departmentName, 'IN_PROGRESS')}
+                            style={{ fontSize: '0.72rem', padding: '6px 10px', background: 'linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%)', justifyContent: 'center', width: '100%' }}
+                          >
+                            ⚡ AI Önerisine Göre ({aiSuggestion.departmentName}) Otomatik Yönlendir / Atama Yap
+                          </button>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                            <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Manuel Atama:</span>
+                            <select
+                              className="form-control"
+                              value={report.departmentName || aiSuggestion.departmentName}
+                              onChange={(e) => onAssignDepartment && onAssignDepartment(report.id, e.target.value, report.status || 'IN_PROGRESS')}
+                              style={{ fontSize: '0.72rem', padding: '4px 8px', flex: 1, background: 'rgba(15, 23, 42, 0.9)', color: '#60a5fa', borderColor: 'rgba(255,255,255,0.1)' }}
+                            >
+                              <option value="Fen İşleri Dairesi">Fen İşleri Dairesi</option>
+                              <option value="DİSKİ Genel Müdürlüğü">DİSKİ Genel Müdürlüğü</option>
+                              <option value="Çevre Koruma Dairesi">Çevre Koruma Dairesi</option>
+                              <option value="Zabıta Dairesi Başkanlığı">Zabıta Dairesi Başkanlığı</option>
+                              <option value="İtfaiye Dairesi Başkanlığı">İtfaiye Dairesi Başkanlığı</option>
+                              <option value="Sosyal Hizmetler Dairesi">Sosyal Hizmetler Dairesi</option>
+                              <option value="Park ve Bahçeler Dairesi">Park ve Bahçeler Dairesi</option>
+                              <option value="Veteriner İşleri Dairesi">Veteriner İşleri Dairesi</option>
+                              <option value="Ulaşım Dairesi Başkanlığı">Ulaşım Dairesi Başkanlığı</option>
+                              <option value="Kültür ve Sosyal İşler">Kültür ve Sosyal İşler</option>
+                            </select>
+                          </div>
+
+                          {/* SAHA EKİBİ GÖREVLENDİRME (Birim Yöneticisi Özel) */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', background: 'rgba(16, 185, 129, 0.08)', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                            <span style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: '700', whiteSpace: 'nowrap' }}>👷 Saha Ekibi Görevlendir:</span>
+                            <select
+                              className="form-control"
+                              value={report.assignedTeamCode || ''}
+                              onChange={(e) => onAssignDepartment && onAssignDepartment(report.id, report.departmentName || aiSuggestion.departmentName, 'IN_PROGRESS', e.target.value)}
+                              style={{ fontSize: '0.72rem', padding: '4px 8px', flex: 1, background: 'rgba(15, 23, 42, 0.9)', color: '#34d399', borderColor: 'rgba(16, 185, 129, 0.4)', borderRadius: '6px', fontWeight: '600' }}
+                            >
+                              <option value="">-- Saha Ekibi Seçin --</option>
+                              <option value="FEN-EKIP-01">🚜 FEN-EKIP-01 (Kayapınar Asfalt Yanal Ekibi)</option>
+                              <option value="DISKI-EKIP-04">💧 DISKI-EKIP-04 (Sur İçi Su Şebeke Ekibi)</option>
+                              <option value="ZABITA-EKIP-02">👮 ZABITA-EKIP-02 (Bağlar Esnaf Devriyesi)</option>
+                              <option value="YASLI-EKIP-01">🚑 YASLI-EKIP-01 (Yenişehir Mobil Evde Bakım)</option>
+                              <option value="PARK-EKIP-03">🌳 PARK-EKIP-03 (75 Parkı Peyzaj Ekibi)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Status Update Control Actions */}
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                        {report.status !== 'IN_PROGRESS' && report.status !== 'RESOLVED' && (
+                          <button
+                            className="btn-secondary"
+                            onClick={() => onUpdateStatus(report.id, 'IN_PROGRESS')}
+                            style={{ fontSize: '0.72rem', padding: '4px 8px' }}
+                          >
+                            Ekip Atama / İşlemde
+                          </button>
+                        )}
+
+                        {report.status !== 'RESOLVED' && (
+                          <button
+                            className="btn-primary"
+                            onClick={() => setResolvingReport(report)}
+                            style={{ fontSize: '0.72rem', padding: '4px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+                          >
+                            <Camera size={14} />
+                            Çözüldü İşaretle & Kanıt Fotoğrafı Yükle
+                          </button>
+                        )}
+
+                        {onDeleteReport && (
+                          <button
+                            onClick={() => onDeleteReport(report.id)}
+                            style={{ fontSize: '0.72rem', padding: '4px 8px', background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '6px', cursor: 'pointer' }}
+                          >
+                            🗑️ Sil
+                          </button>
+                        )}
+                      </div>
                     </div>
-
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#ffffff', margin: 0 }}>
-                      {req.title}
-                    </h3>
-
-                    <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.4', margin: 0 }}>
-                      {req.description}
-                    </p>
-
-                    <div style={{ background: 'rgba(15, 23, 42, 0.7)', borderRadius: '12px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', color: '#94a3b8' }}>
-                      <div>📍 <strong>Açık Adres:</strong> {req.addressText}</div>
-                      <div>📞 <strong>İletişim Tel:</strong> <a href={`tel:${req.phone}`} style={{ color: '#60a5fa', textDecoration: 'none' }}>{req.phone}</a></div>
-                      <div>⚡ <strong>Aciliyet:</strong> {req.priority === 'URGENT' ? '🚨 ACİL SOSYAL DESTEK' : 'Normal'}</div>
-                    </div>
-
-                    {/* Admin Action Buttons for status update */}
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                      {req.status !== 'REVIEWING' && req.status !== 'COMPLETED' && (
-                        <button
-                          onClick={() => onUpdateServiceRequestStatus(req.id, 'REVIEWING')}
-                          className="btn-secondary"
-                          style={{ fontSize: '0.75rem', padding: '5px 10px' }}
-                        >
-                          🔵 İncelemeye Al
-                        </button>
-                      )}
-                      {req.status !== 'PLANNED' && req.status !== 'COMPLETED' && (
-                        <button
-                          onClick={() => onUpdateServiceRequestStatus(req.id, 'PLANNED')}
-                          className="btn-secondary"
-                          style={{ fontSize: '0.75rem', padding: '5px 10px', color: '#c084fc', borderColor: 'rgba(168, 85, 247, 0.4)' }}
-                        >
-                          🟣 Hizmet Planla
-                        </button>
-                      )}
-                      {req.status !== 'COMPLETED' && (
-                        <button
-                          onClick={() => onUpdateServiceRequestStatus(req.id, 'COMPLETED')}
-                          className="btn-primary"
-                          style={{ fontSize: '0.75rem', padding: '5px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
-                        >
-                          🟢 Tamamlandı İşaretle
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
+                  );
+                })}
+              </div>
             </div>
           </div>
         ) : (
-          /* Main Grid: GIS Map + Job Queue Table */
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px', minHeight: '560px' }}>
-            
-            {/* Left Column: PostGIS GIS Leaflet Map */}
-            <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MapPin size={18} color="#3b82f6" />
-                Diyarbakır Coğrafi Kent Durumu & GIS Haritası
-              </h3>
-              <div style={{ flex: 1, minHeight: '440px' }}>
-                <MapComponent
-                  reports={filteredReports}
-                  officialNotices={officialNotices}
-                  onSelectReport={(rep) => setSelectedReport(rep)}
-                  selectedReportId={selectedReport ? selectedReport.id : null}
-                />
-              </div>
-            </div>
-
-            {/* Right Column: Operasyon İş Listesi & Durum Yönetimi */}
-            <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '600px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Birim İş Listesi ve Süreç Takibi</span>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{filteredReports.length} İş Kaydı</span>
-              </h3>
-
-              {filteredReports.map((report) => {
-                const aiSuggestion = getAiClassification(report);
-                return (
-                  <div
-                    key={report.id}
-                    className="glass-card"
-                    style={{
-                      padding: '14px',
-                      borderLeft: report.priority === 'CRITICAL' ? '4px solid #ef4444' : '4px solid #3b82f6',
-                      background: selectedReport && selectedReport.id === report.id ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.03)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                      <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
-                        {report.status}
-                      </span>
-                      <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: '600' }}>
-                        🏢 {report.departmentName || 'Atama Bekliyor'}
-                      </span>
-                    </div>
-
-                    <h4 style={{ fontSize: '0.92rem', fontWeight: '600', color: '#f8fafc', margin: '4px 0' }}>
-                      {report.title}
-                    </h4>
-
-                    <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '8px' }}>
-                      {report.description}
-                    </p>
-
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '10px' }}>
-                      📍 {report.addressText || 'Diyarbakır'} | 👤 Vatandaş: {report.publicDisplayName || 'A.Y.'}
-                    </div>
-
-                    {/* YAPAY ZEKÂ OTONOM SINIFLANDIRMA & BİRİM SEVK KARTI */}
-                    <div style={{
-                      background: 'linear-gradient(135deg, rgba(30, 58, 138, 0.35), rgba(49, 46, 129, 0.35))',
-                      border: '1px solid rgba(99, 102, 241, 0.4)',
-                      borderRadius: '12px',
-                      padding: '10px 12px',
-                      marginBottom: '10px'
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '0.76rem', fontWeight: '700', color: '#a5b4fc', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          🤖 Yapay Zekâ Otonom Sınıflandırma
-                        </span>
-                        <span style={{ fontSize: '0.72rem', background: 'rgba(16, 185, 129, 0.25)', color: '#34d399', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>
-                          %{aiSuggestion.confidenceScore} Güven Skoru
-                        </span>
-                      </div>
-                      
-                      <div style={{ fontSize: '0.78rem', color: '#e2e8f0', marginBottom: '2px' }}>
-                        Önerilen Birim: <strong style={{ color: '#60a5fa' }}>{aiSuggestion.departmentName}</strong> ({aiSuggestion.categoryName})
-                      </div>
-
-                      <div style={{ fontSize: '0.72rem', color: '#94a3b8', fontStyle: 'italic', marginBottom: '8px' }}>
-                        "{aiSuggestion.reason}"
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <button
-                          className="btn-primary"
-                          onClick={() => onAssignDepartment && onAssignDepartment(report.id, aiSuggestion.departmentName, 'IN_PROGRESS')}
-                          style={{ fontSize: '0.72rem', padding: '6px 10px', background: 'linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%)', justifyContent: 'center', width: '100%' }}
-                        >
-                          ⚡ AI Önerisine Göre ({aiSuggestion.departmentName}) Otomatik Yönlendir / Atama Yap
-                        </button>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                          <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Manuel Atama:</span>
-                          <select
-                            className="form-control"
-                            value={report.departmentName || aiSuggestion.departmentName}
-                            onChange={(e) => onAssignDepartment && onAssignDepartment(report.id, e.target.value, report.status || 'IN_PROGRESS')}
-                            style={{ fontSize: '0.72rem', padding: '3px 8px', flex: 1, background: 'rgba(15, 23, 42, 0.9)', color: '#60a5fa', borderColor: 'rgba(255,255,255,0.1)' }}
-                          >
-                            <option value="Fen İşleri Dairesi">Fen İşleri Dairesi</option>
-                            <option value="DİSKİ Genel Müdürlüğü">DİSKİ Genel Müdürlüğü</option>
-                            <option value="Çevre Koruma Dairesi">Çevre Koruma Dairesi</option>
-                            <option value="Zabıta Dairesi Başkanlığı">Zabıta Dairesi Başkanlığı</option>
-                            <option value="İtfaiye Dairesi Başkanlığı">İtfaiye Dairesi Başkanlığı</option>
-                            <option value="Sosyal Hizmetler Dairesi">Sosyal Hizmetler Dairesi</option>
-                            <option value="Park ve Bahçeler Dairesi">Park ve Bahçeler Dairesi</option>
-                            <option value="Veteriner İşleri Dairesi">Veteriner İşleri Dairesi</option>
-                            <option value="Ulaşım Dairesi Başkanlığı">Ulaşım Dairesi Başkanlığı</option>
-                            <option value="Kültür ve Sosyal İşler">Kültür ve Sosyal İşler</option>
-                          </select>
-                        </div>
-
-                        {/* SAHA EKİBİ GÖREVLENDİRME (Birim Yöneticisi Özel) */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', background: 'rgba(16, 185, 129, 0.08)', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-                          <span style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: '700', whiteSpace: 'nowrap' }}>👷 Saha Ekibi Görevlendir:</span>
-                          <select
-                            className="form-control"
-                            value={report.assignedTeamCode || ''}
-                            onChange={(e) => onAssignDepartment && onAssignDepartment(report.id, report.departmentName || aiSuggestion.departmentName, 'IN_PROGRESS', e.target.value)}
-                            style={{ fontSize: '0.72rem', padding: '4px 8px', flex: 1, background: 'rgba(15, 23, 42, 0.9)', color: '#34d399', borderColor: 'rgba(16, 185, 129, 0.4)', borderRadius: '6px', fontWeight: '600' }}
-                          >
-                            <option value="">-- Saha Ekibi Seçin --</option>
-                            <option value="FEN-EKIP-01">🚜 FEN-EKIP-01 (Kayapınar Asfalt Yanal Ekibi)</option>
-                            <option value="DISKI-EKIP-04">💧 DISKI-EKIP-04 (Sur İçi Su Şebeke Ekibi)</option>
-                            <option value="ZABITA-EKIP-02">👮 ZABITA-EKIP-02 (Bağlar Esnaf Devriyesi)</option>
-                            <option value="YASLI-EKIP-01">🚑 YASLI-EKIP-01 (Yenişehir Mobil Evde Bakım)</option>
-                            <option value="PARK-EKIP-03">🌳 PARK-EKIP-03 (75 Parkı Peyzaj Ekibi)</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Status Update Control Actions */}
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                      {report.status !== 'IN_PROGRESS' && report.status !== 'RESOLVED' && (
-                        <button
-                          className="btn-secondary"
-                          onClick={() => onUpdateStatus(report.id, 'IN_PROGRESS')}
-                          style={{ fontSize: '0.72rem', padding: '4px 8px' }}
-                        >
-                          Ekip Atama / İşlemde
-                        </button>
-                      )}
-
-                      {report.status !== 'RESOLVED' && (
-                        <button
-                          className="btn-primary"
-                          onClick={() => setResolvingReport(report)}
-                          style={{ fontSize: '0.72rem', padding: '4px 10px', background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
-                        >
-                          <Camera size={14} />
-                          Çözüldü İşaretle & Kanıt Fotoğrafı Yükle
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+          /* 🗺️ ANA EKRAN DEDICATED FULL-WIDTH GIS HARİTASI (activeSideMenu === 'dashboard' || activeSideMenu === 'map') */
+          <div className="glass-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', minHeight: '680px', flex: 1 }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '700', color: '#f8fafc', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MapPin size={20} color="#3b82f6" />
+              Diyarbakır Coğrafi Kent Durumu & Tam Ekran GIS Haritası
+            </h3>
+            <div style={{ flex: 1, minHeight: '620px', width: '100%' }}>
+              <MapComponent
+                reports={filteredReports}
+                officialNotices={officialNotices}
+                onSelectReport={(rep) => setSelectedReport(rep)}
+                selectedReportId={selectedReport ? selectedReport.id : null}
+                onDeleteReport={onDeleteReport}
+                onUpdateStatus={onUpdateStatus}
+                currentUser={currentUser}
+              />
             </div>
           </div>
         )}

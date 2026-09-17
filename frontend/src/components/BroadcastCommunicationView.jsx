@@ -468,93 +468,37 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               </div>
             </div>
 
-            {/* 🗺️ ETKİNLİK KONUM SEÇİMİ VE HARİTA PİNİ (SORUN/TALEP GİBİ ESNEK) */}
-            <div style={{ background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                <div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: '700', color: '#e9d5ff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <MapPin size={18} color="#c084fc" /> Etkinlik Adresi ve Harita Konumu
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#cbd5e1', marginTop: '2px' }}>
-                    Diyarbakır'daki herhangi bir caddeyi, parkı veya meydanı yazabilir ya da haritada tıklayarak seçebilirsiniz.
-                  </div>
+            {/* 🗺️ ETKİNLİK HARİTA KONUMU SEÇİMİ (PÜR HARİTA PİNİ) */}
+            <div style={{ background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '14px', padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#e9d5ff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <MapPin size={18} color="#c084fc" /> Haritada Etkinlik Konum Pini
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsMapPickerOpen(true)}
-                  style={{
-                    background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
-                    color: 'white',
-                    padding: '8px 14px',
-                    borderRadius: '10px',
-                    fontSize: '0.78rem',
-                    fontWeight: '700',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    boxShadow: '0 4px 14px rgba(168, 85, 247, 0.4)'
-                  }}
-                >
-                  <Navigation size={15} /> 🗺️ Haritadan Konum Seç (Pin Tıkla)
-                </button>
-              </div>
-
-              {/* HIZLI PRESET SEÇENEKLERİ (Tavsiye Edilen Mekanlar) */}
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'flex', alignItems: 'center' }}>Popüler Alanlar:</span>
-                {[
-                  { label: 'Sur / Fiskaya Seyir Terası', lat: 37.9190, lng: 40.2320 },
-                  { label: 'Sur / Dağkapı Meydanı Sahnesi', lat: 37.9175, lng: 40.2185 },
-                  { label: 'Kayapınar 75 Parkı Amfisi', lat: 37.9370, lng: 40.1760 },
-                  { label: 'Yenişehir Ofis Sanat Sokağı', lat: 37.9220, lng: 40.2110 },
-                  { label: 'Derik İlçe Meydanı', lat: 37.3619, lng: 40.2717 }
-                ].map((spot, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => {
-                      setEventAddressText(spot.label);
-                      setEventLat(spot.lat);
-                      setEventLng(spot.lng);
-                    }}
-                    style={{
-                      background: eventAddressText === spot.label ? 'rgba(168, 85, 247, 0.3)' : 'rgba(255,255,255,0.05)',
-                      border: eventAddressText === spot.label ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
-                      color: eventAddressText === spot.label ? '#e9d5ff' : '#cbd5e1',
-                      fontSize: '0.72rem',
-                      padding: '4px 10px',
-                      borderRadius: '8px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    📍 {spot.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* MANUEL METİN VE GÜNCEL KOORDİNAT GÖSTERGESİ */}
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '4px', display: 'block' }}>Manuel Adres / Cadde / Sokak / Mekan Tanımı:</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Örn: Kayapınar Medya Mah. Diclekent Bulvarı Sahne Alanı"
-                    value={eventAddressText}
-                    onChange={(e) => setEventAddressText(e.target.value)}
-                    style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white', fontSize: '0.82rem' }}
-                    required
-                  />
-                </div>
-
-                <div style={{ background: 'rgba(15, 23, 42, 0.9)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.72rem', color: '#a7f3d0', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <div>📍 <strong>Seçili Harita Pini:</strong></div>
-                  <div>Enlem: {eventLat ? eventLat.toFixed(4) : '37.9190'} | Boylam: {eventLng ? eventLng.toFixed(4) : '40.2320'}</div>
+                <div style={{ fontSize: '0.78rem', color: '#a7f3d0', marginTop: '4px', fontWeight: '600' }}>
+                  📍 Seçili Konum: {eventAddressText || 'Diyarbakır'} (Enlem: {eventLat ? eventLat.toFixed(4) : '37.9190'}, Boylam: {eventLng ? eventLng.toFixed(4) : '40.2320'})
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setIsMapPickerOpen(true)}
+                style={{
+                  background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
+                  color: 'white',
+                  padding: '10px 18px',
+                  borderRadius: '10px',
+                  fontSize: '0.82rem',
+                  fontWeight: '800',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  boxShadow: '0 4px 16px rgba(168, 85, 247, 0.4)'
+                }}
+              >
+                <Navigation size={16} /> 🗺️ Haritadan Konum Seç (Pin Tıkla)
+              </button>
             </div>
 
             {/* 📸 ETKİNLİK AFİŞİ VE GÖRSEL YÜKLEME ALANI */}
@@ -799,6 +743,12 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
                   onSelectLocation={(newLat, newLng) => {
                     setEventLat(newLat);
                     setEventLng(newLng);
+                    let district = 'Diyarbakır';
+                    if (newLat > 37.928) district = 'Kayapınar';
+                    else if (newLng > 40.222) district = 'Sur';
+                    else if (newLat > 37.915 && newLng > 40.200) district = 'Yenişehir';
+                    else district = 'Bağlar';
+                    setEventAddressText(`${district} (Koordinat: ${newLat.toFixed(4)}, ${newLng.toFixed(4)})`);
                   }}
                 />
               </MapContainer>

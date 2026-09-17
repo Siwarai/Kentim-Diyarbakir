@@ -119,12 +119,16 @@ const categoryColors = {
   NOTICE: '#a855f7'
 };
 
-export default function MapComponent({ reports = [], officialNotices = [], onSelectReport, selectedReportId }) {
+export default function MapComponent({ reports = [], officialNotices = [], onSelectReport, selectedReportId, onDeleteReport, onUpdateStatus, currentUser }) {
   const [mapViewMode, setMapViewMode] = useState('reports'); // 'reports' (Sorun/Talep Haritası) | 'events' (Etkinlik Haritası) | 'traffic' (Canlı Trafik)
   const [trafficProvider, setTrafficProvider] = useState('yandex'); // 'yandex' | 'google'
   const [fieldTeams, setFieldTeams] = useState([]);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [selectedTeamForQr, setSelectedTeamForQr] = useState(null);
+  const [proofModalReport, setProofModalReport] = useState(null);
+  const [proofPhotoUrl, setProofPhotoUrl] = useState('');
+
+  const isSuperAdminOrAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super_yonetici' || currentUser?.role === 'super_admin' || currentUser?.role === 'manager' || currentUser?.role === 'area_manager';
 
   useEffect(() => {
     fetchFieldTeams();
@@ -400,7 +404,7 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
                   onClick={() => onSelectReport && onSelectReport(report)}
                   style={{ 
                     padding: '8px', 
-                    maxWidth: '250px', 
+                    maxWidth: '280px', 
                     cursor: 'pointer',
                     borderRadius: '10px',
                     transition: 'all 0.2s ease'
@@ -411,17 +415,35 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
                     <span style={{ fontSize: '0.7rem', fontWeight: '800', color: color, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       {report.categoryName || report.categoryCode}
                     </span>
-                    <span style={{ fontSize: '0.65rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.4)', padding: '2px 7px', borderRadius: '6px', fontWeight: '700' }}>
-                      {report.status}
+                    <span style={{ fontSize: '0.65rem', background: report.status === 'RESOLVED' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(59, 130, 246, 0.2)', color: report.status === 'RESOLVED' ? '#34d399' : '#60a5fa', border: report.status === 'RESOLVED' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(59, 130, 246, 0.4)', padding: '2px 7px', borderRadius: '6px', fontWeight: '700' }}>
+                      {report.status === 'RESOLVED' ? '🟢 ÇÖZÜLDÜ' : report.status}
                     </span>
                   </div>
                   <h4 style={{ fontSize: '0.92rem', fontWeight: '700', marginBottom: '4px', color: '#f8fafc', lineHeight: '1.3' }}>
                     {report.title}
                   </h4>
                   <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: '8px', lineHeight: '1.3' }}>
-                    {report.addressText || 'Diyarbakır'}
+                    📍 {report.addressText || 'Diyarbakır'}
                   </p>
-                  {report.imageUrl && (
+
+                  {/* 📸 ÖNCE / SONRA ÇÖZÜM KANITI FOTOĞRAF KARŞILAŞTIRMASI */}
+                  {(report.beforeAfterImageUrl || report.status === 'RESOLVED') ? (
+                    <div style={{ marginBottom: '8px', background: 'rgba(15, 23, 42, 0.8)', padding: '6px', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                      <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#34d399', marginBottom: '4px', textTransform: 'uppercase' }}>
+                        ✨ Önce / Sonra Çözüm Kanıtı
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                        <div style={{ position: 'relative', height: '85px', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(239, 68, 68, 0.4)' }}>
+                          <img src={report.imageUrl || "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png"} alt="Önce" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <span style={{ position: 'absolute', bottom: '2px', left: '2px', background: 'rgba(239, 68, 68, 0.85)', color: 'white', padding: '1px 5px', borderRadius: '4px', fontSize: '0.6rem', fontWeight: '800' }}>🔴 Önce</span>
+                        </div>
+                        <div style={{ position: 'relative', height: '85px', borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(16, 185, 129, 0.4)' }}>
+                          <img src={report.beforeAfterImageUrl || report.imageUrl || "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png"} alt="Sonra" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <span style={{ position: 'absolute', bottom: '2px', left: '2px', background: 'rgba(16, 185, 129, 0.85)', color: 'white', padding: '1px 5px', borderRadius: '4px', fontSize: '0.6rem', fontWeight: '800' }}>🟢 Sonra</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : report.imageUrl ? (
                     <div style={{ position: 'relative', width: '100%', height: '115px', borderRadius: '8px', overflow: 'hidden', marginBottom: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
                       <img
                         src={report.imageUrl}
@@ -432,39 +454,97 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
                         🔍 Dokun & İncele
                       </div>
                     </div>
-                  )}
+                  ) : null}
+
                   <div style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <span>👤 {report.publicDisplayName || 'A.Y.'}</span>
                     <span style={{ color: '#60a5fa', fontWeight: '700' }}>👍 {report.supportCount || 0} Destek</span>
                   </div>
 
-                  {/* Prominent Action Button to Navigate to Post */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (onSelectReport) onSelectReport(report);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                      color: 'white',
-                      border: 'none',
-                      fontSize: '0.78rem',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    👉 Gönderiye Git & Destek Ol (Yorum Yap)
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {/* Prominent Action Button to Navigate to Post */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onSelectReport) onSelectReport(report);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '7px 10px',
+                        borderRadius: '8px',
+                        background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                        color: 'white',
+                        border: 'none',
+                        fontSize: '0.76rem',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)'
+                      }}
+                    >
+                      👉 Gönderiye Git & Destek Ol
+                    </button>
+
+                    {/* SÜPER YÖNETİCİ HARİTA ÖZEL EYLEMLERİ (SİL & KANIT GÖRSELİ YÜKLE) */}
+                    {isSuperAdminOrAdmin && (
+                      <div style={{ display: 'flex', gap: '4px', marginTop: '2px' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setProofModalReport(report);
+                          }}
+                          style={{
+                            flex: 1,
+                            padding: '6px 8px',
+                            borderRadius: '8px',
+                            background: 'rgba(16, 185, 129, 0.2)',
+                            color: '#34d399',
+                            border: '1px solid rgba(16, 185, 129, 0.4)',
+                            fontSize: '0.72rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          📸 Çözüm Kanıtı Yükle
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (window.confirm(`"${report.title}" sorun/talebi haritadan ve sistemden silinsin mi?`)) {
+                              if (onDeleteReport) onDeleteReport(report.id);
+                            }
+                          }}
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: '8px',
+                            background: 'rgba(239, 68, 68, 0.2)',
+                            color: '#f87171',
+                            border: '1px solid rgba(239, 68, 68, 0.4)',
+                            fontSize: '0.72rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          🗑️ Sil
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -583,6 +663,92 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
               </div>
             </div>
           )}
+        </div>
+      )}
+      {/* 📸 SÜPER YÖNETİCİ HARİTADAN ÇÖZÜM KANITI YÜKLEME MODALI */}
+      {proofModalReport && (
+        <div className="modal-overlay" style={{ zIndex: 99999 }}>
+          <div className="modal-content" style={{ maxWidth: '440px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                📸 Harita Üzerinden Çözüm Kanıtı Fotoğrafı Yükle
+              </h3>
+              <button onClick={() => setProofModalReport(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '1.2rem' }}>
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.8rem', color: '#cbd5e1', marginBottom: '14px' }}>
+              <strong>"{proofModalReport.title}"</strong> bildiriminin müdahale sonrası (After) çözüm fotoğrafını yükleyerek haritada Önce / Sonra kanıtını sunabilirsiniz.
+            </p>
+
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const sampleImages = [
+                "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
+                "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+                "/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png"
+              ];
+              const finalImage = proofPhotoUrl || sampleImages[Math.floor(Math.random() * sampleImages.length)];
+              if (onUpdateStatus) {
+                onUpdateStatus(proofModalReport.id, 'RESOLVED', finalImage);
+              }
+              setProofModalReport(null);
+              setProofPhotoUrl('');
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
+                <label style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Çözüm Fotoğrafı Yükle veya Seç:</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => setProofPhotoUrl(reader.result);
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  className="form-control"
+                  style={{ fontSize: '0.78rem', background: '#0f172a', color: 'white' }}
+                />
+
+                <div style={{ fontSize: '0.72rem', color: '#64748b', textAlign: 'center' }}>- VEYA HIZLI ÖRNEK SEÇ -</div>
+
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {[
+                    "/uploads/desktop_img_1_Ekran_goruntusu_2026-09-08_172340.png",
+                    "/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png",
+                    "/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png"
+                  ].map((img, idx) => (
+                    <img
+                      key={idx}
+                      src={img}
+                      alt={`Örnek ${idx}`}
+                      onClick={() => setProofPhotoUrl(img)}
+                      style={{
+                        width: '31%',
+                        height: '60px',
+                        objectFit: 'cover',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        border: proofPhotoUrl === img ? '2px solid #10b981' : '1px solid rgba(255,255,255,0.1)'
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                <button type="button" onClick={() => setProofModalReport(null)} className="btn-secondary" style={{ fontSize: '0.8rem', padding: '8px 14px' }}>
+                  İptal
+                </button>
+                <button type="submit" className="btn-primary" style={{ fontSize: '0.8rem', padding: '8px 16px', background: 'linear-gradient(135deg, #10b981, #059669)' }}>
+                  ✅ Çözüldü Olarak İşaretle & Kanıt Yükle
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

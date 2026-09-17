@@ -89,7 +89,22 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     };
   };
 
-  // Resolution Modal State
+  const [dispatchSuccessMsg, setDispatchSuccessMsg] = useState('');
+
+  const handleMassDispatchClick = () => {
+    if (!reports || reports.length === 0) return;
+    let count = 0;
+    reports.forEach(r => {
+      const classification = getAiClassification(r);
+      const targetDept = r.departmentName || classification.departmentName;
+      if (onAssignDepartment) {
+        onAssignDepartment(r.id, targetDept, 'IN_PROGRESS');
+        count++;
+      }
+    });
+    setDispatchSuccessMsg(`⚡ Toplu Sevk Başarılı: ${count} adet sorun/talep Veri Madenciliği ile sınıflandırılıp Alan Yöneticilerine aktarıldı!`);
+    setTimeout(() => setDispatchSuccessMsg(''), 6000);
+  };
   const [resolvingReport, setResolvingReport] = useState(null);
   const [resolveImageUrl, setResolveImageUrl] = useState('');
 
@@ -277,7 +292,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   className="btn-primary"
-                  onClick={() => onAssignDepartment && reports.forEach(r => onAssignDepartment(r.id, r.departmentName || getAiClassification(r).departmentName, 'IN_PROGRESS'))}
+                  onClick={handleMassDispatchClick}
                   style={{
                     background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                     padding: '12px 20px',
@@ -290,6 +305,24 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                 </button>
               </div>
             </div>
+
+            {dispatchSuccessMsg && (
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.25) 100%)',
+                border: '1px solid #10b981',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                color: '#34d399',
+                fontSize: '0.88rem',
+                fontWeight: '700',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                boxShadow: '0 0 18px rgba(16, 185, 129, 0.3)'
+              }}>
+                🎉 {dispatchSuccessMsg}
+              </div>
+            )}
 
             {/* VERİ MADENCİLİĞİ İLE OPERASYONAL ALAN KUTUCUKLARI (Data Mining Category Boxes) */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginTop: '4px' }}>

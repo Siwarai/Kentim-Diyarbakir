@@ -565,6 +565,68 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
           <DepartmentManagementView />
         ) : activeSideMenu === 'analytics' ? (
           <AnalyticsView reports={reports} officialNotices={officialNotices} />
+        ) : activeSideMenu === 'archive' ? (
+          <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.3rem', fontWeight: '700', color: '#fef3c7', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Archive size={24} color="#f59e0b" /> Otomatik Arşiv & 8 Günlük Zaman Aşımı Yönetimi
+                </h2>
+                <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '4px 0 0 0' }}>
+                  Haritada 8 günlük yayın süresi dolduktan sonra hem vatandaşa hem de Süper Yöneticiye özel arşive devredilen kayıtlardır.
+                </p>
+              </div>
+              <button
+                onClick={onTriggerAutoArchive}
+                className="btn-primary"
+                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', padding: '10px 16px', fontSize: '0.82rem' }}
+              >
+                <RefreshCw size={16} /> Otomatik Arşiv Taraması Çalıştır
+              </button>
+            </div>
+
+            {archivedReports.length === 0 ? (
+              <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
+                Zaman aşımına uğramış arşivlenmiş bildirim bulunmamaktadır.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                {archivedReports.map((rep) => (
+                  <div key={rep.id} className="glass-card" style={{ padding: '16px', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <span style={{ fontSize: '0.72rem', background: 'rgba(245, 158, 11, 0.2)', color: '#fde047', padding: '3px 8px', borderRadius: '6px', fontWeight: '700' }}>
+                        ⏳ 8 GÜN SÜRE DOLDU
+                      </span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                        {rep.archivedAt ? new Date(rep.archivedAt).toLocaleDateString('tr-TR') : 'Arşivlendi'}
+                      </span>
+                    </div>
+
+                    <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: 'white', margin: 0 }}>
+                      {rep.title}
+                    </h4>
+
+                    <p style={{ fontSize: '0.82rem', color: '#cbd5e1', margin: 0, lineHeight: '1.3' }}>
+                      {rep.description}
+                    </p>
+
+                    <div style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '8px 10px', borderRadius: '8px', fontSize: '0.75rem', color: '#94a3b8' }}>
+                      <div>📍 <strong>Adres:</strong> {rep.addressText || 'Diyarbakır'}</div>
+                      <div style={{ color: '#f87171', marginTop: '2px' }}>⚠️ <strong>Arşiv Nedeni:</strong> 8 Günlük Harita Süresi Doldu (Otomatik Arşivlendi)</div>
+                    </div>
+
+                    <button
+                      onClick={() => onRestoreReport && onRestoreReport(rep.id)}
+                      className="btn-primary"
+                      style={{ fontSize: '0.78rem', padding: '8px', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', marginTop: '4px' }}
+                    >
+                      <RotateCcw size={14} /> Süreyi 8 Gün Uzat & Haritada Yeniden Yayınla
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         ) : activeSideMenu === 'reports' ? (
           /* 📋 BİRİM İŞ DAĞITIMI (ANA HAVUZ + VERİ MADENCİLİĞİ + BİRİM İŞ LİSTESİ) */
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

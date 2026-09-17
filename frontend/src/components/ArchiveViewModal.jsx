@@ -71,7 +71,7 @@ export default function ArchiveViewModal({ isOpen, onClose, archivedReports = []
               Otomatik Arşiv & Zaman Aşımı Kayıtları
             </h3>
             <p style={{ fontSize: '12px', color: '#fbbf24', margin: '2px 0 0 0' }}>
-              7 Günlük Yasal Harita Süresi Dolmuş Bildirimler
+              8 Günlük Harita Süresi Dolmuş Bildirimler
             </p>
           </div>
         </div>
@@ -89,8 +89,8 @@ export default function ArchiveViewModal({ isOpen, onClose, archivedReports = []
         }}>
           <Clock size={20} color="#fbbf24" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '12px', color: '#fef3c7', lineHeight: '1.4' }}>
-            <strong style={{ color: '#f59e0b', display: 'block', marginBottom: '2px' }}>⏳ 7 Günlük (1 Haftalık) Otomatik Arşivleme Kuralı</strong>
-            Haritada 7 gün boyunca müdahale edilmeyen bildirimler otomatik olarak canlı haritadan kaldırılır ve bu arşive aktarılır.
+            <strong style={{ color: '#f59e0b', display: 'block', marginBottom: '2px' }}>⏳ 8 Günlük Otomatik Arşivleme Kuralı</strong>
+            Haritada 8 gün boyunca kalan bildirimler otomatik olarak canlı haritadan kaldırılır ve hem vatandaşa hem de Süper Yöneticiye özel bu arşive aktarılır.
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export default function ArchiveViewModal({ isOpen, onClose, archivedReports = []
                     background: 'rgba(239, 68, 68, 0.2)',
                     color: '#f87171'
                   }}>
-                    ⏳ 7 Günlük Süre Aşımı (Arşivlendi)
+                    ⏳ 8 Günlük Süre Doldu (Arşivlendi)
                   </span>
                   <span style={{ fontSize: '11px', color: '#64748b' }}>
                     {report.categoryName}
@@ -170,7 +170,7 @@ export default function ArchiveViewModal({ isOpen, onClose, archivedReports = []
                   color: '#94a3b8',
                   lineHeight: '1.3'
                 }}>
-                  💬 <strong>Arşiv Nedeni:</strong> 7 günlük yasal işlem süresi içerisinde müdahale edilmediği için sistem tarafından otomatik olarak haritadan kaldırılmış ve arşive aktarılmıştır.
+                  💬 <strong>Arşiv Nedeni:</strong> 8 günlük harita yayın süresi tamamlandığı için otomatik olarak vatandaşa ve yöneticiye özel arşive aktarılmıştır.
                 </div>
 
                 <div style={{
@@ -205,7 +205,7 @@ export default function ArchiveViewModal({ isOpen, onClose, archivedReports = []
                       gap: '6px'
                     }}
                   >
-                    <RotateCcw size={14} /> Süreyi 7 Gün Uzat & Haritada Yeniden Yayınla
+                    <RotateCcw size={14} /> Süreyi 8 Gün Uzat & Haritada Yeniden Yayınla
                   </button>
                 )}
               </div>

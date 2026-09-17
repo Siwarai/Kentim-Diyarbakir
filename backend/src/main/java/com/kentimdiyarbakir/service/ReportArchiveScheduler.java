@@ -22,7 +22,7 @@ public class ReportArchiveScheduler {
     private ReportArchiveLogRepository archiveLogRepository;
 
     /**
-     * Her saat başı çalışarak süresi (5 gün) dolan bildirimleri otomatik arşive aktarır
+     * Her saat başı çalışarak haritada 8 günü dolan bildirimleri otomatik arşive aktarır
      */
     @Scheduled(cron = "0 0 * * * *")
     public int processAutoArchive() {
@@ -34,7 +34,7 @@ public class ReportArchiveScheduler {
         for (Report r : allReports) {
             if (!finishedStatuses.contains(r.getStatus())) {
                 boolean isExpired = (r.getExpiresAt() != null && r.getExpiresAt().isBefore(now))
-                        || (r.getCreatedAt() != null && r.getCreatedAt().plusDays(7).isBefore(now));
+                        || (r.getCreatedAt() != null && r.getCreatedAt().plusDays(8).isBefore(now));
 
                 if (isExpired) {
                     r.setStatus("EXPIRED");
@@ -45,7 +45,7 @@ public class ReportArchiveScheduler {
                     log.setReportId(r.getId());
                     log.setUserId(r.getUserId());
                     log.setReportTitle(r.getTitle());
-                    log.setArchiveReason("7 günlük yasal işlem süresi içerisinde müdahale edilmediği için sistem tarafından otomatik olarak haritadan kaldırılmış ve arşive aktarılmıştır.");
+                    log.setArchiveReason("8 günlük harita süresi dolduğu için sistem tarafından otomatik olarak canlı haritadan kaldırılmış ve hem vatandaşa hem de Süper Yöneticiye özel arşive aktarılmıştır.");
                     log.setArchivedAt(now);
                     archiveLogRepository.save(log);
 
@@ -55,7 +55,7 @@ public class ReportArchiveScheduler {
         }
 
         if (archivedCount > 0) {
-            System.out.println(">>> KENTİM DİYARBAKIR SİSTEM UYARISI: " + archivedCount + " adet bildirim 7 günlük süre aşımı nedeniyle otomatik arşive aktarıldı.");
+            System.out.println(">>> KENTİM DİYARBAKIR SİSTEM UYARISI: " + archivedCount + " adet bildirim 8 günlük süre aşımı nedeniyle otomatik arşive aktarıldı.");
         }
 
         return archivedCount;

@@ -198,7 +198,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         {/* Department Info Box */}
         <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '14px', borderRadius: '14px' }}>
           <div style={{ fontSize: '0.72rem', color: '#60a5fa', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            BELEDİYE YÖNETİM PORTALI
+            {currentUser?.role === 'admin' ? '🛡️ GENEL SİSTEM YÖNETİCİSİ' : (currentUser?.role === 'super_yonetici' || currentUser?.role === 'super_admin' ? '👑 SÜPER YÖNETİCİ' : '👷 ALAN YÖNETİCİSİ')}
           </div>
           <div style={{ fontSize: '0.92rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
             {currentUser ? (currentUser.publicDisplayName || currentUser.firstName) : 'Diyarbakır BB Yönetim'}
@@ -263,8 +263,64 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
       {/* SAĞ İÇERİK ALANI (Main Workspace) */}
       <main style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
         
-        {/* 👑 SÜPER YÖNETİCİ ANA HAVUZ & VERİ MADENCİLİĞİ SINIFLANDIRMA BANNER'I */}
-        {(!currentUser?.role || currentUser?.role === 'super_admin' || currentUser?.role === 'admin' || currentUser?.role === 'manager') && (
+        {/* 1. ADMIN (Genel Sistem Yöneticisi) DEDICATED GATEKEEPER & APPROVAL BANNER */}
+        {currentUser?.role === 'admin' && (
+          <div style={{
+            background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)',
+            border: '1px solid rgba(129, 140, 248, 0.4)',
+            borderRadius: '18px',
+            padding: '22px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.4)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+              <div>
+                <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span>🛡️</span> GENEL SİSTEM YÖNETİCİSİ (ADMIN) KONTROL VE ONAY MERKEZİ
+                </div>
+                <h2 style={{ fontSize: '1.3rem', fontWeight: '800', color: 'white', margin: '4px 0 2px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  🔐 Yetkilendirme, Üyelik Onay & Sistem Denetim Paneli
+                </h2>
+                <p style={{ fontSize: '0.82rem', color: '#c7d2fe', margin: 0 }}>
+                  Genel Sistem Yöneticisi olarak Süper Yönetici başvurularını inceleyebilir, içerik moderasyon kuyruğunu onaylayabilir ve sistem ayarlarını yönetebilirsiniz.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  className="btn-primary"
+                  onClick={() => setActiveSideMenu('super_admin_approval')}
+                  style={{
+                    background: 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)',
+                    padding: '12px 18px',
+                    fontSize: '0.82rem',
+                    fontWeight: '800',
+                    boxShadow: '0 4px 16px rgba(79, 70, 229, 0.4)'
+                  }}
+                >
+                  👑 Süper Yönetici Onay Paneli
+                </button>
+
+                <button
+                  className="btn-secondary"
+                  onClick={() => setActiveSideMenu('approval_queue')}
+                  style={{
+                    padding: '12px 18px',
+                    fontSize: '0.82rem',
+                    fontWeight: '700'
+                  }}
+                >
+                  🛡️ Moderasyon Onay Kuyruğu
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 2. SÜPER YÖNETİCİ (Tek ve Üst Yetkili Operasyon Lideri) BANNER'I */}
+        {(currentUser?.role === 'super_yonetici' || currentUser?.role === 'super_admin' || currentUser?.role === 'manager' || !currentUser?.role) && (
           <div style={{
             background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%)',
             border: '1px solid rgba(59, 130, 246, 0.35)',
@@ -352,16 +408,16 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '1.2rem' }}>{box.icon}</span>
-                    <span style={{ fontSize: '0.72rem', background: `${box.color}25`, color: box.color, padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
+                    <span style={{ fontSize: '18px' }}>{box.icon}</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: '800', color: box.color, background: `${box.color}20`, padding: '2px 8px', borderRadius: '10px' }}>
                       {box.count} Talep
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.84rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
                     {box.name}
                   </div>
                   <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
-                    🤖 AI Veri Madenciliği Maden Kutusu
+                    AI Veri Madenciliği Maden Kutusu
                   </div>
                 </div>
               ))}

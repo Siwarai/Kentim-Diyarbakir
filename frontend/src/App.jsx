@@ -407,17 +407,18 @@ export default function App() {
     fetch(`/api/reports/${reportId}/status`, { method: 'PUT', headers: getAuthHeaders(), body: JSON.stringify({ status: newStatus, beforeAfterImageUrl }) }).catch(() => {});
   };
 
-  const handleAssignDepartment = (reportId, departmentName, newStatus = 'IN_PROGRESS') => {
+  const handleAssignDepartment = (reportId, departmentName, newStatus = 'IN_PROGRESS', assignedTeamCode = null) => {
     const targetReport = reports.find(r => r.id === reportId);
     setReports(prev => prev.map(r => r.id === reportId ? {
       ...r,
       departmentName: departmentName,
-      status: newStatus
+      status: newStatus,
+      assignedTeamCode: assignedTeamCode || r.assignedTeamCode
     } : r));
     setNotifications(prev => [{
       id: Date.now(),
-      title: `🤖 [Yapay Zekâ Otonom Sevk] ${departmentName} Birimine Atandı`,
-      message: `'${targetReport?.title || 'Sorun Talebi'}' Yapay Zekâ Otonom Sınıflandırması ile ${departmentName} birimine otomatik yönlendirildi ve saha ekibi görevlendirildi.`,
+      title: assignedTeamCode ? `👷 [Saha Görevlendirmesi] Ekip Atandı: ${assignedTeamCode}` : `🤖 [Yapay Zekâ Otonom Sevk] ${departmentName} Birimine Atandı`,
+      message: assignedTeamCode ? `'${targetReport?.title || 'Sorun Talebi'}' bildirimi için ${assignedTeamCode} kodlu saha ekibi görevlendirildi.` : `'${targetReport?.title || 'Sorun Talebi'}' Yapay Zekâ Otonom Sınıflandırması ile ${departmentName} birimine otomatik yönlendirildi ve saha ekibi görevlendirildi.`,
       channel: "PUSH",
       notificationType: "STATUS_CHANGE",
       isRead: false,
@@ -426,7 +427,7 @@ export default function App() {
     fetch(`/api/reports/${reportId}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ departmentName, status: newStatus })
+      body: JSON.stringify({ departmentName, status: newStatus, assignedTeamCode })
     }).catch(() => {});
   };
 

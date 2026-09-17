@@ -246,6 +246,58 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
       {/* SAĞ İÇERİK ALANI (Main Workspace) */}
       <main style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
         
+        {/* BIRIM YÖNETİCİSİ UZMAN YÖNETİM BANNER'I */}
+        {currentUser?.role === 'manager' && (
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(30, 58, 138, 0.6) 0%, rgba(49, 46, 129, 0.6) 100%)',
+            border: '1px solid rgba(99, 102, 241, 0.4)',
+            borderRadius: '16px',
+            padding: '16px 20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '14px',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)'
+          }}>
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: '800', color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🏛️</span> BİRİM YÖNETİCİSİ YETKİLİ PORTALI
+              </div>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'white', margin: '4px 0 2px 0' }}>
+                {currentUser?.publicDisplayName || currentUser?.displayName || 'Birim Yöneticisi'}
+              </h2>
+              <p style={{ fontSize: '0.8rem', color: '#cbd5e1', margin: 0 }}>
+                Diyarbakır Büyükşehir Belediyesi Birim İdari Sevk & Saha Ekibi Atama Merkezi
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button 
+                className="btn-primary" 
+                onClick={() => setIsManagerPollModalOpen(true)}
+                style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', fontSize: '0.8rem', padding: '8px 14px' }}
+              >
+                <Vote size={15} /> + Birim Anketi Başlat
+              </button>
+              <button 
+                className="btn-primary" 
+                onClick={() => setIsNoticeModalOpen(true)}
+                style={{ background: 'linear-gradient(135deg, #a855f7 0%, #7e22ce 100%)', fontSize: '0.8rem', padding: '8px 14px' }}
+              >
+                <Plus size={15} /> Birim Duyurusu Yayınla
+              </button>
+              <button 
+                className="btn-secondary" 
+                onClick={() => setActiveSideMenu('pdf_report')}
+                style={{ fontSize: '0.8rem', padding: '8px 14px', borderColor: 'rgba(255,255,255,0.2)', color: '#f8fafc' }}
+              >
+                <FileSpreadsheet size={15} color="#34d399" /> PDF Birim Raporu Al
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* TOP FILTER & SEARCH BAR */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -568,6 +620,24 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
                             <option value="Veteriner İşleri Dairesi">Veteriner İşleri Dairesi</option>
                             <option value="Ulaşım Dairesi Başkanlığı">Ulaşım Dairesi Başkanlığı</option>
                             <option value="Kültür ve Sosyal İşler">Kültür ve Sosyal İşler</option>
+                          </select>
+                        </div>
+
+                        {/* SAHA EKİBİ GÖREVLENDİRME (Birim Yöneticisi Özel) */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', background: 'rgba(16, 185, 129, 0.08)', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                          <span style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: '700', whiteSpace: 'nowrap' }}>👷 Saha Ekibi Görevlendir:</span>
+                          <select
+                            className="form-control"
+                            value={report.assignedTeamCode || ''}
+                            onChange={(e) => onAssignDepartment && onAssignDepartment(report.id, report.departmentName || aiSuggestion.departmentName, 'IN_PROGRESS', e.target.value)}
+                            style={{ fontSize: '0.72rem', padding: '4px 8px', flex: 1, background: 'rgba(15, 23, 42, 0.9)', color: '#34d399', borderColor: 'rgba(16, 185, 129, 0.4)', borderRadius: '6px', fontWeight: '600' }}
+                          >
+                            <option value="">-- Saha Ekibi Seçin --</option>
+                            <option value="FEN-EKIP-01">🚜 FEN-EKIP-01 (Kayapınar Asfalt Yanal Ekibi)</option>
+                            <option value="DISKI-EKIP-04">💧 DISKI-EKIP-04 (Sur İçi Su Şebeke Ekibi)</option>
+                            <option value="ZABITA-EKIP-02">👮 ZABITA-EKIP-02 (Bağlar Esnaf Devriyesi)</option>
+                            <option value="YASLI-EKIP-01">🚑 YASLI-EKIP-01 (Yenişehir Mobil Evde Bakım)</option>
+                            <option value="PARK-EKIP-03">🌳 PARK-EKIP-03 (75 Parkı Peyzaj Ekibi)</option>
                           </select>
                         </div>
                       </div>

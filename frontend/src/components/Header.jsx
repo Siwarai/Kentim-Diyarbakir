@@ -25,7 +25,7 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
           <h1 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', letterSpacing: '-0.01em' }}>
             KENTİM DİYARBAKIR
             <span style={{ fontSize: '0.65rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', padding: '2px 8px', borderRadius: '20px', border: '1px solid rgba(59, 130, 246, 0.3)', fontWeight: '700', letterSpacing: '0.04em' }}>
-              {isStaff ? 'Kurumsal Portalı' : 'DBB Vatandaş Portalı'}
+              {currentUser?.role === 'manager' ? '🏛️ Birim Yöneticisi Portalı' : (currentUser?.role === 'personnel' ? '👷 Saha Personeli Portalı' : (currentUser?.role === 'admin' ? '👑 Genel Kurumsal Yönetim' : 'DBB Vatandaş Portalı'))}
             </span>
           </h1>
           <p style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Diyarbakır Büyükşehir Belediyesi Vatandaş Katılımlı Akıllı Kent Platformu</p>

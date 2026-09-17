@@ -10,6 +10,7 @@ import MunicipalPdfReport from '../components/MunicipalPdfReport';
 import SystemSettingsView from '../components/SystemSettingsView';
 import BroadcastCommunicationView from '../components/BroadcastCommunicationView';
 import SocialServicesSplitView from '../components/SocialServicesSplitView';
+import ManagerPollCreateModal from '../components/ManagerPollCreateModal';
 
 export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAssignDepartment, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, onDeleteReport, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'

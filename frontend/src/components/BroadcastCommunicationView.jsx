@@ -1,5 +1,27 @@
-import React, { useState } from 'react';
-import { Send, Vote, Sparkles, Plus, MapPin, CheckCircle, AlertTriangle, Calendar, Building2, Eye } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import { Send, Vote, Sparkles, Plus, MapPin, CheckCircle, AlertTriangle, Calendar, Building2, Eye, Camera, Image as ImageIcon, X, Navigation } from 'lucide-react';
+
+function LocationPickerMarker({ lat, lng, onSelectLocation }) {
+  useMapEvents({
+    click(e) {
+      onSelectLocation(e.latlng.lat, e.latlng.lng);
+    },
+  });
+
+  return lat && lng ? (
+    <Marker
+      position={[lat, lng]}
+      icon={L.divIcon({
+        className: 'custom-event-picker-icon',
+        html: `<div style="background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); color: white; width: 38px; height: 38px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 20px rgba(168, 85, 247, 0.9); display: flex; align-items: center; justify-content: center; font-size: 19px;">🎭</div>`,
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+      })}
+    />
+  ) : null;
+}
 
 export default function BroadcastCommunicationView({ officialNotices = [], polls = [], onAddNotice, onPublishPoll, currentUser }) {
   const [activeTab, setActiveTab] = useState('notices'); // 'notices' | 'events' | 'polls'
@@ -17,7 +39,11 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   const [eventTitle, setEventTitle] = useState('');
   const [eventContent, setEventContent] = useState('');
   const [eventDept, setEventDept] = useState('DBB Kültür ve Sosyal İşler Dairesi');
-  const [eventDistrict, setEventDistrict] = useState('Sur / Fiskaya');
+  const [eventAddressText, setEventAddressText] = useState('Sur / Fiskaya Seyir Terası');
+  const [eventLat, setEventLat] = useState(37.9190);
+  const [eventLng, setEventLng] = useState(40.2320);
+  const [eventImageUrl, setEventImageUrl] = useState('/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png');
+  const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
   const [eventSuccessMsg, setEventSuccessMsg] = useState('');
 
   // Anket Form State
@@ -27,6 +53,8 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   const [pollBudget, setPollBudget] = useState('2.500.000 TL');
   const [pollCategory, setPollCategory] = useState('PARK');
   const [pollSuccessMsg, setPollSuccessMsg] = useState('');
+
+  const eventFileInputRef = useRef(null);
 
   const districtCoords = {
     'Sur': { lat: 37.9120, lng: 40.2350 },
@@ -73,19 +101,22 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     e.preventDefault();
     if (!eventTitle || !eventContent) return;
 
-    const coords = districtCoords[eventDistrict] || { lat: 37.9190, lng: 40.2320 };
+    const finalImage = eventImageUrl || "/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png";
 
     const newEvent = {
       id: "evt-" + Date.now(),
       departmentName: eventDept,
       noticeType: "CULTURE",
-      districtName: eventDistrict,
+      districtName: eventAddressText || "Sur / Fiskaya",
+      addressText: eventAddressText || "Diyarbakır",
       title: eventTitle,
       content: eventContent,
       priority: "HIGH",
       showOnMap: true, // Zorunlu harita pini!
-      latitude: coords.lat,
-      longitude: coords.lng,
+      latitude: eventLat || 37.9190,
+      longitude: eventLng || 40.2320,
+      imageUrl: finalImage,
+      imageUrls: [finalImage],
       status: "PUBLISHED",
       createdAt: new Date().toISOString()
     };
@@ -95,7 +126,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     }
     setEventTitle('');
     setEventContent('');
-    setEventSuccessMsg('🎭 Belediye Etkinliği başarıyla yayınlandı ve ETKİNLİK HARİTASINA ZORUNLU PİN eklendi!');
+    setEventSuccessMsg('🎭 Belediye Etkinliği afişi ve harita konumuyla birlikte ETKİNLİK HARİTASINDA YAYINLANDI!');
     setTimeout(() => setEventSuccessMsg(''), 5000);
   };
 
@@ -125,6 +156,24 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     setPollSuccessMsg('🗳️ Kamuoyu Anketi başarıyla yayınlandı ve vatandaş oylamasına açıldı!');
     setTimeout(() => setPollSuccessMsg(''), 5000);
   };
+
+  const handleEventFileChange = (e) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        setEventImageUrl(evt.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const sampleEventPosters = [
+    { title: '🥩 Gastronomi Festivali', url: '/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png' },
+    { title: '🎵 Konser & Müzik', url: '/uploads/desktop_img_7_Ekran_goruntusu_2026-09-09_115620.png' },
+    { title: '🏆 Karpuz Festivali', url: '/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png' },
+    { title: '🎪 Kadın Kermesi', url: '/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png' }
+  ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -191,7 +240,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               gap: '6px'
             }}
           >
-            <Sparkles size={15} /> 🎭 Belediye Etkinliği (Zorunlu Pin)
+            <Sparkles size={15} /> 🎭 Belediye Etkinliği (Afiş & Harita Konumu)
           </button>
 
           <button
@@ -339,7 +388,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
         </div>
       )}
 
-      {/* TAB 2: BELEDİYE ETKİNLİĞİ YAYINLA (ZORUNLU HARİTA PİNİ) */}
+      {/* TAB 2: BELEDİYE ETKİNLİĞİ YAYINLA (ESNEK HARİTA SEÇİMİ & AFİŞ YÜKLEME) */}
       {activeTab === 'events' && (
         <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -348,7 +397,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
                 <Sparkles color="#c084fc" size={20} /> Belediye Etkinliği Yayınla (Kermes, Konser, Festival)
               </h3>
               <p style={{ fontSize: '0.78rem', color: '#cbd5e1', margin: '4px 0 0 0' }}>
-                📌 <strong>İş Kuralı:</strong> Yayınlanan tüm belediye etkinlikleri haritada canlı pin olarak görüntülenmek zorundadır.
+                📌 Haritadan konum seçebilir, manuel cadde/sokak adresi yazabilir ve etkinliğe özel afiş görseli yükleyebilirsiniz.
               </p>
             </div>
           </div>
@@ -360,7 +409,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
           )}
 
           <form onSubmit={handlePublishEventSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
               <div>
                 <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>Etkinlik Düzenleyen Birim:</label>
                 <select
@@ -377,32 +426,181 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               </div>
 
               <div>
-                <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>Etkinlik Alanı / Konum Seçin:</label>
-                <select
+                <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>Etkinlik Başlığı:</label>
+                <input
+                  type="text"
                   className="form-control"
-                  value={eventDistrict}
-                  onChange={(e) => setEventDistrict(e.target.value)}
+                  placeholder="Örn: Güneydoğu Anadolu Gastronomi ve Mutfak Sanatları Festivali"
+                  value={eventTitle}
+                  onChange={(e) => setEventTitle(e.target.value)}
                   style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
-                >
-                  <option value="Sur / Fiskaya">Sur / Fiskaya Seyir Terası</option>
-                  <option value="Sur / Dağkapı">Sur / Dağkapı Meydanı Sahnesi</option>
-                  <option value="Kayapınar">Kayapınar 75 Parkı Amfisi</option>
-                  <option value="Yenişehir / Ofis">Yenişehir Ofis Sanat Sokağı</option>
-                </select>
+                  required
+                />
               </div>
             </div>
 
-            <div>
-              <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>Etkinlik Başlığı:</label>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Örn: Güneydoğu Anadolu Gastronomi ve Mutfak Sanatları Festivali"
-                value={eventTitle}
-                onChange={(e) => setEventTitle(e.target.value)}
-                style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
-                required
-              />
+            {/* 🗺️ ETKİNLİK KONUM SEÇİMİ VE HARİTA PİNİ (SORUN/TALEP GİBİ ESNEK) */}
+            <div style={{ background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: '700', color: '#e9d5ff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <MapPin size={18} color="#c084fc" /> Etkinlik Adresi ve Harita Konumu
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: '#cbd5e1', marginTop: '2px' }}>
+                    Diyarbakır'daki herhangi bir caddeyi, parkı veya meydanı yazabilir ya da haritada tıklayarak seçebilirsiniz.
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsMapPickerOpen(true)}
+                  style={{
+                    background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
+                    color: 'white',
+                    padding: '8px 14px',
+                    borderRadius: '10px',
+                    fontSize: '0.78rem',
+                    fontWeight: '700',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 4px 14px rgba(168, 85, 247, 0.4)'
+                  }}
+                >
+                  <Navigation size={15} /> 🗺️ Haritadan Konum Seç (Pin Tıkla)
+                </button>
+              </div>
+
+              {/* HIZLI PRESET SEÇENEKLERİ (Tavsiye Edilen Mekanlar) */}
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'flex', alignItems: 'center' }}>Popüler Alanlar:</span>
+                {[
+                  { label: 'Sur / Fiskaya Seyir Terası', lat: 37.9190, lng: 40.2320 },
+                  { label: 'Sur / Dağkapı Meydanı Sahnesi', lat: 37.9175, lng: 40.2185 },
+                  { label: 'Kayapınar 75 Parkı Amfisi', lat: 37.9370, lng: 40.1760 },
+                  { label: 'Yenişehir Ofis Sanat Sokağı', lat: 37.9220, lng: 40.2110 },
+                  { label: 'Derik İlçe Meydanı', lat: 37.3619, lng: 40.2717 }
+                ].map((spot, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => {
+                      setEventAddressText(spot.label);
+                      setEventLat(spot.lat);
+                      setEventLng(spot.lng);
+                    }}
+                    style={{
+                      background: eventAddressText === spot.label ? 'rgba(168, 85, 247, 0.3)' : 'rgba(255,255,255,0.05)',
+                      border: eventAddressText === spot.label ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.1)',
+                      color: eventAddressText === spot.label ? '#e9d5ff' : '#cbd5e1',
+                      fontSize: '0.72rem',
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    📍 {spot.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* MANUEL METİN VE GÜNCEL KOORDİNAT GÖSTERGESİ */}
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '4px', display: 'block' }}>Manuel Adres / Cadde / Sokak / Mekan Tanımı:</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Örn: Kayapınar Medya Mah. Diclekent Bulvarı Sahne Alanı"
+                    value={eventAddressText}
+                    onChange={(e) => setEventAddressText(e.target.value)}
+                    style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white', fontSize: '0.82rem' }}
+                    required
+                  />
+                </div>
+
+                <div style={{ background: 'rgba(15, 23, 42, 0.9)', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.72rem', color: '#a7f3d0', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <div>📍 <strong>Seçili Harita Pini:</strong></div>
+                  <div>Enlem: {eventLat ? eventLat.toFixed(4) : '37.9190'} | Boylam: {eventLng ? eventLng.toFixed(4) : '40.2320'}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* 📸 ETKİNLİK AFİŞİ VE GÖRSEL YÜKLEME ALANI */}
+            <div style={{ background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(236, 72, 153, 0.3)', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: '700', color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ImageIcon size={18} color="#ec4899" /> Etkinlik Afişi & Tanıtım Görseli Yükle
+              </div>
+
+              <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  type="file"
+                  ref={eventFileInputRef}
+                  onChange={handleEventFileChange}
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => eventFileInputRef.current && eventFileInputRef.current.click()}
+                  style={{
+                    background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
+                    color: 'white',
+                    padding: '10px 16px',
+                    borderRadius: '10px',
+                    fontSize: '0.8rem',
+                    fontWeight: '700',
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 4px 14px rgba(236, 72, 153, 0.4)'
+                  }}
+                >
+                  <Camera size={16} /> 📸 Cihazdan Afiş Görseli Yükle
+                </button>
+
+                {/* ÖRNEK HAZIR ETKİNLİK AFİŞLERİ */}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>veya Hazır Afiş Seç:</span>
+                  {sampleEventPosters.map((poster, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setEventImageUrl(poster.url)}
+                      style={{
+                        background: eventImageUrl === poster.url ? 'rgba(236, 72, 153, 0.3)' : 'rgba(255,255,255,0.05)',
+                        border: eventImageUrl === poster.url ? '1px solid #ec4899' : '1px solid rgba(255,255,255,0.1)',
+                        color: eventImageUrl === poster.url ? '#f472b6' : '#cbd5e1',
+                        fontSize: '0.72rem',
+                        padding: '4px 8px',
+                        borderRadius: '6px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {poster.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* SEÇİLİ AFİŞ ÖNİZLEME KARTI */}
+              {eventImageUrl && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(15, 23, 42, 0.9)', padding: '10px', borderRadius: '10px', border: '1px solid rgba(236, 72, 153, 0.3)', width: 'fit-content' }}>
+                  <img src={eventImageUrl} alt="Etkinlik Afiş Önizleme" style={{ width: '80px', height: '60px', objectFit: 'cover', borderRadius: '6px' }} />
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#f472b6' }}>✨ Seçili Etkinlik Afişi</div>
+                    <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>Harita kartında ve etkinlik listesinde görüntülenecektir.</div>
+                  </div>
+                  <button type="button" onClick={() => setEventImageUrl('')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', marginLeft: '10px' }}>
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div>
@@ -410,7 +608,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               <textarea
                 className="form-control"
                 rows={3}
-                placeholder="Yöresel lezzet sunumları, açık hava konseri, kadın kermesi stantları vb..."
+                placeholder="Yöresel lezzet sunumları, açık hava konseri, kadın kermesi stantları ve saat bilgisi..."
                 value={eventContent}
                 onChange={(e) => setEventContent(e.target.value)}
                 style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
@@ -419,7 +617,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
             </div>
 
             <button className="btn-primary" type="submit" style={{ padding: '12px', justifyContent: 'center', fontSize: '0.88rem', background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)' }}>
-              <Sparkles size={18} /> Etkinliği Etkinlik Haritasında Yayınla
+              <Sparkles size={18} /> Etkinliği Afişi ve Konum Pini ile Haritada Yayınla
             </button>
           </form>
         </div>
@@ -509,6 +707,17 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
           {officialNotices.map((n) => (
             <div key={n.id} className="glass-card" style={{ padding: '14px', borderLeft: n.noticeType === 'CULTURE' ? '4px solid #a855f7' : '4px solid #3b82f6', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              
+              {/* AFİŞ FOTOĞRAFI VARSA GÖSTER */}
+              {n.imageUrl && (
+                <div style={{ position: 'relative', width: '100%', height: '140px', borderRadius: '8px', overflow: 'hidden', marginBottom: '4px' }}>
+                  <img src={n.imageUrl} alt={n.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <span style={{ position: 'absolute', top: '6px', right: '6px', background: 'rgba(168, 85, 247, 0.85)', color: 'white', padding: '2px 8px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: '800' }}>
+                    🎭 BELEDİYE ETKİNLİK AFİŞİ
+                  </span>
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.7rem', background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', padding: '2px 8px', borderRadius: '6px', fontWeight: '800' }}>
                   🏛️ {n.departmentName || 'Belediye Birimi'}
@@ -527,12 +736,60 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               </p>
 
               <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 'auto' }}>
-                📍 Bölge: {n.districtName || 'Diyarbakır'}
+                📍 Bölge / Konum: {n.districtName || n.addressText || 'Diyarbakır'}
               </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* 🗺️ HARİTADAN ETKİNLİK KONUMU SEÇME MODAL'I */}
+      {isMapPickerOpen && (
+        <div className="modal-overlay" style={{ zIndex: 9999 }}>
+          <div className="modal-content" style={{ maxWidth: '750px', width: '90%', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Navigation size={20} color="#c084fc" /> Haritada Tıklayarak Etkinlik Konumu Seç
+                </h3>
+                <p style={{ fontSize: '0.76rem', color: '#cbd5e1', margin: '2px 0 0 0' }}>
+                  Harita üzerinde etkinliğin yapılacağı cadde, sokak veya alana tıklayarak pini yerleştirin.
+                </p>
+              </div>
+              <button onClick={() => setIsMapPickerOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ width: '100%', height: '380px', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(168, 85, 247, 0.4)' }}>
+              <MapContainer center={[eventLat || 37.9150, eventLng || 40.2100]} zoom={13} style={{ width: '100%', height: '100%' }}>
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <LocationPickerMarker
+                  lat={eventLat}
+                  lng={eventLng}
+                  onSelectLocation={(newLat, newLng) => {
+                    setEventLat(newLat);
+                    setEventLng(newLng);
+                  }}
+                />
+              </MapContainer>
+            </div>
+
+            <div style={{ background: 'rgba(15, 23, 42, 0.8)', padding: '10px 14px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.78rem', color: '#e9d5ff', fontWeight: '600' }}>
+                📍 Seçili Koordinat: Enlem {eventLat ? eventLat.toFixed(4) : '37.9150'}, Boylam {eventLng ? eventLng.toFixed(4) : '40.2100'}
+              </span>
+              <button
+                className="btn-primary"
+                onClick={() => setIsMapPickerOpen(false)}
+                style={{ padding: '8px 16px', fontSize: '0.8rem', background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)' }}
+              >
+                <CheckCircle size={16} /> Konumu Onayla & Kapat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

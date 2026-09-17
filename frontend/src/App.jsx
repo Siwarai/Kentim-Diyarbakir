@@ -566,6 +566,16 @@ export default function App() {
     fetch('/api/notifications/send-test', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ title: testNotif.title, message: testNotif.message, channel: "SMS", type: "OFFICIAL_NOTICE" }) }).catch(() => {});
   };
 
+  const handleAddPoll = (newPoll) => {
+    setPolls(prev => [newPoll, ...prev]);
+    fetch('/api/polls', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(newPoll) }).catch(() => {});
+  };
+
+  const handleDeletePoll = (pollId) => {
+    setPolls(prev => prev.filter(p => p.id !== pollId));
+    fetch(`/api/polls/${pollId}`, { method: 'DELETE', headers: getAuthHeaders() }).catch(() => {});
+  };
+
   const handleVotePoll = (pollId, choice) => {
     setPolls(prev => prev.map(p => {
       if (p.id === pollId) {
@@ -634,6 +644,7 @@ export default function App() {
           <AdminDashboardView
             reports={reports}
             officialNotices={officialNotices}
+            polls={polls}
             serviceRequests={serviceRequests}
             archivedReports={archivedReports}
             onUpdateStatus={handleUpdateStatus}
@@ -641,6 +652,8 @@ export default function App() {
             onAddNotice={handleAddNotice}
             onDeleteNotice={handleDeleteNotice}
             onEditNotice={handleEditNotice}
+            onPublishPoll={handleAddPoll}
+            onDeletePoll={handleDeletePoll}
             onUpdateServiceRequestStatus={handleUpdateServiceRequestStatus}
             onRestoreReport={handleRestoreReport}
             onTriggerAutoArchive={handleTriggerAutoArchive}

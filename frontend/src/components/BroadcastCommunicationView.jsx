@@ -23,7 +23,7 @@ function LocationPickerMarker({ lat, lng, onSelectLocation }) {
   ) : null;
 }
 
-export default function BroadcastCommunicationView({ officialNotices = [], polls = [], onAddNotice, onDeleteNotice, onEditNotice, onPublishPoll, currentUser }) {
+export default function BroadcastCommunicationView({ officialNotices = [], polls = [], onAddNotice, onDeleteNotice, onEditNotice, onPublishPoll, onDeletePoll, currentUser }) {
   const [activeTab, setActiveTab] = useState('notices'); // 'notices' | 'events' | 'polls'
   
   // Resmî Duyuru / Kesinti Form State
@@ -65,9 +65,11 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   const [pollDistrict, setPollDistrict] = useState('Kayapınar');
   const [pollBudget, setPollBudget] = useState('2.500.000 TL');
   const [pollCategory, setPollCategory] = useState('PARK');
+  const [pollImageUrl, setPollImageUrl] = useState('');
   const [pollSuccessMsg, setPollSuccessMsg] = useState('');
 
   const eventFileInputRef = useRef(null);
+  const pollFileInputRef = useRef(null);
 
   const districtCoords = {
     'Sur': { lat: 37.9120, lng: 40.2350 },
@@ -187,6 +189,8 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     e.preventDefault();
     if (!pollTitle || !pollDescription) return;
 
+    const finalImage = pollImageUrl || "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=600";
+
     const newPoll = {
       id: "poll-" + Date.now(),
       title: pollTitle,
@@ -194,7 +198,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
       districtName: pollDistrict,
       categoryCode: pollCategory,
       allocatedBudget: pollBudget,
-      imageUrl: "https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=600",
+      imageUrl: finalImage,
       createdByRole: "MANAGER",
       yesCount: 0,
       noCount: 0,
@@ -206,9 +210,28 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     }
     setPollTitle('');
     setPollDescription('');
-    setPollSuccessMsg('🗳️ Kamuoyu Anketi başarıyla yayınlandı ve vatandaş oylamasına açıldı!');
+    setPollImageUrl('');
+    setPollSuccessMsg('🗳️ Kamuoyu Anketi başarıyla görseli ve seçilen ilçe kapsama alanıyla yayınlandı!');
     setTimeout(() => setPollSuccessMsg(''), 5000);
   };
+
+  const handlePollFileChange = (e) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        setPollImageUrl(evt.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const samplePollPosters = [
+    { title: '🌳 Park & Peyzaj', url: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?w=800' },
+    { title: '🛣️ Yol & Yürüyüş Yolu', url: 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=800' },
+    { title: '🏛️ Meydan & Kültür', url: 'https://images.unsplash.com/photo-1477959858617-67f30ac4ce78?w=800' },
+    { title: '🚌 Ulaşım & Durak', url: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800' }
+  ];
 
   const handleEventFileChange = (e) => {
     const file = e.target.files ? e.target.files[0] : null;
@@ -669,9 +692,23 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
                   onChange={(e) => setPollDistrict(e.target.value)}
                   style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
                 >
-                  <option value="Sur">Sur</option>
-                  <option value="Kayapınar">Kayapınar</option>
+                  <option value="Diyarbakır Genel (Tüm Kent)">Diyarbakır Genel (Tüm Kent)</option>
                   <option value="Bağlar">Bağlar</option>
+                  <option value="Bismil">Bismil</option>
+                  <option value="Çermik">Çermik</option>
+                  <option value="Çınar">Çınar</option>
+                  <option value="Çüngüş">Çüngüş</option>
+                  <option value="Dicle">Dicle</option>
+                  <option value="Eğil">Eğil</option>
+                  <option value="Ergani">Ergani</option>
+                  <option value="Hani">Hani</option>
+                  <option value="Hazro">Hazro</option>
+                  <option value="Kayapınar">Kayapınar</option>
+                  <option value="Kocaköy">Kocaköy</option>
+                  <option value="Kulp">Kulp</option>
+                  <option value="Lice">Lice</option>
+                  <option value="Silvan">Silvan</option>
+                  <option value="Sur">Sur</option>
                   <option value="Yenişehir">Yenişehir</option>
                 </select>
               </div>
@@ -714,10 +751,191 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               />
             </div>
 
+            {/* FOTOĞRAF EKLEME SEÇENEĞİ */}
+            <div>
+              <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
+                📷 Anket Görseli / Proje Fotoğrafı (Opsiyonel):
+              </label>
+              <input
+                type="file"
+                ref={pollFileInputRef}
+                onChange={handlePollFileChange}
+                accept="image/*"
+                style={{ display: 'none' }}
+              />
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => pollFileInputRef.current?.click()}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      background: 'rgba(59, 130, 246, 0.2)',
+                      color: '#60a5fa',
+                      border: '1px solid rgba(59, 130, 246, 0.4)',
+                      fontSize: '0.8rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <Camera size={16} /> Cihazdan Fotoğraf Yükle
+                  </button>
+
+                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>veya Örnek Proje Şablonu Seçin:</span>
+                </div>
+
+                {/* Örnek Şablonlar */}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {samplePollPosters.map((p, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setPollImageUrl(p.url)}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '8px',
+                        background: pollImageUrl === p.url ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 255, 255, 0.05)',
+                        color: pollImageUrl === p.url ? '#34d399' : '#cbd5e1',
+                        border: pollImageUrl === p.url ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.1)',
+                        fontSize: '0.72rem',
+                        fontWeight: '600',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {p.title}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Foto Önizlemesi */}
+                {pollImageUrl && (
+                  <div style={{ position: 'relative', width: '220px', height: '120px', borderRadius: '10px', overflow: 'hidden', border: '2px solid #10b981', marginTop: '6px' }}>
+                    <img src={pollImageUrl} alt="Anket Görsel Önizleme" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <button
+                      type="button"
+                      onClick={() => setPollImageUrl('')}
+                      style={{
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        background: 'rgba(239, 68, 68, 0.9)',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '50%',
+                        width: '24px',
+                        height: '24px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <button className="btn-primary" type="submit" style={{ padding: '12px', justifyContent: 'center', fontSize: '0.88rem', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
               <Vote size={18} /> Kamuoyu Anketini Başlat
             </button>
           </form>
+
+          {/* YAYINDAKİ KAMUOYU ANKETLERİ LİSTESİ */}
+          <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h4 style={{ fontSize: '1rem', fontWeight: '700', color: '#f8fafc', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Vote size={18} color="#10b981" /> Yayındaki Kamuoyu Anketleri ({polls.length})
+            </h4>
+
+            {polls.length === 0 ? (
+              <div style={{ padding: '16px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '12px', color: '#94a3b8', fontSize: '0.82rem', textAlign: 'center' }}>
+                Henüz yayınlanmış kamuoyu anketi bulunmuyor.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+                {polls.map((p) => {
+                  const totalVotes = (p.yesCount || 0) + (p.noCount || 0);
+                  const yesPercent = totalVotes > 0 ? Math.round(((p.yesCount || 0) / totalVotes) * 100) : 0;
+                  const noPercent = totalVotes > 0 ? Math.round(((p.noCount || 0) / totalVotes) * 100) : 0;
+
+                  return (
+                    <div key={p.id} className="glass-card" style={{ padding: '14px', borderLeft: '4px solid #10b981', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {p.imageUrl && (
+                        <div style={{ position: 'relative', width: '100%', height: '130px', borderRadius: '8px', overflow: 'hidden' }}>
+                          <img src={p.imageUrl} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <span style={{ position: 'absolute', top: '6px', right: '6px', background: 'rgba(16, 185, 129, 0.9)', color: 'white', padding: '2px 8px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: '800' }}>
+                            🗳️ KAMUOYU ANKETİ
+                          </span>
+                        </div>
+                      )}
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '0.72rem', background: 'rgba(16, 185, 129, 0.2)', color: '#34d399', padding: '2px 8px', borderRadius: '6px', fontWeight: '800' }}>
+                          📍 Bölge: {p.districtName || 'Diyarbakır Genel'}
+                        </span>
+                        {p.allocatedBudget && (
+                          <span style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: '700' }}>
+                            💰 Bütçe: {p.allocatedBudget}
+                          </span>
+                        )}
+                      </div>
+
+                      <h4 style={{ fontSize: '0.92rem', fontWeight: '700', color: 'white', margin: 0 }}>
+                        {p.title}
+                      </h4>
+
+                      <p style={{ fontSize: '0.78rem', color: '#cbd5e1', margin: 0, lineHeight: '1.3' }}>
+                        {p.description}
+                      </p>
+
+                      <div style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '10px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: '#cbd5e1', fontWeight: '700' }}>
+                          <span>Katılım: {totalVotes} Oy</span>
+                          <span style={{ color: '#34d399' }}>👍 Evet %{yesPercent} ({p.yesCount || 0})</span>
+                          <span style={{ color: '#f87171' }}>👎 Hayır %{noPercent} ({p.noCount || 0})</span>
+                        </div>
+                        <div style={{ width: '100%', height: '6px', background: 'rgba(239, 68, 68, 0.4)', borderRadius: '3px', overflow: 'hidden', display: 'flex' }}>
+                          <div style={{ width: `${yesPercent}%`, height: '100%', background: '#10b981' }} />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`"${p.title}" anketi silinsin ve yayından kaldırılsın mı?`)) {
+                            if (onDeletePoll) onDeletePoll(p.id);
+                          }
+                        }}
+                        style={{
+                          marginTop: 'auto',
+                          padding: '6px 10px',
+                          borderRadius: '8px',
+                          background: 'rgba(239, 68, 68, 0.18)',
+                          color: '#f87171',
+                          border: '1px solid rgba(239, 68, 68, 0.4)',
+                          fontSize: '0.74rem',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        🗑️ Anketi Sil / Yayından Kaldır
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

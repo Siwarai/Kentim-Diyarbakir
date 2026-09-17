@@ -3,9 +3,9 @@ import { Printer, Download, Building2, CheckCircle2, ShieldCheck, Calendar, File
 
 export default function MunicipalPdfReport({ reports = [], archivedReports = [] }) {
   const total = reports.length + archivedReports.length;
-  const resolved = reports.filter(r => 'RESOLVED'.equalsIgnoreCase(r.status)).length;
-  const inProgress = reports.filter(r => 'IN_PROGRESS'.equalsIgnoreCase(r.status) || 'PUBLIC'.equalsIgnoreCase(r.visibility)).length;
-  const pending = reports.filter(r => 'RECEIVED'.equalsIgnoreCase(r.status) || 'PENDING'.equalsIgnoreCase(r.status)).length;
+  const resolved = reports.filter(r => (r.status || '').toUpperCase() === 'RESOLVED').length;
+  const inProgress = reports.filter(r => (r.status || '').toUpperCase() === 'IN_PROGRESS' || (r.visibility || '').toUpperCase() === 'PUBLIC').length;
+  const pending = reports.filter(r => (r.status || '').toUpperCase() === 'RECEIVED' || (r.status || '').toUpperCase() === 'PENDING').length;
 
   const resolvedRate = total > 0 ? Math.round((resolved / total) * 100) : 84;
 

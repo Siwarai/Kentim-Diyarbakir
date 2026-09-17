@@ -177,7 +177,6 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
     { id: 'super_admin_approval', label: '👑 Süper Yönetici Onay Paneli', icon: ShieldCheck },
     { id: 'approval_queue', label: '🛡️ Moderasyon Onay Kuyruğu', icon: ShieldCheck },
     { id: 'heatmap', label: '🔥 Şehir Isı Haritası (Heatmap)', icon: Flame },
-    { id: 'pdf_report', label: '📄 Belediye Meclis PDF Raporu', icon: FileText },
     { id: 'manager_polls', label: '🗳️ Anket Yönetimi (Yönetici)', icon: Vote },
     { id: 'departments', label: '🏛️ Belediye Birimleri (15 Daire)', icon: Building2 },
     { id: 'map', label: 'GIS Kent Haritası', icon: Layers },

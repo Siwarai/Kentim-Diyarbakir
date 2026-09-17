@@ -18,7 +18,8 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
   const getRoleBadgeTitle = () => {
     if (!currentUser) return 'DBB Vatandaş Portalı';
     const role = (currentUser.role || '').toLowerCase();
-    if (role === 'super_admin' || role === 'admin' || role === 'manager') return '👑 Süper Yönetici Portalı (Tek Yetkili)';
+    if (role === 'admin') return '🛡️ Genel Sistem Yöneticisi (Admin)';
+    if (role === 'super_admin' || role === 'manager') return '👑 Süper Yönetici Portalı (Tek Yetkili)';
     if (role === 'area_manager' || role === 'personnel') return '👷 Alan Yöneticisi Portalı (Saha Amiri)';
     return 'DBB Vatandaş Portalı';
   };

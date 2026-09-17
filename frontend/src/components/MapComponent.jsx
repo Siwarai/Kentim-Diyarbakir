@@ -18,13 +18,77 @@ const createCustomIcon = (color) => {
   });
 };
 
-const createEventIcon = (symbol, color) => {
+const createEventIcon = (symbol, bgGradient = 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)', shadowColor = 'rgba(168, 85, 247, 0.8)') => {
   return L.divIcon({
     className: 'custom-event-icon',
-    html: `<div style="background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); color: white; width: 34px; height: 34px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 18px rgba(168, 85, 247, 0.7); display: flex; align-items: center; justify-content: center; font-size: 17px;">${symbol}</div>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18]
+    html: `<div style="
+      background: ${bgGradient};
+      color: white;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 20px ${shadowColor}, 0 4px 14px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      transition: transform 0.2s ease;
+    ">${symbol}</div>`,
+    iconSize: [40, 40],
+    iconAnchor: [20, 20]
   });
+};
+
+const getEventCategoryDetails = (evt) => {
+  const typeUpper = (evt.eventType || evt.eventCategoryCode || '').toUpperCase();
+  const textUpper = ((evt.title || '') + ' ' + (evt.content || '')).toUpperCase();
+
+  if (typeUpper === 'KONSER' || textUpper.includes('KONSER') || textUpper.includes('MÜZİK') || textUpper.includes('DENGBÊJ')) {
+    return { symbol: '🎵', categoryName: 'Konser & Canlı Müzik', bg: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)', shadow: 'rgba(168, 85, 247, 0.8)' };
+  }
+  if (typeUpper === 'FESTIVAL' || textUpper.includes('FESTİVAL') || textUpper.includes('ŞENLİK')) {
+    return { symbol: '🎪', categoryName: 'Festival & Kent Şenliği', bg: 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)', shadow: 'rgba(236, 72, 153, 0.8)' };
+  }
+  if (typeUpper === 'TIYATRO' || textUpper.includes('TİYATRO') || textUpper.includes('SAHNE') || textUpper.includes('GOSTERI')) {
+    return { symbol: '🎭', categoryName: 'Tiyatro & Sahne Sanatları', bg: 'linear-gradient(135deg, #f43f5e 0%, #e11d48 100%)', shadow: 'rgba(244, 63, 94, 0.8)' };
+  }
+  if (typeUpper === 'GASTRONOMI' || textUpper.includes('GASTRONOMİ') || textUpper.includes('MUTFAK') || textUpper.includes('LEZZET') || textUpper.includes('YEMEK') || textUpper.includes('MEFTUNE')) {
+    return { symbol: '🍖', categoryName: 'Gastronomi & Yemek Şenliği', bg: 'linear-gradient(135deg, #f97316 0%, #c2410c 100%)', shadow: 'rgba(249, 115, 22, 0.8)' };
+  }
+  if (typeUpper === 'KERMES' || textUpper.includes('KERMES') || textUpper.includes('EL EMEĞİ') || textUpper.includes('PAZAR')) {
+    return { symbol: '🛍️', categoryName: 'Kermes & El Emeği Pazarı', bg: 'linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)', shadow: 'rgba(20, 184, 166, 0.8)' };
+  }
+  if (typeUpper === 'KITAP' || textUpper.includes('KİTAP') || textUpper.includes('İMZA') || textUpper.includes('YAZAR')) {
+    return { symbol: '📚', categoryName: 'Kitap Fuarı & İmza Günleri', bg: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', shadow: 'rgba(59, 130, 246, 0.8)' };
+  }
+  if (typeUpper === 'SPOR' || textUpper.includes('SPOR') || textUpper.includes('TURNUVA') || textUpper.includes('MARATON') || textUpper.includes('KARPUZ')) {
+    return { symbol: '🏆', categoryName: 'Spor Turnuvası & Yarışma', bg: 'linear-gradient(135deg, #eab308 0%, #ca8a04 100%)', shadow: 'rgba(234, 179, 8, 0.8)' };
+  }
+  if (typeUpper === 'SINEMA' || textUpper.includes('SİNEMA') || textUpper.includes('FİLM') || textUpper.includes('AÇIK HAVA SİNEMA')) {
+    return { symbol: '🎬', categoryName: 'Sinema & Film Gösterimi', bg: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', shadow: 'rgba(139, 92, 246, 0.8)' };
+  }
+  if (typeUpper === 'COCUK' || textUpper.includes('ÇOCUK') || textUpper.includes('GENÇLİK') || textUpper.includes('PARKURU')) {
+    return { symbol: '🎈', categoryName: 'Çocuk & Gençlik Şenliği', bg: 'linear-gradient(135deg, #d946ef 0%, #a21caf 100%)', shadow: 'rgba(217, 70, 239, 0.8)' };
+  }
+  if (typeUpper === 'SERGI' || textUpper.includes('SERGİ') || textUpper.includes('RESİM') || textUpper.includes('GALERİ')) {
+    return { symbol: '🎨', categoryName: 'Sergi & Sanat Galerisi', bg: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', shadow: 'rgba(99, 102, 241, 0.8)' };
+  }
+  if (typeUpper === 'SOYLESI' || textUpper.includes('SÖYLEŞİ') || textUpper.includes('PANEL') || textUpper.includes('KONFERANS')) {
+    return { symbol: '🎤', categoryName: 'Konferans, Panel & Söyleşi', bg: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', shadow: 'rgba(2, 132, 199, 0.8)' };
+  }
+  if (typeUpper === 'DOGA' || textUpper.includes('DOĞA') || textUpper.includes('YÜRÜYÜŞ') || textUpper.includes('KAMP') || textUpper.includes('BİSİKLET')) {
+    return { symbol: '🥾', categoryName: 'Doğa Yürüyüşü & Kamp', bg: 'linear-gradient(135deg, #10b981 0%, #047857 100%)', shadow: 'rgba(16, 185, 129, 0.8)' };
+  }
+  if (typeUpper === 'BAYRAM' || textUpper.includes('BAYRAM') || textUpper.includes('RESMİ TÖREN') || textUpper.includes('KUTLAMA')) {
+    return { symbol: '🎆', categoryName: 'Milli Bayram & Resmi Kutlama', bg: 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)', shadow: 'rgba(239, 68, 68, 0.8)' };
+  }
+  if (typeUpper === 'CEVRE' || textUpper.includes('FİDAN') || textUpper.includes('AĞAÇ') || textUpper.includes('ÇEVRE')) {
+    return { symbol: '🌱', categoryName: 'Fidan Dikişi & Çevre Etkinliği', bg: 'linear-gradient(135deg, #22c55e 0%, #15803d 100%)', shadow: 'rgba(34, 197, 94, 0.8)' };
+  }
+
+  // Fallback for "Diğer" (Unspecified): Exploding Cocktail & Celebration Icon 🍹 / 🎉
+  return { symbol: '🍹', categoryName: 'Diğer Etkinlikler', bg: 'linear-gradient(135deg, #f43f5e 0%, #d946ef 100%)', shadow: 'rgba(244, 63, 94, 0.8)' };
 };
 
 const createTeamIcon = (emoji, color) => {
@@ -327,43 +391,43 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
         {isEventsMode && municipalEvents.map((evt) => {
           if (!evt.latitude || !evt.longitude) return null;
 
-          let symbol = '🎭';
-          const titleUpper = (evt.title || '').toUpperCase();
-          if (titleUpper.includes('GASTRONOMİ') || titleUpper.includes('MUTFAK') || titleUpper.includes('LEZZET')) {
-            symbol = '🥩';
-          } else if (titleUpper.includes('KERMES') || titleUpper.includes('EL EMEĞİ') || titleUpper.includes('PAZAR')) {
-            symbol = '🎪';
-          } else if (titleUpper.includes('KONSER') || titleUpper.includes('MÜZİK') || titleUpper.includes('DENGBÊJ')) {
-            symbol = '🎵';
-          } else if (titleUpper.includes('KARPUZ') || titleUpper.includes('YARIŞMA') || titleUpper.includes('FESTİVAL')) {
-            symbol = '🏆';
-          }
-
-          const icon = createEventIcon(symbol, '#a855f7');
+          const evtDetails = getEventCategoryDetails(evt);
+          const icon = createEventIcon(evtDetails.symbol, evtDetails.bg, evtDetails.shadow);
 
           return (
             <React.Fragment key={`evt-${evt.id}`}>
-              {/* Etkinlik Çevresi Halka Vurgusu */}
+              {/* Etkinlik Çevresi Halka Vurgusu (Mor/Pembe Işıltılı Daire) */}
               <Circle
                 center={[evt.latitude, evt.longitude]}
                 pathOptions={{
-                  color: '#a855f7',
-                  fillColor: '#ec4899',
-                  fillOpacity: 0.2,
+                  color: '#c084fc',
+                  fillColor: '#a855f7',
+                  fillOpacity: 0.22,
                   weight: 2
                 }}
-                radius={400}
+                radius={380}
               />
               <Marker
                 position={[evt.latitude, evt.longitude]}
                 icon={icon}
               >
                 <Popup>
-                  <div style={{ padding: '8px', maxWidth: '270px' }}>
+                  <div style={{ padding: '8px', maxWidth: '280px' }}>
+                    
+                    {/* AFİŞ FOTOĞRAFI VARSA POPUP İÇİNDE ŞIK GÖSTER */}
+                    {evt.imageUrl && (
+                      <div style={{ position: 'relative', width: '100%', height: '130px', borderRadius: '8px', overflow: 'hidden', marginBottom: '8px', border: '1px solid rgba(255,255,255,0.15)' }}>
+                        <img src={evt.imageUrl} alt={evt.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <span style={{ position: 'absolute', bottom: '4px', right: '4px', background: 'rgba(15, 23, 42, 0.85)', color: '#f472b6', padding: '2px 6px', borderRadius: '4px', fontSize: '0.62rem', fontWeight: '800' }}>
+                          📸 AFİŞ
+                        </span>
+                      </div>
+                    )}
+
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '1rem' }}>{symbol}</span>
+                      <span style={{ fontSize: '1.1rem' }}>{evtDetails.symbol}</span>
                       <span style={{ fontSize: '0.72rem', fontWeight: '800', color: '#c084fc', textTransform: 'uppercase' }}>
-                        BELEDİYE ETKİNLİĞİ & İLAN
+                        {evtDetails.categoryName}
                       </span>
                     </div>
                     <h4 style={{ fontSize: '0.92rem', fontWeight: '700', margin: '0 0 6px 0', color: '#f8fafc', lineHeight: '1.3' }}>
@@ -373,7 +437,7 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
                       {evt.content}
                     </p>
                     <div style={{ background: 'rgba(168, 85, 247, 0.12)', padding: '6px 8px', borderRadius: '6px', fontSize: '0.72rem', color: '#e9d5ff', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                      <div>📍 <strong>Konum:</strong> {evt.districtName || 'Sur / Fiskaya'}</div>
+                      <div>📍 <strong>Konum:</strong> {evt.districtName || evt.addressText || 'Diyarbakır'}</div>
                       <div>🏛️ <strong>Birim:</strong> {evt.departmentName || 'DBB Kültür Dairesi'}</div>
                       <div>🎟️ <strong>Katılım:</strong> <span style={{ color: '#34d399', fontWeight: '700' }}>Ücretsiz (Tüm Halkımız Davetlidir)</span></div>
                     </div>
@@ -629,16 +693,28 @@ export default function MapComponent({ reports = [], officialNotices = [], onSel
           {isEventsMode ? (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>🥩</span> Gastronomi & Mutfak
+                <span>🍖</span> Gastronomi & Mutfak
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>🎪</span> Kermes & El Emeği
+                <span>🛍️</span> Kermes & El Emeği
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>🎵</span> Açık Hava Konseri
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>🏆</span> Yarışma & Festival
+                <span>🎪</span> Kent Festivali
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>📚</span> Kitap Fuarı & İmza
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🎭</span> Tiyatro & Gösteri
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🏆</span> Spor & Yarışma
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>🍹</span> Diğer (Kokteyl/Kutlama)
               </div>
             </div>
           ) : (

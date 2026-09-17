@@ -39,6 +39,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   const [eventTitle, setEventTitle] = useState('');
   const [eventContent, setEventContent] = useState('');
   const [eventDept, setEventDept] = useState('DBB Kültür ve Sosyal İşler Dairesi');
+  const [eventType, setEventType] = useState('GASTRONOMI');
   const [eventAddressText, setEventAddressText] = useState('Sur / Fiskaya Seyir Terası');
   const [eventLat, setEventLat] = useState(37.9190);
   const [eventLng, setEventLng] = useState(40.2320);
@@ -107,6 +108,8 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
       id: "evt-" + Date.now(),
       departmentName: eventDept,
       noticeType: "CULTURE",
+      eventType: eventType,
+      eventCategoryCode: eventType,
       districtName: eventAddressText || "Sur / Fiskaya",
       addressText: eventAddressText || "Diyarbakır",
       title: eventTitle,
@@ -409,7 +412,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
           )}
 
           <form onSubmit={handlePublishEventSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
               <div>
                 <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>Etkinlik Düzenleyen Birim:</label>
                 <select
@@ -422,6 +425,32 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
                   <option value="DBB Gençlik ve Spor Hizmetleri Dairesi">DBB Gençlik ve Spor Hizmetleri Dairesi</option>
                   <option value="DBB Tarımsal Hizmetler Dairesi">DBB Tarımsal Hizmetler Dairesi</option>
                   <option value="DBB Kadın ve Aile Hizmetleri Dairesi">DBB Kadın ve Aile Hizmetleri Dairesi</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '6px', display: 'block' }}>Etkinlik Türü / Harita Simgesi:</label>
+                <select
+                  className="form-control"
+                  value={eventType}
+                  onChange={(e) => setEventType(e.target.value)}
+                  style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: '#f0abfc', fontWeight: '700', borderColor: 'rgba(168, 85, 247, 0.4)' }}
+                >
+                  <option value="GASTRONOMI">🍖 Gastronomi & Yemek Şenliği</option>
+                  <option value="KONSER">🎵 Konser & Canlı Müzik Programı</option>
+                  <option value="FESTIVAL">🎪 Festival & Kent Şenliği</option>
+                  <option value="KERMES">🛍️ Kermes & El Emeği Pazarı</option>
+                  <option value="TIYATRO">🎭 Tiyatro & Sahne Sanatları</option>
+                  <option value="KITAP">📚 Kitap Fuarı & İmza Günleri</option>
+                  <option value="SPOR">🏆 Spor Turnuvası & Şenliği</option>
+                  <option value="SINEMA">🎬 Sinema & Açık Hava Gösterimi</option>
+                  <option value="COCUK">🎈 Çocuk & Gençlik Şenliği</option>
+                  <option value="SERGI">🎨 Sergi & Sanat Galerisi</option>
+                  <option value="SOYLESI">🎤 Konferans, Panel & Söyleşi</option>
+                  <option value="DOGA">🥾 Doğa Yürüyüşü & Kamp</option>
+                  <option value="BAYRAM">🎆 Milli Bayram & Resmi Kutlama</option>
+                  <option value="CEVRE">🌱 Fidan Dikişi & Çevre Etkinliği</option>
+                  <option value="DIGER">🍹 Diğer (Patlayan Kokteyl & Kutlama)</option>
                 </select>
               </div>
 

@@ -246,6 +246,94 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
       {/* SAĞ İÇERİK ALANI (Main Workspace) */}
       <main style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto' }}>
         
+        {/* 👑 SÜPER YÖNETİCİ ANA HAVUZ & VERİ MADENCİLİĞİ SINIFLANDIRMA BANNER'I */}
+        {(!currentUser?.role || currentUser?.role === 'super_admin' || currentUser?.role === 'admin' || currentUser?.role === 'manager') && (
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%)',
+            border: '1px solid rgba(59, 130, 246, 0.35)',
+            borderRadius: '18px',
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.4)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span>👑</span> SÜPER YÖNETİCİ KONTROL MERKEZİ (TEK VE EN ÜST YETKİLİ)
+                </div>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: 'white', margin: '4px 0 2px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  📥 Ana Havuz & Veri Madenciliği Sınıflandırma Ekranı
+                  <span style={{ fontSize: '0.75rem', background: 'rgba(59, 130, 246, 0.25)', color: '#38bdf8', padding: '3px 10px', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.4)' }}>
+                    {reports.length} Karşılanan Talep
+                  </span>
+                </h2>
+                <p style={{ fontSize: '0.8rem', color: '#cbd5e1', margin: 0 }}>
+                  Vatandaşlardan gelen tüm sorun ve talepler ilk olarak Süper Yöneticinin bu ana havuzuna düşer. Veri madenciliği ve AI ile sınıflandırıldıktan sonra Alan Yöneticilerine sevk edilir.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  className="btn-primary"
+                  onClick={() => onAssignDepartment && reports.forEach(r => onAssignDepartment(r.id, r.departmentName || getAiClassification(r).departmentName, 'IN_PROGRESS'))}
+                  style={{
+                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                    padding: '12px 20px',
+                    fontSize: '0.85rem',
+                    fontWeight: '800',
+                    boxShadow: '0 4px 16px rgba(16, 185, 129, 0.4)'
+                  }}
+                >
+                  ⚡ Tüm Sorunları Sınıflandır ve Alan Yöneticilerine Sevk Et (Gönder)
+                </button>
+              </div>
+            </div>
+
+            {/* VERİ MADENCİLİĞİ İLE OPERASYONAL ALAN KUTUCUKLARI (Data Mining Category Boxes) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginTop: '4px' }}>
+              {[
+                { name: 'DİSKİ Kutusu', icon: '💧', dept: 'DİSKİ Genel Müdürlüğü', color: '#0284c7', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('DİSKİ')).length },
+                { name: 'Fen İşleri Kutusu', icon: '🛣️', dept: 'Fen İşleri Dairesi', color: '#ef4444', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Fen')).length },
+                { name: 'Elektrik / Aydınlatma', icon: '⚡', dept: 'Elektrik & Aydınlatma', color: '#f59e0b', count: reports.filter(r => (r.categoryCode === 'ELECTRICITY' || r.categoryCode === 'LIGHTING' || (r.title || '').toLowerCase().includes('elektrik'))).length },
+                { name: 'Zabıta & Denetim', icon: '👮', dept: 'Zabıta Dairesi Başkanlığı', color: '#f97316', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Zabıta')).length },
+                { name: 'Çevre & Temizlik', icon: '🗑️', dept: 'Çevre Koruma Dairesi', color: '#10b981', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Çevre')).length },
+                { name: 'Sosyal Destek', icon: '🤝', dept: 'Sosyal Hizmetler Dairesi', color: '#a855f7', count: reports.filter(r => (r.departmentName || getAiClassification(r).departmentName).includes('Sosyal')).length }
+              ].map((box, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setSelectedDept(box.dept.includes('Fen') ? 'Fen İşleri' : (box.dept.includes('DİSKİ') ? 'DİSKİ' : (box.dept.includes('Zabıta') ? 'Zabıta' : (box.dept.includes('Çevre') ? 'Çevre Koruma' : 'ALL'))))}
+                  style={{
+                    background: 'rgba(15, 23, 42, 0.7)',
+                    border: `1px solid ${box.color}40`,
+                    borderRadius: '12px',
+                    padding: '12px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '1.2rem' }}>{box.icon}</span>
+                    <span style={{ fontSize: '0.72rem', background: `${box.color}25`, color: box.color, padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
+                      {box.count} Talep
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.84rem', fontWeight: '700', color: 'white', marginTop: '4px' }}>
+                    {box.name}
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
+                    🤖 AI Veri Madenciliği Maden Kutusu
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* BIRIM YÖNETİCİSİ UZMAN YÖNETİM BANNER'I */}
         {currentUser?.role === 'manager' && (
           <div style={{

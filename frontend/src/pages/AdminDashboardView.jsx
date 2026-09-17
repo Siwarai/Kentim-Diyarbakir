@@ -367,11 +367,11 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
           </div>
         )}
 
-        {/* BIRIM YÖNETİCİSİ UZMAN YÖNETİM BANNER'I */}
-        {currentUser?.role === 'manager' && (
+        {/* 👷 ALAN YÖNETİCİSİ (SAHA AMİRİ) OPERASYONEL YÖNETİM BANNER'I */}
+        {(currentUser?.role === 'area_manager' || currentUser?.role === 'personnel') && (
           <div style={{
-            background: 'linear-gradient(135deg, rgba(30, 58, 138, 0.6) 0%, rgba(49, 46, 129, 0.6) 100%)',
-            border: '1px solid rgba(99, 102, 241, 0.4)',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.25) 100%)',
+            border: '1px solid rgba(16, 185, 129, 0.4)',
             borderRadius: '16px',
             padding: '16px 20px',
             display: 'flex',
@@ -382,39 +382,21 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)'
           }}>
             <div>
-              <div style={{ fontSize: '0.75rem', fontWeight: '800', color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>🏛️</span> BİRİM YÖNETİCİSİ YETKİLİ PORTALI
+              <div style={{ fontSize: '0.75rem', fontWeight: '800', color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>👷</span> ALAN YÖNETİCİSİ (SAHA AMİRİ) PORTALI
               </div>
               <h2 style={{ fontSize: '1.2rem', fontWeight: '800', color: 'white', margin: '4px 0 2px 0' }}>
-                {currentUser?.publicDisplayName || currentUser?.displayName || 'Birim Yöneticisi'}
+                {currentUser?.publicDisplayName || currentUser?.displayName || 'Alan Yöneticisi'} - Saha İntikal & Çözüm Ekranı
               </h2>
               <p style={{ fontSize: '0.8rem', color: '#cbd5e1', margin: 0 }}>
-                Diyarbakır Büyükşehir Belediyesi Birim İdari Sevk & Saha Ekibi Atama Merkezi
+                Süper Yönetici tarafından alanınıza sevk edilen sorun ve talepler aşağıda listelenmiştir. Saha ekibinizi yönlendirin ve çözüm kanıtını yükleyin.
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button 
-                className="btn-primary" 
-                onClick={() => setIsManagerPollModalOpen(true)}
-                style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', fontSize: '0.8rem', padding: '8px 14px' }}
-              >
-                <Vote size={15} /> + Birim Anketi Başlat
-              </button>
-              <button 
-                className="btn-primary" 
-                onClick={() => setIsNoticeModalOpen(true)}
-                style={{ background: 'linear-gradient(135deg, #a855f7 0%, #7e22ce 100%)', fontSize: '0.8rem', padding: '8px 14px' }}
-              >
-                <Plus size={15} /> Birim Duyurusu Yayınla
-              </button>
-              <button 
-                className="btn-secondary" 
-                onClick={() => setActiveSideMenu('pdf_report')}
-                style={{ fontSize: '0.8rem', padding: '8px 14px', borderColor: 'rgba(255,255,255,0.2)', color: '#f8fafc' }}
-              >
-                <FileSpreadsheet size={15} color="#34d399" /> PDF Birim Raporu Al
-              </button>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.85rem', background: 'rgba(16, 185, 129, 0.3)', color: '#6ee7b7', padding: '6px 14px', borderRadius: '12px', fontWeight: '800', border: '1px solid rgba(16, 185, 129, 0.5)' }}>
+                📥 {filteredReports.length} Sevk Edilen Sorun/Talep
+              </span>
             </div>
           </div>
         )}

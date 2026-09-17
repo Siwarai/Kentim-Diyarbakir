@@ -43,7 +43,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   const [eventAddressText, setEventAddressText] = useState('Sur / Fiskaya Seyir Terası');
   const [eventLat, setEventLat] = useState(37.9190);
   const [eventLng, setEventLng] = useState(40.2320);
-  const [eventImageUrl, setEventImageUrl] = useState('/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png');
+  const [eventImageUrl, setEventImageUrl] = useState('');
   const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
   const [eventSuccessMsg, setEventSuccessMsg] = useState('');
 
@@ -102,7 +102,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     e.preventDefault();
     if (!eventTitle || !eventContent) return;
 
-    const finalImage = eventImageUrl || "/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png";
+    const finalImage = eventImageUrl || null;
 
     const newEvent = {
       id: "evt-" + Date.now(),
@@ -119,7 +119,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
       latitude: eventLat || 37.9190,
       longitude: eventLng || 40.2320,
       imageUrl: finalImage,
-      imageUrls: [finalImage],
+      imageUrls: finalImage ? [finalImage] : [],
       status: "PUBLISHED",
       createdAt: new Date().toISOString()
     };
@@ -129,6 +129,7 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     }
     setEventTitle('');
     setEventContent('');
+    setEventImageUrl('');
     setEventSuccessMsg('🎭 Belediye Etkinliği afişi ve harita konumuyla birlikte ETKİNLİK HARİTASINDA YAYINLANDI!');
     setTimeout(() => setEventSuccessMsg(''), 5000);
   };
@@ -172,10 +173,10 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   };
 
   const sampleEventPosters = [
-    { title: '🥩 Gastronomi Festivali', url: '/uploads/desktop_img_6_Ekran_goruntusu_2026-09-09_115559.png' },
-    { title: '🎵 Konser & Müzik', url: '/uploads/desktop_img_7_Ekran_goruntusu_2026-09-09_115620.png' },
-    { title: '🏆 Karpuz Festivali', url: '/uploads/desktop_img_3_Ekran_goruntusu_2026-09-08_211316.png' },
-    { title: '🎪 Kadın Kermesi', url: '/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png' }
+    { title: '🥩 Gastronomi Festivali', url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800' },
+    { title: '🎵 Konser & Müzik', url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800' },
+    { title: '🏆 Karpuz Festivali', url: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800' },
+    { title: '🎪 Kadın Kermesi', url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?w=800' }
   ];
 
   return (

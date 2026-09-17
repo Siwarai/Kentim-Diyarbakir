@@ -346,7 +346,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
     const fullName = regName.trim();
     const pubDisplay = (fName.charAt(0) + '.' + (lName ? lName.charAt(0) + '.' : '')).toUpperCase();
 
-    const isSuperAdminReq = regRole === 'super_admin' || regRole === 'manager';
+    const isSuperAdminReq = regRole === 'super_yonetici' || regRole === 'super_admin' || regRole === 'manager';
 
     // Call Backend API
     try {
@@ -359,7 +359,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
           email: regEmail,
           phone: regPhone,
           password: regPass,
-          requestedRole: isSuperAdminReq ? 'super_admin' : 'citizen'
+          requestedRole: isSuperAdminReq ? 'super_yonetici' : 'citizen'
         })
       });
     } catch (e) {
@@ -375,7 +375,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
       fullName: fullName,
       publicDisplayName: pubDisplay,
       district: regDistrict,
-      role: regRole,
+      role: isSuperAdminReq ? 'super_yonetici' : regRole,
       status: isSuperAdminReq ? 'PENDING_APPROVAL' : 'ACTIVE'
     };
     localStorage.setItem('dbb_registered_users', JSON.stringify(registeredUsers));
@@ -390,7 +390,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
         fullName: fullName,
         publicDisplayName: pubDisplay,
         phone: regPhone,
-        requestedRole: 'super_admin',
+        requestedRole: 'super_yonetici',
         createdAt: new Date().toISOString(),
         status: 'PENDING_APPROVAL'
       };
@@ -592,9 +592,9 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
                         id="role-manager"
                         style={{
                           ...styles.roleChip,
-                          ...(loginRole === 'super_admin' || loginRole === 'manager' || loginRole === 'admin' ? styles.roleChipActive : {})
+                          ...(loginRole === 'super_yonetici' || loginRole === 'super_admin' || loginRole === 'manager' ? styles.roleChipActive : {})
                         }}
-                        onClick={() => { setLoginRole('super_admin'); setRegRole('super_admin'); }}
+                        onClick={() => { setLoginRole('super_yonetici'); setRegRole('super_yonetici'); }}
                       >
                         <span>👑</span>
                         <div style={{ textAlign: 'left' }}>

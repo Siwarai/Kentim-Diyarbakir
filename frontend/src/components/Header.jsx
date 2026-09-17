@@ -13,13 +13,13 @@ export default function Header({ currentView, setCurrentView, activeReportsCount
     setCurrentUser(null);
   };
 
-  const isStaff = currentUser && (currentUser.role === 'super_admin' || currentUser.role === 'admin' || currentUser.role === 'manager' || currentUser.role === 'area_manager' || currentUser.role === 'personnel');
+  const isStaff = currentUser && (currentUser.role === 'super_yonetici' || currentUser.role === 'super_admin' || currentUser.role === 'admin' || currentUser.role === 'manager' || currentUser.role === 'area_manager' || currentUser.role === 'personnel');
 
   const getRoleBadgeTitle = () => {
     if (!currentUser) return 'DBB Vatandaş Portalı';
     const role = (currentUser.role || '').toLowerCase();
     if (role === 'admin') return '🛡️ Genel Sistem Yöneticisi (Admin)';
-    if (role === 'super_admin' || role === 'manager') return '👑 Süper Yönetici Portalı (Tek Yetkili)';
+    if (role === 'super_yonetici' || role === 'super_admin' || role === 'manager') return '👑 Süper Yönetici Portalı (Tek Yetkili)';
     if (role === 'area_manager' || role === 'personnel') return '👷 Alan Yöneticisi Portalı (Saha Amiri)';
     return 'DBB Vatandaş Portalı';
   };

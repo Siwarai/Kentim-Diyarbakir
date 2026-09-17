@@ -41,11 +41,11 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
 
         String reqRole = request.getRequestedRole();
-        boolean isSuperAdminReq = reqRole != null && (reqRole.equalsIgnoreCase("super_admin") || reqRole.equalsIgnoreCase("manager") || reqRole.equalsIgnoreCase("ROLE_SUPER_ADMIN"));
+        boolean isSuperAdminReq = reqRole != null && (reqRole.equalsIgnoreCase("super_yonetici") || reqRole.equalsIgnoreCase("super_admin") || reqRole.equalsIgnoreCase("manager") || reqRole.equalsIgnoreCase("ROLE_SUPER_YONETICI") || reqRole.equalsIgnoreCase("ROLE_SUPER_ADMIN"));
 
         if (isSuperAdminReq) {
             user.setStatus("PENDING_APPROVAL");
-            user.setRequestedRole("super_admin");
+            user.setRequestedRole("super_yonetici");
         } else {
             user.setStatus("ACTIVE");
             user.setRequestedRole("citizen");
@@ -71,9 +71,9 @@ public class AuthService {
                     savedUser.getFirstName(),
                     savedUser.getLastName(),
                     savedUser.getPhone(),
-                    Collections.singletonList("ROLE_SUPER_ADMIN_PENDING"),
+                    Collections.singletonList("ROLE_SUPER_YONETICI_PENDING"),
                     "PENDING_APPROVAL",
-                    "super_admin"
+                    "super_yonetici"
             );
             return new AuthResponse(null, userDto);
         }
@@ -112,8 +112,10 @@ public class AuthService {
             throw new IllegalArgumentException("❌ Süper Yönetici başvurunuz Genel Sistem Yöneticisi tarafından reddedilmiştir.");
         }
 
-        List<String> roles = "super_admin".equalsIgnoreCase(user.getRequestedRole()) 
-                ? Collections.singletonList("ROLE_SUPER_ADMIN") 
+        boolean isSuperYonetici = "super_yonetici".equalsIgnoreCase(user.getRequestedRole()) || "super_admin".equalsIgnoreCase(user.getRequestedRole());
+
+        List<String> roles = isSuperYonetici 
+                ? Collections.singletonList("ROLE_SUPER_YONETICI") 
                 : Collections.singletonList("ROLE_CITIZEN");
 
         String token = jwtTokenProvider.generateToken(user.getEmail(), user.getId().toString(), user.getPublicDisplayName(), roles);
@@ -127,7 +129,7 @@ public class AuthService {
                 user.getPhone(),
                 roles,
                 user.getStatus(),
-                user.getRequestedRole()
+                isSuperYonetici ? "super_yonetici" : user.getRequestedRole()
         );
 
         return new AuthResponse(token, userDto);
@@ -137,8 +139,10 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı."));
 
-        List<String> roles = "super_admin".equalsIgnoreCase(user.getRequestedRole())
-                ? Collections.singletonList("ROLE_SUPER_ADMIN")
+        boolean isSuperYonetici = "super_yonetici".equalsIgnoreCase(user.getRequestedRole()) || "super_admin".equalsIgnoreCase(user.getRequestedRole());
+
+        List<String> roles = isSuperYonetici
+                ? Collections.singletonList("ROLE_SUPER_YONETICI")
                 : Collections.singletonList("ROLE_CITIZEN");
 
         return new UserDto(
@@ -150,7 +154,7 @@ public class AuthService {
                 user.getPhone(),
                 roles,
                 user.getStatus(),
-                user.getRequestedRole()
+                isSuperYonetici ? "super_yonetici" : user.getRequestedRole()
         );
     }
 
@@ -163,9 +167,9 @@ public class AuthService {
                         u.getFirstName(),
                         u.getLastName(),
                         u.getPhone(),
-                        Collections.singletonList("ROLE_SUPER_ADMIN_PENDING"),
+                        Collections.singletonList("ROLE_SUPER_YONETICI_PENDING"),
                         u.getStatus(),
-                        u.getRequestedRole()
+                        "super_yonetici"
                 ))
                 .collect(Collectors.toList());
     }
@@ -174,7 +178,7 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı."));
         user.setStatus("ACTIVE");
-        user.setRequestedRole("super_admin");
+        user.setRequestedRole("super_yonetici");
         User updated = userRepository.save(user);
 
         return new UserDto(
@@ -184,7 +188,7 @@ public class AuthService {
                 updated.getFirstName(),
                 updated.getLastName(),
                 updated.getPhone(),
-                Collections.singletonList("ROLE_SUPER_ADMIN"),
+                Collections.singletonList("ROLE_SUPER_YONETICI"),
                 updated.getStatus(),
                 updated.getRequestedRole()
         );

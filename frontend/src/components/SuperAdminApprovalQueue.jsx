@@ -77,7 +77,7 @@ export default function SuperAdminApprovalQueue() {
         lastName: applicant.lastName || 'Yönetici',
         fullName: applicant.fullName || `${applicant.firstName} ${applicant.lastName}`,
         publicDisplayName: applicant.publicDisplayName || 'S.Y.',
-        role: 'super_admin',
+        role: 'super_yonetici',
         status: 'ACTIVE'
       };
       localStorage.setItem('dbb_registered_users', JSON.stringify(registeredUsers));

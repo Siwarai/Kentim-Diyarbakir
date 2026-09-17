@@ -313,6 +313,14 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
       }
     }
 
+    // Check if pending super admin approval in local storage
+    const pendingList = JSON.parse(localStorage.getItem('dbb_pending_super_admins') || '[]');
+    const isPending = pendingList.find(p => p.email.toLowerCase() === loginEmail.toLowerCase() && p.status === 'PENDING_APPROVAL');
+    if (isPending && (loginRole === 'super_admin' || loginRole === 'manager')) {
+      alert('⏳ Süper Yönetici hesabınız henüz Genel Sistem Yöneticisi (Admin) tarafından onaylanmamıştır. Admin onayladıktan sonra giriş yapabilirsiniz.');
+      return;
+    }
+
     const roleToSet = secretMode === 'staff' ? loginRole : 'citizen';
     const user = {
       id: 'user-' + Date.now(),
@@ -329,7 +337,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    await new Promise(r => setTimeout(r, 800));
+    await new Promise(r => setTimeout(r, 600));
     setLoading(false);
 
     const parts = regName.trim().split(' ');
@@ -337,6 +345,26 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
     const lName = parts.slice(1).join(' ') || '';
     const fullName = regName.trim();
     const pubDisplay = (fName.charAt(0) + '.' + (lName ? lName.charAt(0) + '.' : '')).toUpperCase();
+
+    const isSuperAdminReq = regRole === 'super_admin' || regRole === 'manager';
+
+    // Call Backend API
+    try {
+      await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: fName,
+          lastName: lName,
+          email: regEmail,
+          phone: regPhone,
+          password: regPass,
+          requestedRole: isSuperAdminReq ? 'super_admin' : 'citizen'
+        })
+      });
+    } catch (e) {
+      console.warn("Backend API register notice:", e);
+    }
 
     // Persist registration in dbb_registered_users
     const registeredUsers = JSON.parse(localStorage.getItem('dbb_registered_users') || '{}');
@@ -347,9 +375,31 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
       fullName: fullName,
       publicDisplayName: pubDisplay,
       district: regDistrict,
-      role: regRole
+      role: regRole,
+      status: isSuperAdminReq ? 'PENDING_APPROVAL' : 'ACTIVE'
     };
     localStorage.setItem('dbb_registered_users', JSON.stringify(registeredUsers));
+
+    if (isSuperAdminReq) {
+      const pendingList = JSON.parse(localStorage.getItem('dbb_pending_super_admins') || '[]');
+      const applicant = {
+        id: 'super-admin-req-' + Date.now(),
+        email: regEmail.toLowerCase(),
+        firstName: fName,
+        lastName: lName,
+        fullName: fullName,
+        publicDisplayName: pubDisplay,
+        phone: regPhone,
+        requestedRole: 'super_admin',
+        createdAt: new Date().toISOString(),
+        status: 'PENDING_APPROVAL'
+      };
+      pendingList.push(applicant);
+      localStorage.setItem('dbb_pending_super_admins', JSON.stringify(pendingList));
+
+      setRegSuccess('⏳ Süper Yönetici kaydınız başarıyla oluşturuldu! Genel Sistem Yöneticisi (Admin) onayladıktan sonra hesabınıza giriş yapabilirsiniz.');
+      return;
+    }
 
     if (regRole === 'citizen') {
       const user = {
@@ -363,10 +413,10 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
         district: regDistrict,
       };
       onLogin(user);
-    } else if (regRole === 'personnel') {
-      setRegSuccess('⏳ Personel kaydınız oluşturuldu. Yönetici onayının ardından hesabınız aktifleştirilecektir.');
+    } else if (regRole === 'personnel' || regRole === 'area_manager') {
+      setRegSuccess('⏳ Alan Yöneticisi kaydınız oluşturuldu. Yönetici onayının ardından hesabınız aktifleştirilecektir.');
     } else {
-      setRegSuccess('🏛️ Yönetici kaydınız oluşturuldu. Sistem yöneticisi onayının ardından erişim verilecektir.');
+      setRegSuccess('🏛️ Süper Yönetici kaydınız oluşturuldu. Genel Sistem Yöneticisi (Admin) onayının ardından erişim verilecektir.');
     }
   };
 

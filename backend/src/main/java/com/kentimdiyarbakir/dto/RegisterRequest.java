@@ -24,6 +24,8 @@ public class RegisterRequest {
 
     private String publicDisplayName;
 
+    private String requestedRole;
+
     public RegisterRequest() {}
 
     public String getFirstName() { return firstName; }
@@ -43,4 +45,7 @@ public class RegisterRequest {
 
     public String getPublicDisplayName() { return publicDisplayName; }
     public void setPublicDisplayName(String publicDisplayName) { this.publicDisplayName = publicDisplayName; }
+
+    public String getRequestedRole() { return requestedRole; }
+    public void setRequestedRole(String requestedRole) { this.requestedRole = requestedRole; }
 }

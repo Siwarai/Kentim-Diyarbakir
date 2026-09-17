@@ -4,6 +4,7 @@ import MapComponent from '../components/MapComponent';
 import AnalyticsView from '../components/AnalyticsView';
 import DepartmentManagementView from '../components/DepartmentManagementView';
 import ModerationApprovalQueue from '../components/ModerationApprovalQueue';
+import SuperAdminApprovalQueue from '../components/SuperAdminApprovalQueue';
 import HeatmapView from '../components/HeatmapView';
 import MunicipalPdfReport from '../components/MunicipalPdfReport';
 import ManagerPollCreateModal from '../components/ManagerPollCreateModal';
@@ -173,6 +174,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
 
   const navMenuItems = [
     { id: 'dashboard', label: 'Operasyon Paneli', icon: LayoutDashboard },
+    { id: 'super_admin_approval', label: '👑 Süper Yönetici Onay Paneli', icon: ShieldCheck },
     { id: 'approval_queue', label: '🛡️ Moderasyon Onay Kuyruğu', icon: ShieldCheck },
     { id: 'heatmap', label: '🔥 Şehir Isı Haritası (Heatmap)', icon: Flame },
     { id: 'pdf_report', label: '📄 Belediye Meclis PDF Raporu', icon: FileText },
@@ -433,7 +435,9 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         </div>
 
         {/* MAIN CONTENT PANELS */}
-        {activeSideMenu === 'approval_queue' ? (
+        {activeSideMenu === 'super_admin_approval' ? (
+          <SuperAdminApprovalQueue />
+        ) : activeSideMenu === 'approval_queue' ? (
           <ModerationApprovalQueue />
         ) : activeSideMenu === 'heatmap' ? (
           <HeatmapView />

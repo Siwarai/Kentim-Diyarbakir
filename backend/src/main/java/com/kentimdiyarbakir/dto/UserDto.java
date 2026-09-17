@@ -13,6 +13,9 @@ public class UserDto {
     private String phone;
     private List<String> roles;
 
+    private String status;
+    private String requestedRole;
+
     public UserDto() {}
 
     public UserDto(UUID id, String email, String publicDisplayName, String firstName, String lastName, String phone, List<String> roles) {
@@ -23,6 +26,18 @@ public class UserDto {
         this.lastName = lastName;
         this.phone = phone;
         this.roles = roles;
+    }
+
+    public UserDto(UUID id, String email, String publicDisplayName, String firstName, String lastName, String phone, List<String> roles, String status, String requestedRole) {
+        this.id = id;
+        this.email = email;
+        this.publicDisplayName = publicDisplayName;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phone = phone;
+        this.roles = roles;
+        this.status = status;
+        this.requestedRole = requestedRole;
     }
 
     public UUID getId() { return id; }
@@ -45,6 +60,12 @@ public class UserDto {
 
     public List<String> getRoles() { return roles; }
     public void setRoles(List<String> roles) { this.roles = roles; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public String getRequestedRole() { return requestedRole; }
+    public void setRequestedRole(String requestedRole) { this.requestedRole = requestedRole; }
 
     public String getDisplayName() {
         if (firstName != null && !firstName.isEmpty()) {

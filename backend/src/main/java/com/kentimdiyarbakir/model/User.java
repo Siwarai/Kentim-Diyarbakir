@@ -33,6 +33,9 @@ public class User {
     @Column(length = 20)
     private String status = "ACTIVE";
 
+    @Column(name = "requested_role", length = 50)
+    private String requestedRole = "citizen";
+
     @Column(name = "email_verified")
     private Boolean emailVerified = false;
 
@@ -76,6 +79,9 @@ public class User {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getRequestedRole() { return requestedRole; }
+    public void setRequestedRole(String requestedRole) { this.requestedRole = requestedRole; }
 
     public Boolean getEmailVerified() { return emailVerified; }
     public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }

@@ -53,4 +53,33 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }
     }
+
+    @GetMapping("/pending-super-admins")
+    public ResponseEntity<?> getPendingSuperAdmins() {
+        try {
+            return ResponseEntity.ok(authService.getPendingSuperAdmins());
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+        }
+    }
+
+    @PostMapping("/approve-super-admin/{userId}")
+    public ResponseEntity<?> approveSuperAdmin(@PathVariable java.util.UUID userId) {
+        try {
+            UserDto userDto = authService.approveSuperAdmin(userId);
+            return ResponseEntity.ok(userDto);
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+        }
+    }
+
+    @PostMapping("/reject-super-admin/{userId}")
+    public ResponseEntity<?> rejectSuperAdmin(@PathVariable java.util.UUID userId) {
+        try {
+            UserDto userDto = authService.rejectSuperAdmin(userId);
+            return ResponseEntity.ok(userDto);
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+        }
+    }
 }

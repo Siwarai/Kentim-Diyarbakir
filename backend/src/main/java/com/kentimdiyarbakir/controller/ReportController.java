@@ -120,7 +120,7 @@ public class ReportController {
         }
 
         report.setCreatedAt(LocalDateTime.now());
-        report.setExpiresAt(LocalDateTime.now().plusDays(5));
+        report.setExpiresAt(LocalDateTime.now().plusDays(8));
 
         if ("EMERGENCY".equalsIgnoreCase(report.getCategoryCode())) {
             report.setPriority("CRITICAL");

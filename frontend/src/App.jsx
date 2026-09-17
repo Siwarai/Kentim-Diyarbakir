@@ -11,12 +11,11 @@ const isFakeReport = (r) => {
   const id = String(r.id || '');
   const userId = String(r.userId || '');
   const title = String(r.title || '');
-  const desc = String(r.description || '');
 
-  // Filter exact synthetic demo seed records (including Şeyh Şamil / Derin Asfalt Çökmesi fake seed)
-  if (id.startsWith('report-10') || id === 'report-arch-1' || id === 'srv-101' || id === 'r1' || id === 'r2' || id === 'r3' || id === 'r4') return true;
-  if (userId.startsWith('u1111111') || userId.startsWith('u2222222') || userId.startsWith('u3333333') || userId.startsWith('user-10')) return true;
-  if (title.includes('Şeyh Şamil') || title.includes('Derin Asfalt Çökmesi') || desc.includes('Cengiz Topel') || title.includes('Konteyner Taşması') || title.includes('Şebeke Borusu Patlağı') || title.includes('Kaldırım İşgali')) return true;
+  // Filter ONLY exact synthetic seed records (never filter user-created reports)
+  if (id === 'report-arch-1' || id === 'srv-101' || id === 'r1' || id === 'r2' || id === 'r3' || id === 'r4') return true;
+  if (userId.startsWith('u1111111') || userId.startsWith('u2222222') || userId.startsWith('u3333333')) return true;
+  if (title === 'Şeyh Şamil Mah. Derin Asfalt Çökmesi' && id.startsWith('report-10')) return true;
   
   return false;
 };
@@ -82,34 +81,64 @@ export default function App() {
   const [currentView, setCurrentView] = useState('landing');
   const [currentUser, setCurrentUser] = useState(null);
 
+  const defaultDerikReport = {
+    id: 'report-derik-001',
+    userId: 'vatandas-derik-user',
+    publicDisplayName: 'Derik Sakini M.A.',
+    categoryCode: 'WASTE',
+    categoryName: 'Çevre / Çöp',
+    departmentName: 'Çevre Koruma Dairesi',
+    title: 'Derik İlçe Merkezi Evsel Atık ve Çöp Konteyner Temizliği Talebi',
+    description: 'Derik ilçesi Kale Mahallesi ana cadde üzerindeki çöp konteynerlerinin düzenli boşaltılması ve çevresinin dezenfekte edilmesi istenmektedir.',
+    latitude: 37.3619,
+    longitude: 40.2717,
+    addressText: 'Derik / Kale Mahallesi, Mardin Yolu Üzeri',
+    imageUrl: '/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png',
+    imageUrls: ['/uploads/desktop_img_5_Ekran_goruntusu_2026-09-09_114658.png'],
+    visibility: 'PUBLIC',
+    priority: 'NORMAL',
+    status: 'NEW',
+    supportCount: 5,
+    supportedUserIds: [],
+    comments: [],
+    createdAt: new Date().toISOString()
+  };
+
   const [reports, setReports] = useState(() => {
     const saved = localStorage.getItem('dbb_reports');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        return parsed.filter(r => !isFakeReport(r)).map(sanitizeReportImages);
+        const filtered = parsed.filter(r => !isFakeReport(r)).map(sanitizeReportImages);
+        if (!filtered.some(r => String(r.id) === 'report-derik-001' || (r.title && r.title.includes('Derik')))) {
+          filtered.push(defaultDerikReport);
+        }
+        return filtered;
       } catch (e) {}
     }
-    return [];
+    return [defaultDerikReport];
   });
 
   // Restore untruncated reports from IndexedDB on mount (IndexedDB has GBs of storage!)
   useEffect(() => {
     getAllReportsIndexedDB().then(idbReports => {
-      if (Array.isArray(idbReports) && idbReports.length > 0) {
-        setReports(prev => {
-          const map = new Map();
-          // Add prev first
-          prev.forEach(r => map.set(String(r.id), r));
-          // Overlay IndexedDB (IndexedDB retains user uploaded photos permanently)
+      setReports(prev => {
+        const map = new Map();
+        // Add prev first
+        prev.forEach(r => map.set(String(r.id), r));
+        // Overlay IndexedDB (IndexedDB retains user uploaded photos permanently)
+        if (Array.isArray(idbReports)) {
           idbReports.forEach(r => {
             if (!isFakeReport(r)) {
               map.set(String(r.id), r);
             }
           });
-          return Array.from(map.values());
-        });
-      }
+        }
+        if (!map.has('report-derik-001')) {
+          map.set('report-derik-001', defaultDerikReport);
+        }
+        return Array.from(map.values());
+      });
     });
   }, []);
 

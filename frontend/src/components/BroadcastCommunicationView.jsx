@@ -23,7 +23,7 @@ function LocationPickerMarker({ lat, lng, onSelectLocation }) {
   ) : null;
 }
 
-export default function BroadcastCommunicationView({ officialNotices = [], polls = [], onAddNotice, onPublishPoll, currentUser }) {
+export default function BroadcastCommunicationView({ officialNotices = [], polls = [], onAddNotice, onDeleteNotice, onEditNotice, onPublishPoll, currentUser }) {
   const [activeTab, setActiveTab] = useState('notices'); // 'notices' | 'events' | 'polls'
   
   // Resmî Duyuru / Kesinti Form State
@@ -46,6 +46,18 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
   const [eventImageUrl, setEventImageUrl] = useState('');
   const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
   const [eventSuccessMsg, setEventSuccessMsg] = useState('');
+
+  // Etkinlik Düzenleme (Edit) State
+  const [editingNotice, setEditingNotice] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editDept, setEditDept] = useState('');
+  const [editType, setEditType] = useState('GASTRONOMI');
+  const [editDistrict, setEditDistrict] = useState('');
+  const [editLat, setEditLat] = useState(37.9190);
+  const [editLng, setEditLng] = useState(40.2320);
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [isEditMapPickerOpen, setIsEditMapPickerOpen] = useState(false);
 
   // Anket Form State
   const [pollTitle, setPollTitle] = useState('');
@@ -132,6 +144,43 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
     setEventImageUrl('');
     setEventSuccessMsg('🎭 Belediye Etkinliği afişi ve harita konumuyla birlikte ETKİNLİK HARİTASINDA YAYINLANDI!');
     setTimeout(() => setEventSuccessMsg(''), 5000);
+  };
+
+  const handleStartEditNotice = (n) => {
+    setEditingNotice(n);
+    setEditTitle(n.title || '');
+    setEditContent(n.content || '');
+    setEditDept(n.departmentName || 'DBB Kültür ve Sosyal İşler Dairesi');
+    setEditType(n.eventType || n.eventCategoryCode || n.noticeType || 'GASTRONOMI');
+    setEditDistrict(n.districtName || n.addressText || 'Sur / Fiskaya');
+    setEditLat(n.latitude || 37.9190);
+    setEditLng(n.longitude || 40.2320);
+    setEditImageUrl(n.imageUrl || '');
+  };
+
+  const handleSaveEditNoticeSubmit = (e) => {
+    e.preventDefault();
+    if (!editingNotice || !editTitle || !editContent) return;
+
+    const updated = {
+      ...editingNotice,
+      title: editTitle,
+      content: editContent,
+      departmentName: editDept,
+      eventType: editType,
+      eventCategoryCode: editType,
+      districtName: editDistrict,
+      addressText: editDistrict,
+      latitude: editLat,
+      longitude: editLng,
+      imageUrl: editImageUrl || null,
+      imageUrls: editImageUrl ? [editImageUrl] : []
+    };
+
+    if (onEditNotice) {
+      onEditNotice(updated);
+    }
+    setEditingNotice(null);
   };
 
   const handlePublishPollSubmit = (e) => {
@@ -712,10 +761,220 @@ export default function BroadcastCommunicationView({ officialNotices = [], polls
               <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 'auto' }}>
                 📍 Bölge / Konum: {n.districtName || n.addressText || 'Diyarbakır'}
               </div>
+
+              {/* ⚙️ ETKİNLİK YÖNETİMİ: DÜZENLE (ADRES DEĞİŞTİR) & SİL (SÜRESİ DOLDU) */}
+              <div style={{ display: 'flex', gap: '6px', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                <button
+                  type="button"
+                  onClick={() => handleStartEditNotice(n)}
+                  style={{
+                    flex: 1,
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    background: 'rgba(59, 130, 246, 0.18)',
+                    color: '#60a5fa',
+                    border: '1px solid rgba(59, 130, 246, 0.4)',
+                    fontSize: '0.74rem',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  ✏️ Düzenle / Adres Değiştir
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(`"${n.title}" etkinliği/duyurusu silinsin ve haritadan kaldırılsın mı?`)) {
+                      if (onDeleteNotice) onDeleteNotice(n.id);
+                    }
+                  }}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    background: 'rgba(239, 68, 68, 0.18)',
+                    color: '#f87171',
+                    border: '1px solid rgba(239, 68, 68, 0.4)',
+                    fontSize: '0.74rem',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  🗑️ Sil / Süresi Doldu
+                </button>
+              </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* ✏️ ETKİNLİK / DUYURU DÜZENLEME MODALI */}
+      {editingNotice && (
+        <div className="modal-overlay" style={{ zIndex: 9998 }}>
+          <div className="modal-content" style={{ maxWidth: '600px', width: '90%', padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                ✏️ Etkinlik & İlan Bilgilerini Düzenle
+              </h3>
+              <button onClick={() => setEditingNotice(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditNoticeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '4px', display: 'block' }}>Etkinlik / İlan Başlığı:</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '4px', display: 'block' }}>Etkinlik Türü / Harita Simgesi:</label>
+                  <select
+                    className="form-control"
+                    value={editType}
+                    onChange={(e) => setEditType(e.target.value)}
+                    style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: '#f0abfc', fontWeight: '700' }}
+                  >
+                    <option value="GASTRONOMI">🍖 Gastronomi & Yemek Şenliği</option>
+                    <option value="KONSER">🎵 Konser & Canlı Müzik</option>
+                    <option value="FESTIVAL">🎪 Festival & Kent Şenliği</option>
+                    <option value="KERMES">🛍️ Kermes & El Emeği</option>
+                    <option value="TIYATRO">🎭 Tiyatro & Sahne Sanatları</option>
+                    <option value="KITAP">📚 Kitap Fuarı & İmza Günleri</option>
+                    <option value="SPOR">🏆 Spor Turnuvası & Şenliği</option>
+                    <option value="SINEMA">🎬 Sinema & Film Gösterimi</option>
+                    <option value="COCUK">🎈 Çocuk & Gençlik Şenliği</option>
+                    <option value="SERGI">🎨 Sergi & Sanat Galerisi</option>
+                    <option value="SOYLESI">🎤 Konferans & Panel & Söyleşi</option>
+                    <option value="DOGA">🥾 Doğa Yürüyüşü & Kamp</option>
+                    <option value="BAYRAM">🎆 Milli Bayram & Kutlama</option>
+                    <option value="CEVRE">🌱 Fidan Dikişi & Çevre</option>
+                    <option value="DIGER">🍹 Diğer (Patlayan Kokteyl)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '4px', display: 'block' }}>Düzenleyen Birim:</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={editDept}
+                    onChange={(e) => setEditDept(e.target.value)}
+                    style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
+                  />
+                </div>
+              </div>
+
+              {/* 🗺️ DÜZENLEME HARİTA KONUM SEÇİMİ */}
+              <div style={{ background: 'rgba(15, 23, 42, 0.8)', border: '1px solid rgba(168, 85, 247, 0.3)', padding: '12px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: '700', color: '#e9d5ff' }}>📍 Harita Konumu & Adres:</div>
+                  <div style={{ fontSize: '0.74rem', color: '#a7f3d0', marginTop: '2px' }}>{editDistrict} (Enlem: {editLat.toFixed(4)}, Boylam: {editLng.toFixed(4)})</div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsEditMapPickerOpen(true)}
+                  style={{ background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)', color: 'white', padding: '6px 12px', borderRadius: '8px', fontSize: '0.76rem', fontWeight: '700', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <Navigation size={14} /> Haritada Adresi Değiştir
+                </button>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: '600', marginBottom: '4px', display: 'block' }}>Program ve İçerik Açıklaması:</label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  style={{ width: '100%', background: 'rgba(15, 23, 42, 0.9)', color: 'white' }}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '6px' }}>
+                <button type="button" onClick={() => setEditingNotice(null)} className="btn-secondary" style={{ padding: '8px 16px', fontSize: '0.8rem' }}>
+                  İptal
+                </button>
+                <button type="submit" className="btn-primary" style={{ padding: '8px 18px', fontSize: '0.8rem', background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' }}>
+                  <CheckCircle size={16} /> Değişiklikleri Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 🗺️ DÜZENLEME İÇİN HARİTA KONUMU SEÇME MODALI */}
+      {isEditMapPickerOpen && (
+        <div className="modal-overlay" style={{ zIndex: 99999 }}>
+          <div className="modal-content" style={{ maxWidth: '750px', width: '90%', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Navigation size={20} color="#c084fc" /> Haritada Yeni Konumu Seç
+                </h3>
+                <p style={{ fontSize: '0.76rem', color: '#cbd5e1', margin: '2px 0 0 0' }}>
+                  Etkinliğin yeni yapılacağı yere tıklayarak pini yerleştirin.
+                </p>
+              </div>
+              <button onClick={() => setIsEditMapPickerOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ width: '100%', height: '380px', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(168, 85, 247, 0.4)' }}>
+              <MapContainer center={[editLat || 37.9150, editLng || 40.2100]} zoom={13} style={{ width: '100%', height: '100%' }}>
+                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <LocationPickerMarker
+                  lat={editLat}
+                  lng={editLng}
+                  onSelectLocation={(newLat, newLng) => {
+                    setEditLat(newLat);
+                    setEditLng(newLng);
+                    let district = 'Diyarbakır';
+                    if (newLat > 37.928) district = 'Kayapınar';
+                    else if (newLng > 40.222) district = 'Sur';
+                    else if (newLat > 37.915 && newLng > 40.200) district = 'Yenişehir';
+                    else district = 'Bağlar';
+                    setEditDistrict(`${district} (Koordinat: ${newLat.toFixed(4)}, ${newLng.toFixed(4)})`);
+                  }}
+                />
+              </MapContainer>
+            </div>
+
+            <div style={{ background: 'rgba(15, 23, 42, 0.8)', padding: '10px 14px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.78rem', color: '#e9d5ff', fontWeight: '600' }}>
+                📍 Yeni Koordinat: Enlem {editLat ? editLat.toFixed(4) : '37.9150'}, Boylam {editLng ? editLng.toFixed(4) : '40.2100'}
+              </span>
+              <button
+                className="btn-primary"
+                onClick={() => setIsEditMapPickerOpen(false)}
+                style={{ padding: '8px 16px', fontSize: '0.8rem', background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)' }}
+              >
+                <CheckCircle size={16} /> Yeni Konumu Onayla & Kapat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 🗺️ HARİTADAN ETKİNLİK KONUMU SEÇME MODAL'I */}
       {isMapPickerOpen && (

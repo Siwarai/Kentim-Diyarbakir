@@ -12,7 +12,7 @@ import BroadcastCommunicationView from '../components/BroadcastCommunicationView
 import SocialServicesSplitView from '../components/SocialServicesSplitView';
 import ManagerPollCreateModal from '../components/ManagerPollCreateModal';
 
-export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAssignDepartment, onAddNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, onDeleteReport, currentUser }) {
+export default function AdminDashboardView({ reports, officialNotices, serviceRequests = [], archivedReports = [], onUpdateStatus, onAssignDepartment, onAddNotice, onDeleteNotice, onEditNotice, onUpdateServiceRequestStatus, onRestoreReport, onTriggerAutoArchive, onDeleteReport, currentUser }) {
   const [activeSideMenu, setActiveSideMenu] = useState('dashboard'); // 'dashboard', 'map', 'reports', 'social_services', 'archive', 'notices', 'analytics', 'settings'
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedReport, setSelectedReport] = useState(null);
@@ -347,7 +347,7 @@ export default function AdminDashboardView({ reports, officialNotices, serviceRe
         ) : activeSideMenu === 'settings' ? (
           <SystemSettingsView currentUser={currentUser} />
         ) : activeSideMenu === 'broadcast' ? (
-          <BroadcastCommunicationView officialNotices={officialNotices} polls={[]} onAddNotice={onAddNotice} currentUser={currentUser} />
+          <BroadcastCommunicationView officialNotices={officialNotices} polls={[]} onAddNotice={onAddNotice} onDeleteNotice={onDeleteNotice} onEditNotice={onEditNotice} currentUser={currentUser} />
         ) : activeSideMenu === 'social_services' ? (
           <SocialServicesSplitView serviceRequests={serviceRequests} onUpdateServiceRequestStatus={onUpdateServiceRequestStatus} />
         ) : activeSideMenu === 'departments' ? (

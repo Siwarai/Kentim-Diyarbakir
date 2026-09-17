@@ -507,6 +507,16 @@ export default function App() {
     fetch('/api/official-notices', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(newNotice) }).catch(() => {});
   };
 
+  const handleDeleteNotice = (noticeId) => {
+    setOfficialNotices(prev => prev.filter(n => n.id !== noticeId));
+    fetch(`/api/official-notices/${noticeId}`, { method: 'DELETE', headers: getAuthHeaders() }).catch(() => {});
+  };
+
+  const handleEditNotice = (updatedNotice) => {
+    setOfficialNotices(prev => prev.map(n => n.id === updatedNotice.id ? { ...n, ...updatedNotice } : n));
+    fetch(`/api/official-notices/${updatedNotice.id}`, { method: 'PUT', headers: getAuthHeaders(), body: JSON.stringify(updatedNotice) }).catch(() => {});
+  };
+
   const handleAddServiceRequest = (newReq) => {
     const tempReq = { ...newReq, id: 'srv-' + Date.now() };
     setServiceRequests(prev => [tempReq, ...prev]);
@@ -629,6 +639,8 @@ export default function App() {
             onUpdateStatus={handleUpdateStatus}
             onAssignDepartment={handleAssignDepartment}
             onAddNotice={handleAddNotice}
+            onDeleteNotice={handleDeleteNotice}
+            onEditNotice={handleEditNotice}
             onUpdateServiceRequestStatus={handleUpdateServiceRequestStatus}
             onRestoreReport={handleRestoreReport}
             onTriggerAutoArchive={handleTriggerAutoArchive}

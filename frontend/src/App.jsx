@@ -153,15 +153,65 @@ export default function App() {
     return [];
   });
 
+  const defaultServiceRequests = [
+    {
+      id: 'req-soc-101',
+      applicantName: 'F.B. (68 Yaşında)',
+      phone: '0532 *** ** 41',
+      districtName: 'Sur / Fatih Mahallesi',
+      addressText: 'Sur Fatih Mah. 12. Sokak No: 8',
+      serviceType: 'ELDERLY_CARE',
+      serviceTitle: 'Evde Sağlık & Yaşlı Bakım Hizmeti Talebi',
+      description: 'Yalnız yaşayan kronik rahatsızlığı bulunan vatandaşımıza haftalık tansiyon takibi, pansuman ve kişisel öz bakım desteği verilmesi.',
+      latitude: 37.9140,
+      longitude: 40.2310,
+      status: 'NEW',
+      priority: 'HIGH',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'req-soc-102',
+      applicantName: 'M.A. (Gazi Ailesi)',
+      phone: '0533 *** ** 92',
+      districtName: 'Kayapınar / Diclekent Mah.',
+      addressText: 'Kayapınar Diclekent Bulvarı 24. Sokak No: 14',
+      serviceType: 'DISABILITY_RAMP',
+      serviceTitle: 'Tekerlekli Sandalye Rampa & Medikal Araç Desteği',
+      description: 'Bedensel engelli vatandaşımız için ev girişine modüler tekerlekli sandalye rampası montajı ve medikal ürün temini.',
+      latitude: 37.9310,
+      longitude: 40.1870,
+      status: 'IN_PROGRESS',
+      assignedTeam: 'YASLI-EKIP-01 (Mobil Evde Bakım)',
+      priority: 'CRITICAL',
+      createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
+    },
+    {
+      id: 'req-soc-103',
+      applicantName: 'Z.T. (İhtiyaç Sahibi Aile)',
+      phone: '0544 *** ** 18',
+      districtName: 'Bağlar / Körhat Mahallesi',
+      addressText: 'Bağlar Körhat Mah. 452. Sokak No: 3',
+      serviceType: 'SOUP_KITCHEN',
+      serviceTitle: 'Aşevi Sıcak Yemek & Gıda Kolisi Dağıtımı',
+      description: '3 çocuklu dar gelirli aileye günlük 5 kişilik sıcak yemek ve aylık temel gıda desteği sağlanması.',
+      latitude: 37.9150,
+      longitude: 40.2010,
+      status: 'COMPLETED',
+      priority: 'NORMAL',
+      createdAt: new Date(Date.now() - 3600000 * 24).toISOString()
+    }
+  ];
+
   const [serviceRequests, setServiceRequests] = useState(() => {
     const saved = localStorage.getItem('dbb_service_requests');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        return parsed.filter(s => !isFakeReport(s));
+        const filtered = parsed.filter(s => !isFakeReport(s));
+        if (filtered.length > 0) return filtered;
       } catch (e) {}
     }
-    return [];
+    return defaultServiceRequests;
   });
 
   const [archivedReports, setArchivedReports] = useState(() => {
@@ -480,9 +530,9 @@ export default function App() {
       .catch(() => {});
   };
 
-  const handleUpdateServiceRequestStatus = (reqId, newStatus) => {
-    setServiceRequests(prev => prev.map(s => s.id === reqId ? { ...s, status: newStatus } : s));
-    fetch(`/api/service-requests/${reqId}/status`, { method: 'PUT', headers: getAuthHeaders(), body: JSON.stringify({ status: newStatus }) }).catch(() => {});
+  const handleUpdateServiceRequestStatus = (reqId, newStatus, assignedTeam = null) => {
+    setServiceRequests(prev => prev.map(s => s.id === reqId ? { ...s, status: newStatus, assignedTeam: assignedTeam || s.assignedTeam } : s));
+    fetch(`/api/service-requests/${reqId}/status`, { method: 'PUT', headers: getAuthHeaders(), body: JSON.stringify({ status: newStatus, assignedTeam }) }).catch(() => {});
   };
 
   const handleTriggerAutoArchive = () => {

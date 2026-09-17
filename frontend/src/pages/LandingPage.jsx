@@ -243,6 +243,7 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPass, setLoginPass] = useState('');
   const [loginRole, setLoginRole] = useState('citizen');
+  const [loginError, setLoginError] = useState('');
 
   // Register
   const [regName, setRegName] = useState('');
@@ -289,21 +290,60 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    setLoginError('');
     setLoading(true);
     await new Promise(r => setTimeout(r, 600));
     setLoading(false);
 
-    // Look up in local registration storage first
+    const emailLower = loginEmail.trim().toLowerCase();
+
+    // Check if email belongs to an administrative / super admin / staff account
+    const isKnownAdminEmail = (
+      emailLower === 'superyonetici21@gmail.com' ||
+      emailLower === 'admin@gmail.com' ||
+      emailLower === 'alisan@diyarbakir.bel.tr' ||
+      emailLower === 'hasan@diyarbakir.bel.tr' ||
+      emailLower === 'elif@diski.gov.tr'
+    );
+
     const registeredUsers = JSON.parse(localStorage.getItem('dbb_registered_users') || '{}');
-    const saved = registeredUsers[loginEmail.toLowerCase()] || {};
+    const saved = registeredUsers[emailLower] || {};
+
+    const isStaffAccount = isKnownAdminEmail || (
+      saved.role === 'super_yonetici' ||
+      saved.role === 'super_admin' ||
+      saved.role === 'manager' ||
+      saved.role === 'admin' ||
+      saved.role === 'area_manager' ||
+      saved.role === 'personnel'
+    );
+
+    // ⛔ GATEKEEPING RULE 1: If user is on Citizen Login Door (secretMode !== 'staff'), BLOCK staff accounts!
+    if (secretMode !== 'staff' && isStaffAccount) {
+      setLoginError(`⛔ Yetkisiz Giriş Kapısı! '${loginEmail}' bir Süper Yönetici veya Belediye Personeli hesabıdır. Vatandaş Giriş Paneli'nden giriş yapamazsınız. Lütfen aşağıdaki "🏛️ Belediye Yönetim Girişi" kapısını kullanınız.`);
+      return;
+    }
+
+    // ⛔ GATEKEEPING RULE 2: If user is on Staff Login Door (secretMode === 'staff'), BLOCK regular citizen accounts!
+    if (secretMode === 'staff' && !isStaffAccount) {
+      setLoginError(`⛔ Yetkisiz Giriş Kapısı! '${loginEmail}' bir Vatandaş hesabıdır. Belediye Yönetim Paneli Girişi'nden giriş yapamazsınız. Lütfen "👥 Vatandaş Giriş Kapısı"nı kullanınız.`);
+      return;
+    }
+
+    // ⏳ Approval Check for Super Admin registration
+    const pendingList = JSON.parse(localStorage.getItem('dbb_pending_super_admins') || '[]');
+    const isPending = pendingList.find(p => p.email.toLowerCase() === emailLower && p.status === 'PENDING_APPROVAL');
+    if (isPending) {
+      setLoginError('⏳ Süper Yönetici hesabınız henüz Genel Sistem Yöneticisi (Admin) tarafından onaylanmamıştır. Admin onayladıktan sonra giriş yapabilirsiniz.');
+      return;
+    }
 
     let fName = saved.firstName || '';
     let lName = saved.lastName || '';
     let fullName = saved.fullName || (fName ? `${fName} ${lName}` : '');
 
     if (!fullName) {
-      const emailPrefix = loginEmail.split('@')[0].toLowerCase();
-      if (emailPrefix.includes('alisanytmz') || emailPrefix.includes('alisan')) {
+      if (emailLower.includes('superyonetici') || emailLower.includes('alisan')) {
         fName = 'Alişan';
         lName = 'Yatmaz';
         fullName = 'Alişan Yatmaz';
@@ -313,15 +353,15 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
       }
     }
 
-    // Check if pending super admin approval in local storage
-    const pendingList = JSON.parse(localStorage.getItem('dbb_pending_super_admins') || '[]');
-    const isPending = pendingList.find(p => p.email.toLowerCase() === loginEmail.toLowerCase() && p.status === 'PENDING_APPROVAL');
-    if (isPending && (loginRole === 'super_admin' || loginRole === 'manager')) {
-      alert('⏳ Süper Yönetici hesabınız henüz Genel Sistem Yöneticisi (Admin) tarafından onaylanmamıştır. Admin onayladıktan sonra giriş yapabilirsiniz.');
-      return;
+    // Determine actual role
+    let roleToSet = 'citizen';
+    if (isStaffAccount) {
+      if (emailLower === 'admin@gmail.com') roleToSet = 'admin';
+      else if (emailLower === 'hasan@diyarbakir.bel.tr') roleToSet = 'area_manager';
+      else if (saved.role) roleToSet = saved.role;
+      else roleToSet = 'super_yonetici';
     }
 
-    const roleToSet = secretMode === 'staff' ? loginRole : 'citizen';
     const user = {
       id: 'user-' + Date.now(),
       email: loginEmail,
@@ -331,6 +371,8 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
       displayName: fullName,
       publicDisplayName: saved.publicDisplayName || (fName ? `${fName.charAt(0)}.${lName ? lName.charAt(0) + '.' : ''}` : 'A.Y.'),
     };
+
+    localStorage.setItem('userObj', JSON.stringify(user));
     onLogin(user);
   };
 
@@ -610,8 +652,27 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
                 {panelMode === 'login' && (
                   <form onSubmit={handleLoginSubmit} style={styles.formContainer}>
                     <div style={styles.formGreeting}>
-                      {"Diyarbakır'ın dijital hizmetlerine hızlıca erişin."}
+                      {secretMode === 'staff'
+                        ? '👑 Süper Yönetici & Kurumsal Yönetim Girişi'
+                        : "Diyarbakır'ın dijital hizmetlerine hızlıca erişin."}
                     </div>
+
+                    {loginError && (
+                      <div style={{
+                        background: 'rgba(239, 68, 68, 0.18)',
+                        border: '1px solid #ef4444',
+                        color: '#f87171',
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        fontSize: '0.82rem',
+                        fontWeight: '700',
+                        lineHeight: '1.4',
+                        marginBottom: '10px',
+                        boxShadow: '0 4px 14px rgba(239, 68, 68, 0.3)'
+                      }}>
+                        {loginError}
+                      </div>
+                    )}
 
                     <div style={styles.fieldGroup}>
                       <label style={styles.inputLabel}>E-posta Adresi</label>
@@ -643,10 +704,58 @@ export default function LandingPage({ onLogin, onEnterAdmin }) {
                       id="btn-login"
                       type="submit"
                       disabled={loading}
-                      style={styles.primarySubmitBtn}
+                      style={{
+                        ...styles.primarySubmitBtn,
+                        background: secretMode === 'staff' ? 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)' : styles.primarySubmitBtn.background
+                      }}
                     >
-                      {loading ? <span style={styles.spinnerIcon} /> : '🏙️ Uygulamaya Giriş Yap'}
+                      {loading ? <span style={styles.spinnerIcon} /> : (secretMode === 'staff' ? '🏛️ Yönetim Paneline Giriş Yap' : '🏙️ Uygulamaya Giriş Yap')}
                     </button>
+
+                    {/* Door Switcher Option */}
+                    <div style={{ margin: '10px 0 4px 0', textAlign: 'center' }}>
+                      {secretMode !== 'staff' ? (
+                        <button
+                          type="button"
+                          onClick={() => { setSecretMode('staff'); setLoginRole('super_yonetici'); setLoginError(''); }}
+                          style={{
+                            background: 'rgba(59, 130, 246, 0.12)',
+                            border: '1px solid rgba(59, 130, 246, 0.35)',
+                            color: '#60a5fa',
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            fontSize: '0.78rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
+                        >
+                          🏛️ Belediye Yönetim & Süper Yönetici Girişi'ne Geç →
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => { setSecretMode('citizen'); setLoginRole('citizen'); setLoginError(''); }}
+                          style={{
+                            background: 'rgba(16, 185, 129, 0.12)',
+                            border: '1px solid rgba(16, 185, 129, 0.35)',
+                            color: '#34d399',
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            fontSize: '0.78rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
+                        >
+                          👥 Vatandaş Giriş Kapısı'na Geç →
+                        </button>
+                      )}
+                    </div>
 
                     <p style={styles.switchPrompt}>
                       Hesabınız yok mu?{' '}

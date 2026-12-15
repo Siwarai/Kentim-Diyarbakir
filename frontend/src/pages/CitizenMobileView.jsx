@@ -114,6 +114,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [analyzedImageUrl, setAnalyzedImageUrl] = useState(null);
   const [categoryAutoSelectedByAi, setCategoryAutoSelectedByAi] = useState(false);
   const [titleAutoFilledByAi, setTitleAutoFilledByAi] = useState(false);
+  const [visionError, setVisionError] = useState('');
   const visionRequestSeqRef = useRef(0);
 
   // Reopen / Objection State
@@ -320,6 +321,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     setAnalyzedImageUrl(imageSrc);
     setIsAnalyzingImage(true);
     setVisionResult(null);
+    setVisionError('');
     setVisionStageText('Görsel piksel düzeyinde ön işleniyor (Laplacian & Sobel)...');
 
     try {
@@ -357,6 +359,9 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       }
     } catch (err) {
       console.error('Görüntü işleme analiz hatası:', err);
+      if (visionRequestSeqRef.current === reqSeq) {
+        setVisionError('Fotoğraf okunamadı veya analiz edilemedi. Lütfen farklı bir görsel yükleyin ya da kategoriyi manuel seçin.');
+      }
     } finally {
       if (visionRequestSeqRef.current === reqSeq) {
         setIsAnalyzingImage(false);
@@ -469,6 +474,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       if (next.length === 0) {
         visionRequestSeqRef.current++;
         setVisionResult(null);
+        setVisionError('');
         setAnalyzedImageUrl(null);
         setIsAnalyzingImage(false);
         setCategoryAutoSelectedByAi(false);
@@ -486,6 +492,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     setFormImageUrl('');
     setFormImageUrls([]);
     setVisionResult(null);
+    setVisionError('');
     setAnalyzedImageUrl(null);
     setIsAnalyzingImage(false);
     setCategoryAutoSelectedByAi(false);
@@ -1453,6 +1460,13 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {visionError && !isAnalyzingImage && (
+                <div style={{ marginTop: '10px', background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: '10px', padding: '8px 10px', fontSize: '0.73rem', color: '#fde68a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <AlertCircle size={14} color="#fbbf24" style={{ flexShrink: 0 }} />
+                  <span>{visionError}</span>
                 </div>
               )}
 

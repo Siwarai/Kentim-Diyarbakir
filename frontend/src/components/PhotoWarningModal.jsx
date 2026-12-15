@@ -16,7 +16,7 @@ export default function PhotoWarningModal({ isOpen, onClose, onCameraConfirm, on
         </h3>
 
         {/* TCK Madde 134 & KVKK Warning Box */}
-        <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', padding: '14px', marginBottom: '16px', textAlign: 'left' }}>
+        <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', padding: '14px', marginBottom: '12px', textAlign: 'left' }}>
           <p style={{ fontSize: '0.85rem', color: '#fca5a5', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
             <ShieldAlert size={18} color="#ef4444" />
             TCK Madde 134 & Kişisel Veri Uyarısı!
@@ -25,6 +25,11 @@ export default function PhotoWarningModal({ isOpen, onClose, onCameraConfirm, on
             Lütfen şahıslara ait özel görselleri, insan yüzlerini veya araç plakalarını <strong>yüklemeyiniz</strong>. 
             Türk Ceza Kanunu <strong>Madde 134 (Özel Hayatın Gizliliğini İhlal Suçu)</strong> uyarınca doğabilecek tüm yasal sorumluluk bildirim yapan kullanıcıya aittir.
           </p>
+        </div>
+
+        {/* AI Görüntü İşleme Bilgilendirme Kutusu */}
+        <div style={{ background: 'rgba(14, 165, 233, 0.12)', border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: '12px', padding: '10px 12px', marginBottom: '14px', textAlign: 'left', fontSize: '0.75rem', color: '#bae6fd', lineHeight: '1.4' }}>
+          🤖 <strong>Otonom Görüntü İşleme:</strong> Yüklediğiniz fotoğraf tarayıcıda analiz edilerek sorun türü (çöp, yol hasarı, su patlağı vb.) ve ilgili belediye birimi otomatik olarak seçilecektir.
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

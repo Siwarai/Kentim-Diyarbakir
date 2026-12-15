@@ -118,57 +118,64 @@ export default function VisionAnalysisPreview({ imageUrl, aiResult }) {
       {/* Görsel + ROI Bounding Box Katmanı */}
       <div
         style={{
-          position: 'relative',
           width: '100%',
           maxHeight: '220px',
           borderRadius: '10px',
           overflow: 'hidden',
           background: '#020617',
-          border: '1px solid rgba(255,255,255,0.08)'
+          border: '1px solid rgba(255,255,255,0.08)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center'
         }}
       >
-        <img
-          src={viewMode === 'edges' && cvMetrics.edgeMapDataUrl ? cvMetrics.edgeMapDataUrl : imageUrl}
-          alt={viewMode === 'edges' ? 'Sobel Kenar Haritası' : 'Analiz Edilen Şikâyet Fotoğrafı'}
-          style={{
-            width: '100%',
-            maxHeight: '220px',
-            objectFit: 'contain',
-            display: 'block'
-          }}
-        />
+        <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%', maxHeight: '220px', lineHeight: 0 }}>
+          <img
+            src={viewMode === 'edges' && cvMetrics.edgeMapDataUrl ? cvMetrics.edgeMapDataUrl : imageUrl}
+            alt={viewMode === 'edges' ? 'Sobel Kenar Haritası' : 'Analiz Edilen Şikâyet Fotoğrafı'}
+            style={{
+              maxWidth: '100%',
+              maxHeight: '220px',
+              width: 'auto',
+              height: 'auto',
+              display: 'block'
+            }}
+          />
 
-        {/* Tespit Edilen İlgi Bölgesi (ROI) Kutusu */}
-        <div
-          style={{
-            position: 'absolute',
-            left: `${Math.round(roi.x * 100)}%`,
-            top: `${Math.round(roi.y * 100)}%`,
-            width: `${Math.round(roi.width * 100)}%`,
-            height: `${Math.round(roi.height * 100)}%`,
-            border: `2px solid ${boxColor}`,
-            borderRadius: '8px',
-            boxShadow: `0 0 14px ${boxColor}66, inset 0 0 10px ${boxColor}26`,
-            pointerEvents: 'none'
-          }}
-        >
-          <span
+          {/* Tespit Edilen İlgi Bölgesi (ROI) Kutusu */}
+          <div
             style={{
               position: 'absolute',
-              top: '-22px',
-              left: '0px',
-              background: boxColor,
-              color: '#020617',
-              fontSize: '0.66rem',
-              fontWeight: '800',
-              padding: '2px 7px',
-              borderRadius: '5px',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.45)'
+              left: `${Math.round(roi.x * 100)}%`,
+              top: `${Math.round(roi.y * 100)}%`,
+              width: `${Math.round(roi.width * 100)}%`,
+              height: `${Math.round(roi.height * 100)}%`,
+              border: `2px solid ${boxColor}`,
+              borderRadius: '8px',
+              boxShadow: `0 0 14px ${boxColor}66, inset 0 0 10px ${boxColor}26`,
+              pointerEvents: 'none',
+              boxSizing: 'border-box'
             }}
           >
-            {shortLabel || aiResult.categoryCode} · %{confidenceScore}
-          </span>
+            <span
+              style={{
+                position: 'absolute',
+                top: roi.y < 0.16 ? '6px' : '-22px',
+                left: '6px',
+                background: boxColor,
+                color: '#020617',
+                fontSize: '0.66rem',
+                fontWeight: '800',
+                lineHeight: '1.2',
+                padding: '2px 7px',
+                borderRadius: '5px',
+                whiteSpace: 'nowrap',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.45)'
+              }}
+            >
+              {shortLabel || aiResult.categoryCode} · %{confidenceScore}
+            </span>
+          </div>
         </div>
       </div>
 

@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  worker: {
+    format: 'es'
+  },
+  optimizeDeps: {
+    exclude: ['@huggingface/transformers']
+  },
   server: {
     port: 3000,
     proxy: {

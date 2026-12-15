@@ -10,12 +10,14 @@ import OfficialNoticeModal from '../components/OfficialNoticeModal';
 import ArchiveViewModal from '../components/ArchiveViewModal';
 import NotificationDrawerModal from '../components/NotificationDrawerModal';
 import CityPollModal from '../components/CityPollModal';
-import { Vote } from 'lucide-react';
+import AiSuggestBadge from '../components/AiSuggestBadge';
+import { analyzeCivicComplaintImage, preloadVisionModel } from '../utils/visionClassifierEngine';
+import { Vote, Sparkles, ScanSearch } from 'lucide-react';
 
 import { getUserFullName } from '../utils/userUtils';
 
 const CIVIC_CATEGORIES = [
-  { code: 'ROAD_DAMAGE',    icon: '🛣️', name: 'Yol, Asfalt ve Kaldırım Hasarı', dept: 'Fen İşleri' },
+  { code: 'ROAD_DAMAGE',    icon: '🛣️', name: 'Yol, Asfalt ve Kaldırım Hasarı', dept: 'Fen İşleri / Karayolları' },
   { code: 'WATER',          icon: '💧', name: 'Su Arızası, Boru Patlağı ve Altyapı', dept: 'DİSKİ' },
   { code: 'ELECTRICITY',    icon: '⚡', name: 'Elektrik Kesintisi, Trafo ve Aydınlatma Arızası', dept: 'Fen İşleri / DEDAŞ' },
   { code: 'WASTE',          icon: '🗑️', name: 'Çöp Birikintisi, Atık ve Çevre Temizliği', dept: 'Çevre Koruma' },
@@ -103,6 +105,16 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   const [formLng, setFormLng] = useState(40.2320);
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formImageUrls, setFormImageUrls] = useState([]);
+
+  // Görüntü İşleme (Computer Vision / CLIP) Analiz Durumu
+  const [visionResult, setVisionResult] = useState(null);
+  const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
+  const [visionStageText, setVisionStageText] = useState('');
+  const [visionDownloadProgress, setVisionDownloadProgress] = useState(null);
+  const [analyzedImageUrl, setAnalyzedImageUrl] = useState(null);
+  const [categoryAutoSelectedByAi, setCategoryAutoSelectedByAi] = useState(false);
+  const [titleAutoFilledByAi, setTitleAutoFilledByAi] = useState(false);
+  const visionRequestSeqRef = useRef(0);
 
   // Reopen / Objection State
   const [reopeningReport, setReopeningReport] = useState(null);
@@ -258,13 +270,24 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
   };
 
   React.useEffect(() => {
-    if (activeTab === 'create' && !locationConfirmed) {
-      handleAutoDetectGPS();
+    if (activeTab === 'create') {
+      if (!locationConfirmed) {
+        handleAutoDetectGPS();
+      }
+      // Bildir sekmesine girildiğinde CLIP görüntü işleme modelini arka planda hazırla
+      const unsubscribe = preloadVisionModel((progressInfo) => {
+        if (progressInfo.stage === 'MODEL_DOWNLOAD' && typeof progressInfo.progress === 'number') {
+          setVisionDownloadProgress(progressInfo.progress);
+        } else if (progressInfo.stage === 'MODEL_READY') {
+          setVisionDownloadProgress(100);
+        }
+      });
+      return unsubscribe;
     }
   }, [activeTab]);
 
   const categories = [
-    { code: 'ROAD_DAMAGE', name: 'Yol / Kaldırım', icon: '🛣️', dept: 'Fen İşleri' },
+    { code: 'ROAD_DAMAGE', name: 'Yol / Kaldırım', icon: '🛣️', dept: 'Fen İşleri / Karayolları' },
     { code: 'WASTE', name: 'Çevre / Çöp', icon: '🗑️', dept: 'Çevre Koruma' },
     { code: 'WATER', name: 'Su / Altyapı', icon: '💧', dept: 'DİSKİ' },
     { code: 'ZABITA', name: 'Zabıta / Kamu Alanı', icon: '👮', dept: 'Zabıta' },
@@ -282,10 +305,97 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     return Math.round(R * c);
   };
 
-  const handleCategoryChange = (catCode) => {
+  const handleCategoryChange = (catCode, isFromAi = false) => {
     setFormCategory(catCode);
-    if (catCode === 'EMERGENCY') {
+    setCategoryAutoSelectedByAi(isFromAi);
+    if (catCode === 'EMERGENCY' && !isFromAi) {
       setIsEmergencyModalOpen(true);
+    }
+  };
+
+  const runImageVisionAnalysis = async (imageSrc) => {
+    if (!imageSrc) return;
+    const reqSeq = ++visionRequestSeqRef.current;
+
+    setAnalyzedImageUrl(imageSrc);
+    setIsAnalyzingImage(true);
+    setVisionResult(null);
+    setVisionStageText('Görsel piksel düzeyinde ön işleniyor (Laplacian & Sobel)...');
+
+    try {
+      const result = await analyzeCivicComplaintImage(imageSrc, {
+        onStageChange: (_stage, msg) => {
+          if (visionRequestSeqRef.current === reqSeq) {
+            setVisionStageText(msg);
+          }
+        },
+        onProgress: (info) => {
+          if (visionRequestSeqRef.current === reqSeq && typeof info.progress === 'number') {
+            setVisionDownloadProgress(info.progress);
+          }
+        }
+      });
+
+      if (visionRequestSeqRef.current !== reqSeq) return;
+
+      setVisionResult(result);
+
+      if (result && !result.isUnrelated) {
+        const validCategory = CIVIC_CATEGORIES.find((c) => c.code === result.categoryCode);
+        if (validCategory) {
+          setFormCategory(validCategory.code);
+          setCategoryAutoSelectedByAi(true);
+        }
+        // Kullanıcı elle başlık yazmadıysa (veya önceki başlık da AI önerisiyse) otomatik doldur
+        setFormTitle((prevTitle) => {
+          if (!prevTitle.trim() || titleAutoFilledByAi) {
+            setTitleAutoFilledByAi(true);
+            return result.suggestedTitle || prevTitle;
+          }
+          return prevTitle;
+        });
+      }
+    } catch (err) {
+      console.error('Görüntü işleme analiz hatası:', err);
+    } finally {
+      if (visionRequestSeqRef.current === reqSeq) {
+        setIsAnalyzingImage(false);
+        setVisionStageText('');
+      }
+    }
+  };
+
+  const handleApplyVisionSuggestion = (catCode, candidateObj) => {
+    const validCategory = CIVIC_CATEGORIES.find((c) => c.code === catCode);
+    if (!validCategory) return;
+
+    setFormCategory(validCategory.code);
+    setCategoryAutoSelectedByAi(true);
+
+    if (visionResult && candidateObj) {
+      setVisionResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              categoryCode: validCategory.code,
+              categoryName: validCategory.name,
+              departmentName: validCategory.dept,
+              shortLabel: candidateObj.shortLabel || validCategory.name,
+              confidenceScore: candidateObj.score || prev.confidenceScore,
+              isUnrelated: false
+            }
+          : prev
+      );
+    }
+  };
+
+  const handleApplyVisionDraftText = (suggestedTitle, suggestedDescription) => {
+    if (suggestedTitle) {
+      setFormTitle(suggestedTitle);
+      setTitleAutoFilledByAi(true);
+    }
+    if (suggestedDescription) {
+      setFormDescription(suggestedDescription);
     }
   };
 
@@ -330,6 +440,13 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       const compressedImages = await Promise.all(rawImages.map(img => compressImage(img)));
       setFormImageUrls(prev => [...prev, ...compressedImages]);
       setIsPhotoWarningOpen(false);
+      // Yüklenen son fotoğrafı anında görüntü işleme motorundan geçir
+      if (compressedImages.length > 0) {
+        runImageVisionAnalysis(compressedImages[compressedImages.length - 1]);
+      }
+    }
+    if (e.target) {
+      e.target.value = '';
     }
   };
 
@@ -343,10 +460,23 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     const chosenImg = sampleCategoryImages[formCategory] || sampleCategoryImages.ROAD_DAMAGE;
     setFormImageUrls(prev => [...prev, chosenImg]);
     setIsPhotoWarningOpen(false);
+    runImageVisionAnalysis(chosenImg);
   };
 
   const handleRemovePhoto = (index) => {
-    setFormImageUrls(prev => prev.filter((_, i) => i !== index));
+    setFormImageUrls(prev => {
+      const next = prev.filter((_, i) => i !== index);
+      if (next.length === 0) {
+        visionRequestSeqRef.current++;
+        setVisionResult(null);
+        setAnalyzedImageUrl(null);
+        setIsAnalyzingImage(false);
+        setCategoryAutoSelectedByAi(false);
+      } else if (prev[index] === analyzedImageUrl) {
+        runImageVisionAnalysis(next[next.length - 1]);
+      }
+      return next;
+    });
   };
 
   const executeSubmitReport = (reportToSubmit) => {
@@ -355,6 +485,11 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
     setFormDescription('');
     setFormImageUrl('');
     setFormImageUrls([]);
+    setVisionResult(null);
+    setAnalyzedImageUrl(null);
+    setIsAnalyzingImage(false);
+    setCategoryAutoSelectedByAi(false);
+    setTitleAutoFilledByAi(false);
     setPendingReportObj(null);
     setIsDuplicateWarningOpen(false);
     setActiveTab('feed');
@@ -374,7 +509,7 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       publicDisplayName: currentUser ? (currentUser.publicDisplayName || 'A.Y.') : "A.Y.",
       categoryCode: formCategory,
       categoryName: catObj ? catObj.name : formCategory,
-      departmentName: catObj ? catObj.dept : "Fen İşleri",
+      departmentName: catObj ? catObj.dept : "Fen İşleri / Karayolları",
       title: formTitle,
       description: formDescription,
       latitude: formLat,
@@ -382,8 +517,20 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
       addressText: formAddress,
       imageUrl: primaryImg,
       imageUrls: finalImageUrls,
+      aiVisionMetadata: visionResult
+        ? {
+            detectedCategoryCode: visionResult.categoryCode,
+            detectedDepartment: visionResult.departmentName,
+            confidenceScore: visionResult.confidenceScore,
+            engineMode: visionResult.engineMode,
+            modelLabel: visionResult.modelLabel,
+            sharpnessScore: visionResult.cvMetrics?.sharpnessScore,
+            edgeDensity: visionResult.cvMetrics?.edgeDensity,
+            detectedTags: visionResult.detectedTags || []
+          }
+        : null,
       visibility: "PUBLIC",
-      priority: formCategory === 'EMERGENCY' ? 'CRITICAL' : 'NORMAL',
+      priority: formCategory === 'EMERGENCY' || formCategory === 'FIRE_STUBBLE' ? 'CRITICAL' : 'NORMAL',
       status: "NEW",
       supportCount: 0,
       supportedUserIds: [],
@@ -1123,38 +1270,249 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
           </div>
         )}
 
-        {/* TAB 3: CREATE REPORT (Yeni Bildirim Oluştur) */}
+        {/* TAB 3: CREATE REPORT (Yeni Bildirim Oluştur — Görüntü İşleme Destekli) */}
         {activeTab === 'create' && (
           <form onSubmit={handleSubmitReport} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white' }}>Yeni Sorun / Talep Bildirimi</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: 'white', margin: 0 }}>
+                Yeni Sorun / Talep Bildirimi
+              </h3>
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  fontWeight: '700',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  background: 'rgba(14, 165, 233, 0.16)',
+                  color: '#7dd3fc',
+                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <ScanSearch size={12} /> AI Görüntü İşleme Aktif
+              </span>
+            </div>
 
+            {/* ADIM 1: FOTOĞRAF YÜKLEME & OTOMATİK GÖRÜNTÜ İŞLEME */}
+            <div
+              className="form-group"
+              style={{
+                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(14, 116, 144, 0.18) 100%)',
+                border: '1px solid rgba(56, 189, 248, 0.3)',
+                borderRadius: '16px',
+                padding: '14px'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ margin: 0, color: '#e0f2fe', fontWeight: '700', fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} color="#38bdf8" />
+                  1. Fotoğraf Yükle — Sistem Sorunu Otomatik Tanısın
+                </label>
+                {formImageUrls.length > 0 && (
+                  <span style={{ fontSize: '0.73rem', color: '#34d399', fontWeight: '700' }}>
+                    {formImageUrls.length} Fotoğraf
+                  </span>
+                )}
+              </div>
+
+              <p style={{ fontSize: '0.73rem', color: '#94a3b8', margin: '0 0 10px 0', lineHeight: '1.4' }}>
+                Çöp konteyneri, yol çukuru, su patlağı, kırık lamba veya park hasarı fotoğrafı ekleyin; tarayıcı içi derin öğrenme (CLIP) ve piksel analizi (Laplacian / Sobel) ilgili kategoriyi ve belediye birimini otomatik seçsin.
+              </p>
+
+              {/* Hidden Inputs */}
+              <input
+                type="file"
+                ref={cameraInputRef}
+                accept="image/*"
+                capture="environment"
+                onChange={handleFileChange}
+                multiple
+                style={{ display: 'none' }}
+              />
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                onChange={handleFileChange}
+                multiple
+                style={{ display: 'none' }}
+              />
+
+              {/* İki Ayrı Seçenek Butonu */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setIsPhotoWarningOpen(true)}
+                  style={{ padding: '10px', fontSize: '0.78rem', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+                >
+                  <Camera size={16} /> Kamera ile Çek
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setIsPhotoWarningOpen(true)}
+                  style={{ padding: '10px', fontSize: '0.78rem', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}
+                >
+                  <Upload size={16} /> Galeriden Yükle
+                </button>
+              </div>
+
+              {/* TCK 134 Yasal Uyarı Kutusu */}
+              <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '10px', padding: '8px 10px', fontSize: '0.71rem', color: '#fca5a5', lineHeight: '1.35' }}>
+                ⚖️ <strong>Yasal Uyarı (TCK Madde 134):</strong> Şahısların özel fotoğrafları, yüzleri veya araç plakaları yüklenemez.
+              </div>
+
+              {/* Yüklenen Fotoğraflar Galerisi / Thumbnails */}
+              {formImageUrls.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '8px', marginTop: '10px' }}>
+                  {formImageUrls.map((url, idx) => {
+                    const isCurrentlyAnalyzed = url === analyzedImageUrl;
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => runImageVisionAnalysis(url)}
+                        title="Bu fotoğrafı görüntü işleme ile analiz etmek için tıklayın"
+                        style={{
+                          position: 'relative',
+                          height: '84px',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          border: isCurrentlyAnalyzed
+                            ? '2px solid #38bdf8'
+                            : '2px solid rgba(16, 185, 129, 0.45)',
+                          boxShadow: isCurrentlyAnalyzed ? '0 0 10px rgba(56, 189, 248, 0.45)' : 'none'
+                        }}
+                      >
+                        <img src={url} alt={`Yüklenen Kanıt ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        {isCurrentlyAnalyzed && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: '3px',
+                              left: '3px',
+                              background: 'rgba(14, 165, 233, 0.9)',
+                              color: 'white',
+                              fontSize: '0.58rem',
+                              fontWeight: '800',
+                              padding: '1px 5px',
+                              borderRadius: '4px'
+                            }}
+                          >
+                            AI Analiz
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(evt) => {
+                            evt.stopPropagation();
+                            handleRemovePhoto(idx);
+                          }}
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            background: 'rgba(239, 68, 68, 0.9)',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '50%',
+                            width: '22px',
+                            height: '22px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.5)'
+                          }}
+                          title="Fotoğrafı Kaldır"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Görüntü İşleme Canlı Analiz Sonuç Kartı */}
+              <AiSuggestBadge
+                aiResult={visionResult}
+                isAnalyzing={isAnalyzingImage}
+                analysisStageText={visionStageText}
+                downloadProgress={visionDownloadProgress}
+                analyzedImageUrl={analyzedImageUrl}
+                autoApplied={categoryAutoSelectedByAi}
+                onApplySuggestion={handleApplyVisionSuggestion}
+                onApplyDraftText={handleApplyVisionDraftText}
+                onReanalyze={analyzedImageUrl ? () => runImageVisionAnalysis(analyzedImageUrl) : null}
+                onOpenSocialModal={() => setIsSocialModalOpen(true)}
+              />
+            </div>
+
+            {/* ADIM 2: KATEGORİ SEÇİMİ (AI OTOMATİK GÜNCELLER, VATANDAŞ DEĞİŞTİREBİLİR) */}
             <div className="form-group">
-              <label>Kategori Seçimi</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                <label style={{ margin: 0 }}>2. Kategori ve İlgili Belediye Birimi</label>
+                {categoryAutoSelectedByAi && (
+                  <span
+                    style={{
+                      fontSize: '0.68rem',
+                      fontWeight: '700',
+                      color: '#34d399',
+                      background: 'rgba(16, 185, 129, 0.16)',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                      padding: '2px 8px',
+                      borderRadius: '999px'
+                    }}
+                  >
+                    🤖 Görüntü İşleme ile Otomatik Seçildi
+                  </span>
+                )}
+              </div>
               <select
                 className="form-control"
                 value={formCategory}
-                onChange={(e) => handleCategoryChange(e.target.value)}
+                onChange={(e) => handleCategoryChange(e.target.value, false)}
+                style={
+                  categoryAutoSelectedByAi
+                    ? { borderColor: 'rgba(16, 185, 129, 0.65)', boxShadow: '0 0 0 2px rgba(16, 185, 129, 0.18)' }
+                    : undefined
+                }
               >
                 {CIVIC_CATEGORIES.map(c => (
-                  <option key={c.code} value={c.code}>{c.icon} {c.name}</option>
+                  <option key={c.code} value={c.code}>{c.icon} {c.name} ({c.dept})</option>
                 ))}
               </select>
             </div>
 
             <div className="form-group">
-              <label>Sorun Başlığı</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <label style={{ margin: 0 }}>3. Sorun Başlığı</label>
+                {titleAutoFilledByAi && (
+                  <span style={{ fontSize: '0.67rem', color: '#7dd3fc', fontWeight: '700' }}>
+                    ✨ AI Önerisi (düzenleyebilirsiniz)
+                  </span>
+                )}
+              </div>
               <input
                 type="text"
                 className="form-control"
                 placeholder="Örn: Abdulkadir Aksu Caddesi yol yapım çalışması yarım bırakılmış"
                 value={formTitle}
-                onChange={(e) => setFormTitle(e.target.value)}
+                onChange={(e) => {
+                  setFormTitle(e.target.value);
+                  setTitleAutoFilledByAi(false);
+                }}
                 required
               />
             </div>
 
             <div className="form-group">
-              <label>Detaylı Açıklama</label>
+              <label>4. Detaylı Açıklama</label>
               <textarea
                 className="form-control"
                 placeholder="Sorun veya talebinizi detaylı olarak açıklayınız"
@@ -1253,96 +1611,6 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                 onChange={(e) => { setFormAddress(e.target.value); setLocationConfirmed(true); }}
                 placeholder="Adres girmek veya düzeltmek için tıklayın..."
               />
-            </div>
-
-            <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                <label style={{ margin: 0 }}>Fotoğraf / Kanıt Yükle</label>
-                {formImageUrls.length > 0 && (
-                  <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: '600' }}>
-                    {formImageUrls.length} Fotoğraf Yüklendi
-                  </span>
-                )}
-              </div>
-
-              {/* Hidden Inputs */}
-              <input
-                type="file"
-                ref={cameraInputRef}
-                accept="image/*"
-                capture="environment"
-                onChange={handleFileChange}
-                multiple
-                style={{ display: 'none' }}
-              />
-              <input
-                type="file"
-                ref={fileInputRef}
-                accept="image/*"
-                onChange={handleFileChange}
-                multiple
-                style={{ display: 'none' }}
-              />
-
-              {/* TCK 134 Yasal Uyarı Kutusu */}
-              <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '10px', padding: '10px', marginBottom: '10px', fontSize: '0.74rem', color: '#fca5a5', lineHeight: '1.4' }}>
-                ⚖️ <strong>Yasal Uyarı (TCK Madde 134):</strong> Şahısların özel fotoğrafları, yüzleri veya araç plakaları yüklenemez. Özel hayatın gizliliğini ihlal suçu uyarınca sorumluluk bildirim sahibine aittir.
-              </div>
-
-              {/* İki Ayrı Seçenek Butonu */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setIsPhotoWarningOpen(true)}
-                  style={{ padding: '10px', fontSize: '0.78rem', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
-                >
-                  <Camera size={16} /> Kamera ile Çek
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setIsPhotoWarningOpen(true)}
-                  style={{ padding: '10px', fontSize: '0.78rem', justifyContent: 'center', background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}
-                >
-                  <Upload size={16} /> Galeriden Yükle
-                </button>
-              </div>
-
-              {/* Yüklenen Fotoğraflar Galerisi / Thumbnails */}
-              {formImageUrls.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '10px', marginTop: '12px' }}>
-                  {formImageUrls.map((url, idx) => (
-                    <div key={idx} style={{ position: 'relative', height: '90px', borderRadius: '10px', overflow: 'hidden', border: '2px solid rgba(16, 185, 129, 0.5)' }}>
-                      <img src={url} alt={`Yüklenen Kanıt ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      <button
-                        type="button"
-                        onClick={() => handleRemovePhoto(idx)}
-                        style={{
-                          position: 'absolute',
-                          top: '4px',
-                          right: '4px',
-                          background: 'rgba(239, 68, 68, 0.9)',
-                          color: 'white',
-                          border: 'none',
-                          borderRadius: '50%',
-                          width: '22px',
-                          height: '22px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          boxShadow: '0 2px 6px rgba(0,0,0,0.5)'
-                        }}
-                        title="Fotoğrafı Kaldır"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
 
             <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '10px' }}>

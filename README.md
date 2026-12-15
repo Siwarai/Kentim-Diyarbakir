@@ -7,6 +7,10 @@
 ## 🌟 Öne Çıkan Özellikler
 
 ### 📱 Vatandaş Mobil Modülü (`CitizenMobileView`)
+* **Yapay Zekâ Destekli Görüntü İşleme & Otomatik Sınıflandırma:** Vatandaş fotoğraf yüklediğinde tarayıcı içi hibrit görüntü işleme motoru devreye girer:
+  * **Klasik Görüntü Ön İşleme (Canvas CV — `imagePreprocessing.js`):** BT.601 gri tonlama, 3×3 **Laplacian varyansı** ile bulanıklık/netlik tespiti, parlaklık/RMS kontrast analizi, **3×3 Sobel kenar haritası** ve 8×8 uzamsal dikkat (saliency) ızgarasıyla **ROI (İlgi Bölgesi)** tespiti.
+  * **Derin Öğrenme Sınıflandırması (CLIP ViT-B/32 — `visionClassifierWorker.js`):** `@huggingface/transformers` (ONNX WebAssembly) ile Dedicated Web Worker üzerinde zero-shot görüntü sınıflandırma; çöp/konteyner, asfalt/yol hasarı (Karayolları/Fen İşleri), su patlağı (DİSKİ), elektrik/aydınlatma, yangın, park hasarı, sokak hayvanı, ulaşım ve zabıta sorunlarını tanıyıp ilgili belediye birimini, kategoriyi ve taslak başlığı otomatik önerir/seçer.
+  * **Görsel Denetim & Çevrimdışı Dayanıklılık (`VisionAnalysisPreview` & `AiSuggestBadge`):** Orijinal + ROI çerçevesi ile Sobel kenar haritası arasında geçiş, en yüksek 3 sınıf olasılık dağılımı, alakasız fotoğraf uyarısı ve ağ yokken devreye giren HSV+Sobel yedek sınıflandırıcı.
 * **Harita Tabanlı Şikayet Bildirimi:** Şehirdeki çukur, ışık arızası, su patlağı vb. durumları GPS koordinatları ile haritada işaretleme.
 * **Fotoğraf Yükleme & EXIF Temizleme:** Yüklenen fotoğraflardan gizlilik ihlali önleme amacıyla EXIF/konum verilerinin otomatik temizlenmesi (`ExifSanitizerService`).
 * **Acil Durum Uyarısı & Yönlendirme:** Acil durum bildirimlerinde vatandaşları 112 Acil Çağrı Merkezi'ne yönlendiren uyarı modalları (`Emergency112Modal`).
@@ -28,8 +32,9 @@
 * **Güvenlik & Yardımcı Araçlar:** Apache Commons Imaging (EXIF De-identification), Lombok, Jackson JSON
 * **Veri Tohumlama:** Uygulama başladığında test verilerini otomatik yükleyen `DataSeeder`
 
-### **Frontend (Ön Yüz)**
+### **Frontend (Ön Yüz & Görüntü İşleme)**
 * **Framework:** React 18, Vite
+* **Tarayıcı İçi Görüntü İşleme & Yapay Zekâ:** `@huggingface/transformers` (CLIP ViT-B/32 ONNX WASM Web Worker) + HTML5 Canvas CV (Laplacian / Sobel / HSV / ROI)
 * **Harita Entegrasyonu:** Leaflet.js, React-Leaflet
 * **İkon Servisi:** Lucide React
 * **Tasarım & CSS:** Özel CSS (Modern Dark/Light UI, Glassmorphism, Micro-animations)
@@ -50,8 +55,10 @@ DBB/
 │   └── src/main/resources/   # application.yml
 ├── frontend/                 # React + Vite Ön Yüz Projesi
 │   ├── src/
-│   │   ├── components/       # MapComponent, LoginModal, Header, Emergency112Modal
-│   │   ├── pages/            # CitizenMobileView, AdminDashboardView
+│   │   ├── components/       # AiSuggestBadge, VisionAnalysisPreview, MapComponent, LoginModal, Header
+│   │   ├── pages/            # CitizenMobileView, AdminDashboardView, LandingPage
+│   │   ├── utils/            # civicVisionTaxonomy, imagePreprocessing, visionClassifierEngine
+│   │   ├── workers/          # visionClassifierWorker (CLIP ONNX Web Worker)
 │   │   └── App.jsx           # Ana Uygulama & Route Yönetimi
 │   └── package.json
 └── README.md

@@ -897,9 +897,27 @@ export default function CitizenMobileView({ reports, officialNotices, serviceReq
                   >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
-                    <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
-                      {report.status}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span className={`badge badge-${(report.status || 'new').toLowerCase()}`}>
+                        {report.status}
+                      </span>
+                      {report.aiVisionMetadata && (
+                        <span
+                          style={{
+                            fontSize: '0.64rem',
+                            fontWeight: '700',
+                            padding: '2px 7px',
+                            borderRadius: '999px',
+                            background: 'rgba(14, 165, 233, 0.16)',
+                            color: '#7dd3fc',
+                            border: '1px solid rgba(56, 189, 248, 0.35)'
+                          }}
+                          title={`Model: ${report.aiVisionMetadata.modelLabel || 'CLIP ViT-B/32'} | Netlik: %${report.aiVisionMetadata.sharpnessScore ?? '-'}`}
+                        >
+                          🤖 AI Görüntü Analizi · %{report.aiVisionMetadata.confidenceScore}
+                        </span>
+                      )}
+                    </div>
                     <h3 style={{ fontSize: '0.88rem', fontWeight: '700', color: '#f8fafc', marginTop: '4px' }}>
                       {report.title}
                     </h3>
